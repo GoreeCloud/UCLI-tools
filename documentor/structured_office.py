@@ -1,6 +1,6 @@
 """Bounded native workbook and slide exports from explicit JSON text sources.
 
-No formulas, links, macros, images, embedded objects, or external fetches.
+No raw formula strings, links, macros, images, embedded objects, or external fetches.
 Spreadsheet generation uses standard-library OOXML; presentations use the
 optional reviewed python-pptx library and its bundled blank layout.
 """
@@ -10,6 +10,7 @@ import io
 import json
 import re
 from . import formats as f
+from .sheet_calculations import calculate, MAX_FORMULAS, MAX_REFERENCES
 
 SS="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -90,8 +91,11 @@ def workbook(text):
     rels=[]
     listings=[]
     total=0
+    formula_count=0
+    reference_count=0
     for i,sheet in enumerate(sheets,1):
-        exact(sheet,["name","rows"])
+        if type(sheet) is not dict or not {"name","rows"}<=set(sheet) or set(sheet)-{"name","rows","chart"}:
+            raise f.DocumentError("invalid worksheet fields")
         name=string(sheet["name"],31,single=True)
         if not name.strip() or name[0]=="'" or name[-1]=="'" or re.search(r"[\[\]:*?/\\]",name) or name.casefold() in names or name.casefold()=="history":
             raise f.DocumentError("invalid or duplicate worksheet name")
@@ -103,15 +107,40 @@ def workbook(text):
             raise f.DocumentError("worksheet requires 1–64 columns")
         width=len(rows[0])
         xmlrows=[]
+        prior=[]
         for j,row in enumerate(rows,1):
             if type(row) is not list or len(row)!=width:
                 raise f.DocumentError("worksheet rows must be rectangular")
             total+=width
             if total>MAX_CELLS:
                 raise f.DocumentError("workbook cell limit exceeded")
-            cells="".join(cell(value,k,j,j==1) for k,value in enumerate(row,1))
-            xmlrows.append(f'<row r="{j}">{cells}</row>')
+            rendered=[]
+            resolved=[]
+            for k,value in enumerate(row,1):
+                if type(value) is dict:
+                    exact(value,["calculation"])
+                    if j==1:
+                        raise f.DocumentError("calculations are forbidden in header rows")
+                    formula,result,nrefs=calculate(value["calculation"],prior,width,j)
+                    formula_count+=1
+                    reference_count+=nrefs
+                    if formula_count>MAX_FORMULAS or reference_count>MAX_REFERENCES:
+                        raise f.DocumentError("workbook calculation limit exceeded")
+                    rendered.append(f'<c r="{column(k)}{j}" t="n"><f>{formula}</f><v>{result}</v></c>')
+                    resolved.append(result)
+                else:
+                    rendered.append(cell(value,k,j,j==1))
+                    resolved.append(value)
+            prior.append(resolved)
+            xmlrows.append(f'<row r="{j}">{"".join(rendered)}</row>')
         entries[f"xl/worksheets/sheet{i}.xml"]=f'<worksheet xmlns="{SS}"><dimension ref="A1:{column(width)}{len(rows)}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="{width}" width="22" customWidth="1"/></cols><sheetData>{"".join(xmlrows)}</sheetData></worksheet>'
+        if "chart" in sheet:
+            from .sheet_charts import chart_parts
+            parts,extra=chart_parts(sheet["chart"],name,prior,width,i)
+            entries.update(parts)
+            overrides.extend(extra)
+            path=f"xl/worksheets/sheet{i}.xml"
+            entries[path]=entries[path].replace(f'<worksheet xmlns="{SS}">',f'<worksheet xmlns="{SS}" xmlns:r="{REL}">').replace("</worksheet>",'<drawing r:id="rId1"/></worksheet>')
         overrides.append(f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="{XTYPE}worksheet+xml"/>')
         rels.append(f'<Relationship Id="rId{i}" Type="{REL}/worksheet" Target="worksheets/sheet{i}.xml"/>')
         listings.append(f'<sheet name="{excel_text(name)}" sheetId="{i}" r:id="rId{i}"/>')
@@ -119,7 +148,7 @@ def workbook(text):
     entries.update({
         "[Content_Types].xml":f'<Types xmlns="{CT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="{XTYPE}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="{XTYPE}styles+xml"/>{"".join(overrides)}</Types>',
         "_rels/.rels":f'<Relationships xmlns="{PKG}"><Relationship Id="rId1" Type="{REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-        "xl/workbook.xml":f'<workbook xmlns="{SS}" xmlns:r="{REL}"><bookViews><workbookView/></bookViews><sheets>{"".join(listings)}</sheets></workbook>',
+        "xl/workbook.xml":f'<workbook xmlns="{SS}" xmlns:r="{REL}"><bookViews><workbookView/></bookViews><sheets>{"".join(listings)}</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>',
         "xl/_rels/workbook.xml.rels":f'<Relationships xmlns="{PKG}">{"".join(rels)}<Relationship Id="rIdStyles" Type="{REL}/styles" Target="styles.xml"/></Relationships>',
         "xl/styles.xml":styles,
     })
