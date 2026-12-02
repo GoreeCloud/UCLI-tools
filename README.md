@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.14.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.15.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -17,7 +17,7 @@ A native, local-first document creator and writer for human command-line users a
 | PPTX | — | — | — | Optional python-pptx; editable title/body text from JSON source |
 | PDF | — | — | — | Optional ReportLab; Windows-1252 plus bounded Latin/Greek/Cyrillic with trusted DejaVu fonts |
 
-Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import remains unsupported; independent EPUBCheck 5.4.0 validation passed for representative generated files. EPUB metadata currently uses English language and a content-derived identifier. Spreadsheet and presentation exports use explicit JSON sources; imported XLSX/PPTX and PDF editing remain unsupported.
+Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import remains unsupported; independent EPUBCheck 5.4.0 validation passed for representative generated files. EPUB metadata currently uses English language and a content-derived identifier. Spreadsheet and presentation exports use explicit JSON sources; arbitrary imported XLSX/PPTX and PDF editing remain unsupported.
 
 ## Install
 
@@ -335,7 +335,7 @@ Use a UTF-8 JSON document stored as a `.txt` (or `.md` containing only JSON,
 not a fenced code block). Create it, read its SHA-256 revision and export
 to a new Office file using the existing CLI or MCP `document_export` tool.
 The source remains editable and versioned; the generated XLSX/PPTX files
-are export-only in Documentor, not imported or rewritten.
+are export-only by default; opt-in managed packages support source editing as described below.
 
 ```json
 {"sheets":[{"name":"Family budget","rows":[["Item","Amount","Paid"],["Groceries",120.50,true],["Savings",250,false]]}]}
@@ -487,3 +487,50 @@ No arbitrary imported workbook editing or recalculation of untrusted
 external formulas. Independent openpyxl qualification verifies formulas,
 cached values and native chart references; desktop visual rendering is
 not yet qualified.
+
+### Managed spreadsheets and presentations (v1)
+
+Explicit `--managed` creation/export now supports XLSX and PPTX using
+the same strict JSON source schemas as ordinary structured exports.
+The `document_create` and `document_export` MCP tools accept
+`managed: true` with their existing exact path/revision controls.
+Use the existing read/replace/patch/history/restore operations to edit
+the authoritative JSON and regenerate the native workbook or deck.
+Invalid source changes are rejected before any write or snapshot.
+
+```sh
+documentor --root "$root" create budget.xlsx --managed --text-file workbook.json
+documentor --root "$root" read budget.xlsx
+documentor --root "$root" export budget.xlsx distribution.xlsx --expected "$revision"
+documentor --root "$root" export budget.xlsx recovered-source.txt --expected "$revision"
+```
+
+PPTX requires the optional presentation extra. Managed structured v1
+embeds the exact UTF-8 JSON as Base64 in a versioned XML part, with
+native OPC content-type and relationship entries. Every package member
+must match a fresh local render; missing/altered source, external saves,
+unrecognized members and renderer differences fail closed. This is
+consistency checking, not a cryptographic signature. Original JSON and
+private revision backups must be retained, especially across renderer
+or dependency upgrades. No automatic migration or imported binary
+editing is provided. Ordinary same-format export removes the embedded
+source for distribution. Base64 is not encryption.
+
+Independent openpyxl workbook readback (formulas and chart) and
+python-pptx same-library presentation reopen passed, including rejection
+of externally changed packages. CLI/MCP regression tests cover
+revision conflicts, preflight, scope, exact recovery and no overwrite.
+
+### Offline release packaging qualification
+
+Run `PYTHONPATH=. python qualification/wheel_interop.py` from a
+reviewed build environment with pip/setuptools/wheel and venv support.
+The synthetic test copies only project metadata, license and Python
+package sources into two disposable directories. It builds offline
+with fixed source timestamp and no dependency resolution, checks
+byte-identical wheel output in the same environment, verifies all
+RECORD entry digests and sizes, installs offline into a clean venv,
+and runs version/formats and managed XLSX create/read smoke tests.
+This qualifies packaging, not signing, trusted provenance, cross-toolchain
+reproducibility or a public Stable release. No key or signing credential
+is provisioned or stored.

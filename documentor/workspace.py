@@ -108,10 +108,13 @@ class Workspace:
 
     def create(self, path, text, managed=False):
         with self.lock(True), self.parent(path) as (fd, name, ext):
-            if ext not in formats.EDITABLE:
-                raise DocumentError("use export for export-only formats")
+            if ext not in formats.EDITABLE and not (managed and ext in formats.MANAGED_ONLY):
+                raise DocumentError("use export for export-only formats or explicit managed creation")
             if managed:
-                from .office_managed import render
+                if ext in formats.MANAGED_ONLY:
+                    from .structured_managed import render
+                else:
+                    from .office_managed import render
                 data = render(ext,text)
             else:
                 data = formats.render(ext, text)
@@ -141,6 +144,9 @@ class Workspace:
             changed = formats.validate_text(transform(text))
             if changed==text:
                 data=raw
+            elif ext in formats.MANAGED_ONLY:
+                from .structured_managed import render
+                data=render(ext,changed)
             elif ext in (".docx",".odt"):
                 from .office_managed import source,render
                 data=render(ext,changed) if source(ext,formats.archive(raw)) is not None else formats.render(ext,changed)
@@ -193,8 +199,10 @@ class Workspace:
         if not self.history_enabled:
             raise DocumentError("history is not enabled for this session")
         with self.lock(), self.parent(path) as (fd, name, ext):
-            if ext not in formats.EDITABLE:
+            if ext not in formats.EDITABLE | formats.MANAGED_ONLY:
                 raise DocumentError("history supports editable formats only")
+            if ext in formats.MANAGED_ONLY:
+                formats.read(ext,self.raw(fd,name))
             return {"path": path, "revision": digest(self.raw(fd, name)),
                     "snapshots": history.list_for(self, path)}
 
@@ -231,15 +239,22 @@ class Workspace:
                     raise DocumentError("source revision conflict")
                 text, editable = formats.read(ext, raw)
                 source_ext=ext
-                if (rich or managed) and (ext != ".md" or not editable):
-                    raise DocumentError("rich Office export requires authoritative Markdown")
+                if (rich or managed) and not editable:
+                    raise DocumentError("managed/rich export requires authoritative source")
             with self.parent(target) as (fd, name, ext):
-                if ext in (".xlsx",".pptx") and source_ext not in (".md",".txt"):
+                if ext in formats.MANAGED_ONLY and source_ext not in (".md",".txt",ext):
                     raise DocumentError("structured Office export requires JSON in a Markdown/text source")
                 if managed:
-                    from .office_managed import render
+                    if ext in formats.MANAGED_ONLY:
+                        from .structured_managed import render
+                    else:
+                        if source_ext!=".md":
+                            raise DocumentError("managed rich Office requires authoritative Markdown")
+                        from .office_managed import render
                     data=render(ext,text)
                 elif rich:
+                    if source_ext!=".md":
+                        raise DocumentError("rich Office export requires authoritative Markdown")
                     from .office_rich import render
                     data = render(ext, text)
                 else:

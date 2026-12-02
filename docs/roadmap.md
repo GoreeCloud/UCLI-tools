@@ -22,3 +22,5 @@ Scoped workflows v0.12: custom text templates, explicit-path literal search and 
 PDF v0.13: bounded precomposed Latin/Greek/Cyrillic using trusted system fonts, deterministic output in the same environment, independent Poppler extraction, embedded-font and multipage raster-bound tests. Complex shaping, CJK/emoji, PDF/UA/tagging, human visual acceptance and designated Stirling PDF conversion integration remain open.
 
 Safe spreadsheet extension: explicit calculation objects and native same-sheet bar/line charts, independent openpyxl cache/formula/chart checks; arbitrary formula expressions, cross-sheet dependencies and desktop visual qualification remain open.
+
+Managed XLSX/PPTX v1: exact-source JSON editing, native regeneration, safe recovery and independent reader qualification. Offline reproducible wheel and clean-install qualification added; trusted signing/provenance, migration across renderer versions, visual acceptance and production MIPS remain open.
