@@ -38,13 +38,31 @@ def helper_check(helper):
     return str(real)
 
 
-def call(helper,path,name,args,writable=False):
-    path_check(path)
-    command=[helper_check(helper),"--allow-path",path]
+def directory_check(path):
+    if path == ".":
+        return
+    if (not isinstance(path,str) or len(path)>1024 or "\\" in path
+            or any(ord(c)<32 for c in path)
+            or any(not x or x.startswith(".") for x in path.split("/"))):
+        raise DocumentError("OpenCloud directory requires an exact relative path")
+
+
+def call(helper,path,name,args,writable=False,create=False,directory=False):
+    if directory:
+        directory_check(path)
+        if writable or create or name!="opencloud_list_directory":
+            raise DocumentError("invalid directory operation")
+    else:
+        path_check(path)
+    command=[helper_check(helper),"--allow-directory" if directory else "--allow-path",path]
     if writable:
         command.append("--allow-write")
+    if create:
+        if not writable or name!="opencloud_create":
+            raise DocumentError("invalid creation operation")
+        command.append("--allow-nonatomic-create")
     msgs=[
-        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.4.0"}}},
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.5.0"}}},
         {"jsonrpc":"2.0","method":"notifications/initialized"},
         {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":args}},
     ]
@@ -167,3 +185,45 @@ def replace(helper,path,expected,etag,file_id,old,new,apply=False):
             raise DocumentError("OpenCloud write readback mismatch; inspect remote state")
         result.update(etag=check["etag"],file_id=file_id,verified=True)
     return result
+
+
+def list_directory(helper,directory):
+    directory_check(directory)
+    data=call(helper,directory,"opencloud_list_directory",{"directory":directory},directory=True)
+    entries=data.get("entries")
+    if (type(entries) is not list or len(entries)>256
+            or data.get("depth")!=1 or data.get("count")!=len(entries)):
+        raise DocumentError("invalid OpenCloud directory response")
+    seen=set()
+    result=[]
+    for row in entries:
+        if (type(row) is not dict or set(row)!={"name","type"}
+                or type(row["name"]) is not str or "/" in row["name"]
+                or row["type"] not in ("file","folder") or row["name"] in seen):
+            raise DocumentError("invalid OpenCloud directory entry")
+        directory_check(row["name"])
+        if row["name"]==".":
+            raise DocumentError("invalid OpenCloud directory entry")
+        seen.add(row["name"])
+        if row["type"]=="folder" or Path(row["name"]).suffix.lower() in (".md",".txt"):
+            result.append(row)
+    return {"directory":directory,"entries":sorted(result,key=lambda r:r["name"]),
+            "count":len(result),"depth":1,"grants_access":False}
+
+
+def create_document(helper,path,text,accept_nonatomic=False):
+    path_check(path)
+    text=validate_text(text)
+    raw=text.encode("utf-8")
+    if not 0<len(raw)<=MAX_PATCH:
+        raise DocumentError("OpenCloud creation requires 1–16384 bytes")
+    if accept_nonatomic is not True:
+        raise DocumentError("creation requires explicit acceptance of provider non-atomic create risk")
+    reply=call(helper,path,"opencloud_create",{"path":path,"text":text},writable=True,create=True)
+    if reply.get("status")!="verified_created" or reply.get("atomic") is not False:
+        raise DocumentError("OpenCloud creation uncertain; inspect before retry")
+    expected=metadata(reply)
+    check=read(helper,path)
+    if (check["text"]!=text or any(check[k]!=v for k,v in expected.items())):
+        raise DocumentError("OpenCloud creation readback mismatch; inspect before retry")
+    return {"path":path,**expected,"verified":True,"atomic":False}
