@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"opencloud_scoped_stdio":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -118,6 +118,7 @@ def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=
     if invoke is None:
         invoke = lambda name,args: dispatch(ws,name,args,writable,allowed,write_paths)
     state = "new"
+    negotiated = None
     supported = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
     while True:
         line = sys.stdin.buffer.readline(MAX_REQUEST + 1)
@@ -157,7 +158,8 @@ def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=
                 err(-32602, "protocolVersion required")
                 continue
             state = "initializing"
-            result = {"protocolVersion": offered if offered in supported else supported[0], "capabilities":{"tools":{}}, "serverInfo":{"name":"goreecloud-cli-documentor","version":__version__}}
+            negotiated = offered if offered in supported else supported[0]
+            result = {"protocolVersion": negotiated, "capabilities":{"tools":{}}, "serverInfo":{"name":"goreecloud-cli-documentor","version":__version__}}
         elif method == "ping":
             result = {}
         elif method == "server/discover":
@@ -167,7 +169,7 @@ def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=
             err(-32002, "initialize first")
             continue
         elif method == "tools/list":
-            result = {"tools":tool_list}
+            result = {"tools":[{**t,"outputSchema":{"type":"object"}} for t in tool_list] if negotiated in ("2025-06-18","2025-11-25") else tool_list}
         elif method == "tools/call":
             if not isinstance(params.get("name"), str):
                 err(-32602, "tool name required")
@@ -175,6 +177,8 @@ def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=
             try:
                 data = invoke(params["name"], params.get("arguments", {}))
                 result = {"content":[{"type":"text","text":json.dumps(data, ensure_ascii=True)}]}
+                if negotiated in ("2025-06-18","2025-11-25"):
+                    result["structuredContent"] = data
             except ERRORS as e:
                 result = {"isError":True,"content":[{"type":"text","text":safe_error(e)}]}
         else:
@@ -183,7 +187,7 @@ def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=
         output({"jsonrpc":"2.0","id":rid,"result":result})
 
 
-def cloud_tools(writable):
+def cloud_tools(writable, discovery=False, creation=False):
     def item(name,desc,props,required,read_only):
         return {"name":name,"description":desc,"inputSchema":schema(props,required),
                 "annotations":{"readOnlyHint":read_only,"destructiveHint":not read_only,"openWorldHint":True}}
@@ -195,23 +199,37 @@ def cloud_tools(writable):
     ]
     if writable:
         read.append(item("cloud_document_replace","Apply a reviewed exact replacement to a permitted write target; conditional write with backup and readback.",edit,list(edit),False))
+    if discovery:
+        read.append(item("cloud_document_list","List direct child folders and Markdown/text filenames in one permitted directory. Listing grants no file access.",
+                         {"directory":"string"},["directory"],True))
+    if creation:
+        read.append(item("cloud_document_create","Create an explicitly permitted new Markdown/text file. Provider creation is non-atomic; do not retry uncertain writes.",
+                         {"path":"string","text":"string","accept_nonatomic":"boolean"},["path","text","accept_nonatomic"],False))
     return read
 
 
-def cloud_dispatch(helper,allowed,write_paths,name,args):
-    specs={t["name"]:t["inputSchema"] for t in cloud_tools(bool(write_paths))}
+def cloud_dispatch(helper,allowed,write_paths,name,args,directories=frozenset(),create_paths=frozenset()):
+    specs={t["name"]:t["inputSchema"] for t in cloud_tools(bool(write_paths),bool(directories),bool(create_paths))}
     if name not in specs:
         raise DocumentError("cloud tool is not enabled")
     spec=specs[name]
     if not isinstance(args,dict) or set(args)-set(spec["properties"]) or set(spec["required"])-set(args):
         raise DocumentError("invalid tool arguments")
-    types={"string":str,"integer":int}
+    types={"string":str,"integer":int,"boolean":bool}
     for key,value in args.items():
         if type(value) is not types[spec["properties"][key]["type"]]:
             raise DocumentError("invalid argument type")
+    if name=="cloud_document_list":
+        if args["directory"] not in directories:
+            raise DocumentError("OpenCloud directory is not authorized")
+        return cloud.list_directory(helper,args["directory"])
     path=args["path"]
     if path not in allowed:
         raise DocumentError("OpenCloud path is not authorized")
+    if name=="cloud_document_create":
+        if path not in create_paths:
+            raise DocumentError("OpenCloud path is not authorized for creation")
+        return cloud.create_document(helper,path,args["text"],args["accept_nonatomic"])
     if name=="cloud_document_read":
         return cloud.read_page(helper,**args)
     if name=="cloud_document_replace" and path not in write_paths:
@@ -239,10 +257,20 @@ def parser():
     a.add_argument("--helper",required=True)
     a.add_argument("--offset",type=int,default=0)
     a.add_argument("--expected")
+    a=s.add_parser("cloud-list")
+    a.add_argument("directory")
+    a.add_argument("--helper",required=True)
+    a=s.add_parser("cloud-create")
+    a.add_argument("path")
+    a.add_argument("--helper",required=True)
+    a.add_argument("--text-file",default="-")
+    a.add_argument("--accept-nonatomic-create",action="store_true")
     a=s.add_parser("cloud-mcp")
     a.add_argument("--helper",required=True)
-    a.add_argument("--allow-path",action="append",required=True)
+    a.add_argument("--allow-path",action="append",default=[])
     a.add_argument("--allow-write-path",action="append",default=[])
+    a.add_argument("--allow-directory",action="append",default=[])
+    a.add_argument("--allow-create-path",action="append",default=[])
     a=s.add_parser("cloud-replace")
     a.add_argument("path")
     a.add_argument("--helper",required=True)
@@ -304,22 +332,31 @@ def main(argv=None):
             helper=cloud.helper_check(a.helper)
             allowed=set(a.allow_path)
             writes=set(a.allow_write_path)
-            if not allowed or len(allowed)>32 or not writes<=allowed:
-                raise DocumentError("cloud MCP requires explicit read paths and a write subset")
+            directories=set(a.allow_directory)
+            creates=set(a.allow_create_path)
+            if (not (allowed or directories) or len(allowed)>32 or len(directories)>16
+                    or not writes<=allowed or not creates<=allowed):
+                raise DocumentError("cloud MCP requires exact read paths or directories; write/create paths must be read subsets")
+            for directory in directories:
+                cloud.directory_check(directory)
             for path in allowed:
                 cloud.path_check(path)
-            mcp(None,False,tool_list=cloud_tools(bool(writes)),
-                invoke=lambda name,args:cloud_dispatch(helper,allowed,writes,name,args))
+            mcp(None,False,tool_list=cloud_tools(bool(writes),bool(directories),bool(creates)),
+                invoke=lambda name,args:cloud_dispatch(helper,allowed,writes,name,args,directories,creates))
             return 0
         except ERRORS as e:
             print(json.dumps({"error":safe_error(e)}),file=sys.stderr)
             return 1
-    if a.command in ("cloud-read","cloud-replace","cloud-page"):
+    if a.command in ("cloud-read","cloud-replace","cloud-page","cloud-list","cloud-create"):
         try:
             if a.command == "cloud-read":
                 output(cloud.read(a.helper,a.path))
             elif a.command=="cloud-page":
                 output(cloud.read_page(a.helper,a.path,a.offset,a.expected))
+            elif a.command=="cloud-list":
+                output(cloud.list_directory(a.helper,a.directory))
+            elif a.command=="cloud-create":
+                output(cloud.create_document(a.helper,a.path,input_file(a.text_file),a.accept_nonatomic_create))
             else:
                 patch=strict_json(input_file(a.patch_file))
                 if not isinstance(patch,dict) or set(patch)!={"old","new"}:
