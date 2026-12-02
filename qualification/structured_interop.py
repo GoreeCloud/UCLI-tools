@@ -18,6 +18,17 @@ def main():
         assert ws.freeze_panes=="A2" and ws["A1"].font.bold
         assert all(c.data_type!="f" and c.hyperlink is None for row in ws for c in row)
     print("PASS independent openpyxl workbook reader: exact typed values, literal formula/URL text, Unicode, header and freeze pane",flush=True)
+    for kind in ("bar","line"):
+        source={"sheets":[{"name":"Family & plan","rows":[["Label","Value"],["A",12],["B",8],["Total",{"calculation":{"op":"sum","refs":["B2","B3"]}}]],"chart":{"type":kind,"title":"Budget","categories":["A2","A3"],"values":["B2","B3"]}}]}
+        raw=formats.render(".xlsx",json.dumps(source))
+        book=load_workbook(io.BytesIO(raw))
+        sheet=book.active
+        assert sheet["B4"].value=="=SUM(B2,B3)" and len(sheet._charts)==1
+        assert load_workbook(io.BytesIO(raw),data_only=True).active["B4"].value==20
+        chart=sheet._charts[0]
+        assert chart.series[0].val.numRef.f=="'Family & plan'!$B$2:$B$3"
+        assert [p.v for p in chart.series[0].val.numRef.numCache.pt]==[12,8]
+        print("PASS independent openpyxl",kind,"chart, formula and cache",flush=True)
     slides={"slides":[{"title":"Family plan","body":["First step","Café 中文 🙂"]},{"title":"Next steps","body":[]}]}
     raw=formats.render(".pptx",json.dumps(slides))
     prs=Presentation(io.BytesIO(raw))

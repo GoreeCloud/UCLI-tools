@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.13.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.14.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -363,7 +363,7 @@ literal. Numeric values are limited to 15 significant digits and a
 bounded exponent range; use strings for exact identifiers or precision
 beyond Excel's numeric model. Strings must fit 32,767 UTF-16 code units.
 Reserved OOXML escape sequences are rejected rather than decoded
-inconsistently by readers. No formulas, charts, active links or macros.
+inconsistently by readers. Explicit structured calculations and bounded bar/line charts are supported; no raw formulas, active links or macros.
 
 PPTX: 1–24 slides, each with a title (up to 90 UTF-16 code units)
 and 0–6 body lines (up to 100 UTF-16 code units each). Native editable
@@ -456,3 +456,34 @@ text, embedded font subsets with Unicode maps, font notice metadata,
 repeatability, and raster content bounds on a multipage sample.
 This is automated extraction/render qualification, not human visual,
 accessibility, or full PDF standards certification.
+
+### Safe spreadsheet calculations and charts
+
+A calculation is an explicit cell object with exactly one `calculation`
+key. It contains `op` and `refs`. Supported operations: sum, average,
+min, max, count, add, subtract, multiply and divide. References must
+be canonical A1 addresses of numeric cells in earlier data rows of the
+same worksheet. No ranges, absolute references, sheet names, arbitrary
+Excel functions or formula expressions are accepted. Arithmetic requires
+two distinct cells; aggregate operations accept 1–128 distinct cells.
+The engine checks numeric bounds and division by zero, calculates a
+15-digit Decimal cached result and emits a native Excel formula.
+Excel can recalculate with its own floating-point semantics on opening.
+Ordinary strings such as `=SUM(A1:A2)` remain literal text.
+
+An optional `chart` object per worksheet accepts `type` (bar or line),
+`title`, `categories` and `values`. Each range is an explicit list of
+1–128 contiguous same-column data cells, with text categories and numeric
+values. One native chart is placed to the right of the data; no external
+relationships, embedded files or network requests.
+
+```json
+{"sheets":[{"name":"Budget","rows":[["Item","Amount"],["Food",120],["Savings",80],["Total",{"calculation":{"op":"sum","refs":["B2","B3"]}}]],"chart":{"type":"bar","title":"Budget","categories":["A2","A3"],"values":["B2","B3"]}}]}
+```
+
+Existing JSON source revision checks and create-only export apply. The
+workbook cap is 512 calculation cells and 16,384 reference occurrences.
+No arbitrary imported workbook editing or recalculation of untrusted
+external formulas. Independent openpyxl qualification verifies formulas,
+cached values and native chart references; desktop visual rendering is
+not yet qualified.
