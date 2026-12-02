@@ -51,7 +51,7 @@ Protected resource metadata can be generated from explicit HTTPS configuration
 for a future transport. Do not publish it before the transport and authority
 are qualified.
 
-## Required production acceptance (not completed)
+## Required acceptance before optional remote production deployment (not completed)
 
 1. Reconcile the existing Identity source authority; preserve current production
    configuration. Use an isolated Authentik staging environment and a dedicated
@@ -67,8 +67,10 @@ are qualified.
 4. Wire reviewed Mesh, owner, GoreeShield and Wardveil decisions and test the
    authenticated transport with no public exposure; verify metadata and
    authentication challenges, expiry, revocation and cross-client denial.
-5. Test real ChatGPT and Claude clients with synthetic content and explicit
-   grants before any production use. No shared long-lived token or bypass.
+5. If a provider-specific connector is later pursued, test that client with
+   synthetic content and explicit grants before use. ChatGPT and Claude
+   connectivity is not required for the owner-local Stable release (founder
+   decision, December 2, 2026). No shared long-lived token or bypass.
 
 The synthetic candidate tests do not establish live OAuth integration or full
 MIPS acceptance. The existing loopback preview stays unchanged and must not

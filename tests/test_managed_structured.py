@@ -48,6 +48,28 @@ class ManagedStructuredTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("pptx"),"optional presentation dependency absent")
     def test_presentation_roundtrip(self):
         self.exercise(".pptx",PPTX)
+    def test_legacy_prefix_package_and_compatible_render(self):
+        for ext,source in ((".xlsx",XLSX),(".pptx",PPTX)):
+            if ext==".pptx" and not importlib.util.find_spec("pptx"):
+                continue
+            old=structured_managed.render(ext,source,legacy_prefix=True)
+            new=structured_managed.render(ext,source)
+            self.assertNotEqual(old,new)
+            self.assertEqual(formats.read(ext,old),(source,True))
+            self.assertEqual(formats.read(ext,new),(source,True))
+            members=formats.archive(new)
+            self.assertIn(b'<Types xmlns=',members["[Content_Types].xml"])
+            self.assertIn(b'<Relationships xmlns=',members[structured_managed.TYPES[ext]])
+            p=self.root/("legacy"+ext);p.write_bytes(old);p.chmod(0o600)
+            import hashlib
+            revision=hashlib.sha256(old).hexdigest()
+            self.ws.append(p.name,revision,"")
+            self.assertEqual(p.read_bytes(),old)
+            result=self.ws.replace(p.name,revision,"Food","Travel")
+            self.assertEqual(formats.read(ext,p.read_bytes()),(source.replace("Food","Travel"),True))
+            self.ws.restore(p.name,result["revision"],revision)
+            self.assertEqual(p.read_bytes(),old)
+
     def test_tampering_fails_closed(self):
         raw=structured_managed.render(".xlsx",XLSX)
         members=formats.archive(raw)
