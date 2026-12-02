@@ -9,7 +9,7 @@ jobs:
   test:
     name: Linux tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Run core tests
@@ -18,3 +18,9 @@ jobs:
           python3 -m compileall -q documentor
           python3 -m unittest discover -s tests -v
           python3 -m documentor formats
+      - name: Official MCP SDK qualification (isolated)
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/documentor-sdk"
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/sdk-linux-x86_64-py312.lock
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip check
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-sdk/bin/python" qualification/sdk_interop.py

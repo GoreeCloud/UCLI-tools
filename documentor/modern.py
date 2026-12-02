@@ -49,7 +49,7 @@ def handle(req, tools, invoke, errors, safe_error, supported=(VERSION,)):
     elif method=="tools/list":
         if fields:
             return error(rid,-32602,"invalid listing arguments")
-        result={**base,"tools":[{**t,"outputSchema":{"type":"object"}} for t in tools]}
+        result={**base,"cacheScope":"private","ttlMs":0,"tools":[{**t,"outputSchema":{"type":"object"}} for t in tools]}
     elif method=="tools/call":
         if fields-{"name","arguments"} or not isinstance(params.get("name"),str):
             return error(rid,-32602,"invalid tool call")
