@@ -107,3 +107,18 @@ mappings. Managed v1 renderer remains frozen; member digest regression
 checks protect the previous format. Independent reader and headless
 rendering checks remain required. EPUBCheck qualification now includes
 explicit French and Traditional Chinese language metadata fixtures.
+
+v0.21 protected main 84f3fe694e3aaf3a9170830d57e92155d61664c6 passed
+CI 46874282555 including main-only provenance. Independently verified
+wheel SHA-256 247daa20d88813f16eedd73e0df0dfca5d076b966ec495097b376a9fe56d15e5,
+exact repository/workflow/ref/commit and hosted runner, clean offline
+install. Permanent v0.20 development prerelease is published and its
+asset readback was byte-identical. Neither is Stable.
+
+v0.22 extends the frozen UI profile to ordinary native workbook/deck
+distribution exports. Independent reader assertions cover text, header,
+background and spacing values; managed v1 package member digests remain
+unchanged. LibreOffice qualification remains required. This does not waive
+applicable MIPS, independent off-host recovery or assistive-technology
+acceptance. Mesh contract PR #61 remains draft; Identity repository lookup
+remains unavailable. No production authorization or backup policy changed.

@@ -18,7 +18,8 @@ def render(ext,text,*,legacy_prefix=False):
     if ext not in TYPES:
         raise f.DocumentError("managed structured export requires XLSX or PPTX")
     text=f.validate_text(text)
-    entries=f.archive(f.render(ext,text))
+    from .structured_office import workbook,deck
+    entries=f.archive(workbook(text,profile=False) if ext==".xlsx" else deck(text,profile=False))
     if PART in entries:
         raise f.DocumentError("managed source part collision")
     encoded=base64.b64encode(text.encode("utf-8")).decode("ascii")

@@ -41,3 +41,5 @@ Local stdio MCP v0.19 requires 1–32 distinct exact read grants and, for any mu
 Static HTML/EPUB v0.20 reuses only reviewed pinned GoreeCloud UI token values; no external CSS/assets, arbitrary CSS input or script. Explicit restricted language tags are validated before creation. Titles and navigation labels are derived only from escaped rendered headings. Existing revision/scope and create-only rules apply.
 
 Rich Office print profiles reuse fixed reviewed GoreeCloud UI values; no arbitrary user CSS/fonts or external assets. Managed v1 retains the legacy rendering path for exact source verification.
+
+Structured Office distribution profile uses only fixed reviewed light tokens and native typography; managed v1 renderer remains frozen, no arbitrary stylesheet, external relationships or network assets.
