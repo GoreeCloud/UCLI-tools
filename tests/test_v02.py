@@ -144,10 +144,10 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(self.ws.read("b.md")["text"],"new")
 
     def test_mcp_tool_discovery_history_gate(self):
-        self.assertEqual({x["name"] for x in tools(False)},{"document_formats","document_read"})
-        self.assertEqual(len(tools(True)),7)
-        self.assertEqual(len(tools(False,True)),3)
-        self.assertEqual(len(tools(True,True)),9)
+        self.assertEqual({x["name"] for x in tools(False)},{"document_formats","document_read","document_templates"})
+        self.assertEqual(len(tools(True)),9)
+        self.assertEqual(len(tools(False,True)),4)
+        self.assertEqual(len(tools(True,True)),11)
         schema = next(x["inputSchema"] for x in tools(True) if x["name"]=="document_patch")
         self.assertEqual(schema["properties"]["edits"]["maxItems"],32)
         self.assertFalse(schema["properties"]["edits"]["items"]["additionalProperties"])
@@ -171,7 +171,7 @@ class PreviewTests(unittest.TestCase):
         r = subprocess.run(args,input="\n".join(map(json.dumps,messages))+"\n",text=True,capture_output=True,check=True)
         self.assertEqual(r.stderr,"")
         rows = list(map(json.loads,r.stdout.splitlines()))
-        self.assertEqual(len(rows[1]["result"]["tools"]),9)
+        self.assertEqual(len(rows[1]["result"]["tools"]),11)
         self.assertTrue(rows[2]["result"]["isError"])
         self.assertFalse(rows[3]["result"].get("isError",False))
         snapshots = json.loads(rows[4]["result"]["content"][0]["text"])["snapshots"]
