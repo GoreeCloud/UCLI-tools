@@ -43,6 +43,7 @@ jobs:
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_office.py -v
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_managed_structured.py -v
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_source_recovery.py -v
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_profile.py -v
           PYTHONPATH=. "$RUNNER_TEMP/documentor-structured/bin/python" qualification/structured_interop.py
       - name: System PDF qualification (signed Ubuntu packages)
         run: |

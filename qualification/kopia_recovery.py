@@ -1,4 +1,5 @@
 """Disposable local Kopia recovery drill; never connects to existing repositories."""
+import argparse
 import hashlib
 import json
 import os
@@ -10,6 +11,9 @@ import tempfile
 from documentor.workspace import Workspace
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--core-only",action="store_true",help="Exercise three managed formats without optional PPTX")
+    options=parser.parse_args()
     exe=shutil.which("kopia")
     if not exe:
         raise RuntimeError("Kopia executable not installed")
@@ -29,6 +33,8 @@ def main():
                 "synthetic.xlsx":json.dumps({"sheets":[{"name":"Test","rows":[["Item"],["Original"]]}]}),
                 "synthetic.pptx":json.dumps({"slides":[{"title":"Original","body":["Synthetic"]}]}),
             }
+            if options.core_only:
+                del fixtures["synthetic.pptx"]
             revisions={}
             for name,source in fixtures.items():
                 initial=ws.create(name,source,managed=True)["revision"]
@@ -51,11 +57,23 @@ def main():
         snap=snapshots[0]
         root_id=snap["rootEntry"]["obj"]
         kopia("snapshot","verify","--directory-id="+root_id,"--verify-files-percent=100","--parallel=2","--file-parallelism=2")
-        kopia("snapshot","restore",root_id,str(restore),"--no-overwrite-files","--no-overwrite-directories","--no-overwrite-symlinks","--parallel=2")
+        # Fresh independent repository copy and config/cache, never reuse
+        # the original connection or mutate the original backup.
+        kopia("repository","disconnect")
+        replica=root/"replica"
+        shutil.copytree(repo,replica)
         def inventory(p):
             return {str(f.relative_to(p)):hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file()}
+        original_repository=inventory(repo)
+        assert original_repository and inventory(replica)==original_repository
+        env.update(KOPIA_CACHE_DIRECTORY=str(root/"replica-cache"))
+        kopia("repository","connect","filesystem","--path="+str(replica),"--readonly","--no-persist-credentials","--no-use-keyring","--no-check-for-updates")
+        kopia("snapshot","verify","--directory-id="+root_id,"--verify-files-percent=100","--parallel=2","--file-parallelism=2")
+        kopia("snapshot","restore",root_id,str(restore),"--no-overwrite-files","--no-overwrite-directories","--no-overwrite-symlinks","--parallel=2")
+        assert inventory(repo)==original_repository
+        assert inventory(replica)==original_repository
         assert inventory(workspace)==inventory(restore)
-        assert len(inventory(restore))==8
+        assert len(inventory(restore))==2*len(revisions)
         ws=Workspace(restore,history_key=key)
         try:
             for name,(initial,original,changed) in revisions.items():
@@ -64,6 +82,6 @@ def main():
                 assert (restore/name).read_bytes()==original
         finally:
             ws.close()
-        print("PASS Kopia local encrypted repository, full snapshot verification, 8 exact restored files, all four managed Office revision recoveries",flush=True)
+        print(f"PASS Kopia disconnected encrypted replica, fresh read-only connection, full snapshot verification, {2*len(revisions)} exact restored files, {len(revisions)} managed Office revision recoveries; both repository copies unchanged",flush=True)
 
 if __name__=="__main__": main()

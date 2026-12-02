@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.22.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.23.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -631,3 +631,19 @@ desktop renderer. Managed XLSX/PPTX v1 continue to use their exact previous
 renderer, including legacy namespace variants. Ordinary distribution
 copies omit embedded source; managed authoring packages remain compatible.
 No external fonts, arbitrary styling, images or network access introduced.
+
+### Replica and slide layout qualification
+
+The disposable Kopia qualification disconnects the source repository,
+copies it, verifies SHA-256 inventory equality, reconnects read-only with
+a fresh cache, verifies the snapshot and restores the four managed formats
+and their encrypted histories. Both repository copies must remain unchanged.
+Run with reviewed Kopia/recovery/presentation dependencies:
+
+    PYTHONPATH=. python qualification/kopia_recovery.py
+
+Use --core-only on a host lacking python-pptx (three formats only).
+This does not verify production backup enrollment or off-host key custody.
+The LibreOffice/Poppler synthetic qualification also checks complete text
+and page margins on a long-title, six-body-line presentation. It is not a
+general slide-fitting guarantee or accessibility certification.

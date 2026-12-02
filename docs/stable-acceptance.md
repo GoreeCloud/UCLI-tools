@@ -122,3 +122,20 @@ unchanged. LibreOffice qualification remains required. This does not waive
 applicable MIPS, independent off-host recovery or assistive-technology
 acceptance. Mesh contract PR #61 remains draft; Identity repository lookup
 remains unavailable. No production authorization or backup policy changed.
+
+v0.23 strengthens recovery qualification: create a disposable synthetic
+encrypted repository, disconnect, copy its complete file inventory, use a
+fresh cache and read-only connection to the replica, verify the snapshot,
+restore all managed documents and encrypted history, and compare both
+repository copies against the original SHA-256 inventory. Restore each
+original managed revision byte-for-byte. Optional --core-only explicitly
+omits PPTX on hosts without the presentation dependency; this is not full
+four-format qualification. No production repository or key is accessed.
+A local replica is not independent off-host custody or disaster recovery.
+
+The required desktop engine job adds a long-title/six-line slide fixture
+and checks complete expected text and 12pt page bounds using Poppler
+word boxes. This is a bounded synthetic automated rendering check, not
+general presentation layout, visual approval or screen-reader acceptance.
+The structured dependency environment now also runs the frozen-renderer
+profile tests with python-pptx present.
