@@ -110,6 +110,12 @@ class Workspace:
             self.write(fd, name, data)
             return {"path": path, "revision": digest(data), "bytes": len(data)}
 
+    def create_template(self, path, template, values):
+        from .templates import render
+        if PurePosixPath(path).suffix.lower() != ".md":
+            raise DocumentError("templates create authoritative Markdown only")
+        return self.create(path, render(template, values))
+
     def read(self, path):
         with self.lock(), self.parent(path) as (fd, name, ext):
             raw = self.raw(fd, name)
@@ -201,14 +207,20 @@ class Workspace:
                     raise DocumentError("restore readback failed; inspect current state")
             return result
 
-    def export(self, source, target, expected):
+    def export(self, source, target, expected, rich=False):
         with self.lock(True):
             with self.parent(source) as (fd, name, ext):
                 raw = self.raw(fd, name)
                 if digest(raw) != expected:
                     raise DocumentError("source revision conflict")
-                text, _ = formats.read(ext, raw)
+                text, editable = formats.read(ext, raw)
+                if rich and (ext != ".md" or not editable):
+                    raise DocumentError("rich Office export requires authoritative Markdown")
             with self.parent(target) as (fd, name, ext):
-                data = formats.render(ext, text)
+                if rich:
+                    from .office_rich import render
+                    data = render(ext, text)
+                else:
+                    data = formats.render(ext, text)
                 self.write(fd, name, data)
                 return {"path": target, "source_revision": expected, "revision": digest(data), "bytes": len(data)}

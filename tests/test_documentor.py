@@ -211,7 +211,7 @@ class WorkspaceTests(unittest.TestCase):
         rows=list(map(json.loads,result.stdout.splitlines()))
         self.assertEqual(rows[0]["error"]["code"],-32002)
         self.assertEqual(rows[1]["result"]["protocolVersion"],"2025-06-18")
-        self.assertEqual(len(rows[2]["result"]["tools"]),7)
+        self.assertEqual(len(rows[2]["result"]["tools"]),9)
         self.assertEqual(json.loads(rows[4]["result"]["content"][0]["text"])["text"],"Hello")
 
 if __name__ == "__main__":

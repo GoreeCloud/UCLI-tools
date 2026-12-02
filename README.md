@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required.
 
-**Status:** 0.2.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.3.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -13,7 +13,7 @@ A native, local-first document creator and writer for human command-line users a
 | HTML | — | — | — | Structured offline Markdown subset |
 | PDF | — | — | — | Optional ReportLab; Windows-1252 glyphs |
 
-Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. No spreadsheet, presentation, RTF or PDF editing support yet.
+Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. No spreadsheet, presentation, RTF or PDF editing support yet.
 
 ## Install
 
@@ -59,6 +59,33 @@ documentor --root "$root" export plan.md plan.html --expected "$rev"
 ```
 
 Use `create PATH --text-file FILE`, `read PATH`, `replace PATH --expected SHA --patch-file FILE [--dry-run]`, `append PATH --expected SHA --text-file FILE [--dry-run]`, or `export SOURCE TARGET --expected SHA`. Text and patch input default to stdin (`-`); append includes exactly the supplied text, including any desired newline. Output is machine-readable JSON. Errors use stderr and exit code 1 (argument errors use 2). Never place confidential text in shell arguments, history, or public logs. Revision values are content hashes, not credentials.
+
+## Templates and rich Office exports
+
+`documentor templates` lists four built-in templates and their exact required string fields: letter, report, meeting and procedure. Create a new Markdown source from JSON on stdin or via `--values-file`:
+
+```sh
+printf '{"title":"Family report","summary":"Summary","findings":"Findings","next_steps":"Next steps"}' | documentor --root "$root" create-template report.md --template report
+documentor --root "$root" read report.md
+# Set rev to the current revision returned by read.
+documentor --root "$root" export report.md report.docx --expected "$rev" --rich
+documentor --root "$root" export report.md report.odt --expected "$rev" --rich
+```
+
+Rich exports are explicit, create-only derivatives of Markdown. They emit native Office tables, styled bold/italic/code runs, headings, quotations and code paragraphs; list lines use visible markers and indentation rather than native numbering. This is a bounded Markdown subset, not full Word or Writer layout support. Tables are limited to 32 columns and 256 rows. No external relationships, images or macros. Edit the Markdown source, then export to a new file; rich derivatives are read-only in Documentor to protect formatting. Default Office rendering and previous editable packages remain compatible. XML structure, extraction and preservation tests pass; external Office application compatibility is not yet qualified.
+
+## Owner-local OpenCloud bridge
+
+Reuse the already enrolled, owner-controlled `gc-opencloud-mcp` adapter; no new credentials or endpoint. This CLI-only integration is for the host running that existing helper. It accepts exact relative Markdown/text paths in the helper's authorized root, up to 16 KiB UTF-8 and subject to helper response limits. It does not enumerate, create, delete, upload or expose arbitrary remote tools.
+
+```sh
+documentor cloud-read 'Documents/example.md' --helper "$HOME/.local/bin/gc-opencloud-mcp"
+# Copy revision, etag and file_id from the current read.
+printf '{"old":"Original","new":"Revised"}' | documentor cloud-replace 'Documents/example.md' --helper "$HOME/.local/bin/gc-opencloud-mcp" --expected "$rev" --etag "$etag" --file-id "$file_id"
+# Repeat with --apply only after reviewing the exact replacement.
+```
+
+Remote replacement requires a unique exact match, current SHA-256, strong ETag and stable file ID. The existing helper enforces conditional writes and private backup; Documentor independently reads back bytes and identity. A failure may be uncertain: read back before retry. The default is preview only. The helper must be an explicitly trusted absolute executable with owner-controlled ancestry. Do not pass this command through an untrusted shell agent; there is no cloud tool exposed by Documentor MCP. Provider-specific authentication, remote hosted MCP and complete MIPS integration remain separate work.
 
 ## Atomic multi-edit and opt-in revision recovery
 
@@ -114,11 +141,13 @@ This permits reading report.md and exporting to a new report.html, but not editi
 | Tool | Purpose |
 | --- | --- |
 | document_formats | List format support and limits |
+| document_templates | Discover built-in Markdown templates |
 | document_read | Read a page, its SHA-256 revision and editability |
 | document_create | Create a new file; never overwrite |
+| document_create_template | Create new Markdown from an approved built-in template |
 | document_replace | Replace one unique exact match with revision check; dry-run supported |
 | document_append | Append exact text with revision check; dry-run supported |
-| document_export | Export a read revision to a new file |
+| document_export | Export a read revision to a new file; rich=true for Markdown to Office |
 | document_patch | Apply 1–32 sequential exact replacements atomically, with preview |
 | document_revisions | List saved revision IDs and sizes (history enabled only) |
 | document_restore | Restore exact saved bytes, with current revision check (history and writes enabled only) |
@@ -133,7 +162,7 @@ ChatGPT/Claude access depends on the chosen client and connector transport. This
 - Writes use private mode 0600, same-directory temporary files, atomic create-if-absent or replacement and fsync. Revision checks and advisory locks prevent stale writes between cooperating Documentor processes. Other programs do not honor these locks; do not share the workspace with concurrent untrusted writers. A crash or I/O error after commit can leave an uncertain result: read back before retry.
 - Strict bounds: 512 KiB UTF-8 text, 8 MiB files and expanded Office archives, 256 ZIP entries, 2 MiB CLI/MCP input, 16,384-character MCP pages. No DTDs or entity declarations; never extract archive members to disk.
 - No telemetry or network calls in the core. Optional PDF library runs locally. Returned document text is disclosed to the connected agent host; select documents deliberately. Optional bounded snapshots are not encrypted or an off-host backup; maintain owner-controlled versioned storage.
-- MIPS: local OS identity and workspace permissions are provisional access controls, not GoreeCloud Identity integration; GoreeShield privacy and Wardveil security controls are design constraints, not platform acceptance. Mesh integration and OpenCloud conditional-write adapter are future work. GoreeCloud UI has no graphical surface here; exported documents use neutral typography pending verified document design tokens.
+- MIPS: local OS identity and workspace permissions are provisional access controls, not GoreeCloud Identity integration; GoreeShield privacy and Wardveil security controls are design constraints, not platform acceptance. Mesh integration remains future work; owner-local OpenCloud CLI bridge reuses the existing conditional-write adapter. GoreeCloud UI has no graphical surface here; exported documents use neutral typography pending verified document design tokens.
 - Paperless-NGX remains the document processing authority; this editor is not a replacement for storage, records management, conversion infrastructure or backup.
 
 ## Development
@@ -143,6 +172,6 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall -q documentor
 ```
 
-The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
+The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and OpenCloud adapter contract fixtures. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
 
 Licensed under [MIT](LICENSE). Original project source; uses public OOXML, OpenDocument and MCP protocols. No third-party source or branding is copied into the project.
