@@ -1,8 +1,8 @@
 # GoreeCloud CLI Documentor
 
-A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required.
+A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.5.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.6.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -145,9 +145,31 @@ The global `--history` flag opts each CLI invocation or MCP session into private
 
 Snapshots are stored in the workspace's hidden `.documentor-history/` directory (0700, individual files 0600), with a limit of 128 entries or 64 MiB per workspace. When capacity or integrity checks fail, the edit fails closed; no automatic pruning or public exposure. Archive/retire snapshots offline using a trusted owner workflow, not an agent tool. History is not encrypted, not automatic when the flag is omitted, and not a substitute for off-host backups. Avoid syncing sensitive snapshot data to an unintended destination. Preview and restore still require the current revision.
 
+## Experimental HTTP transport qualification
+
+The optional `http-preview` command runs a read-only MCP 2026-07-28 JSON endpoint on IPv4 loopback only. It is intentionally **not** a hosted connector, production authentication system, or OAuth resource server. Do not proxy, tunnel, publish, or point it at sensitive documents. Use a disposable private workspace and an owner-only random token file; no token is printed or accepted on the command line. The server exposes exactly the three local read-only tools (formats, templates, read), with 1–32 exact file allowlist entries. It never exposes edits, history or OpenCloud. It requires a matching Host, bearer token and request metadata headers on each request, refuses browser Origin/cookies/proxy headers, rejects oversized or malformed bodies and disables request logging. It uses a single synchronous loopback listener; no concurrency/SSE/production hardening guarantee.
+
+```sh
+# Create a private disposable workspace and a separate private token file.
+umask 077
+work=$(mktemp -d)
+mkdir "$work/documents"
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$work/token"
+printf '# Synthetic document\n' | documentor --root "$work/documents" create example.md
+documentor --root "$work/documents" http-preview --allow-path example.md --token-file "$work/token"
+# Use the printed loopback URL, token file and the 2026-07-28 request headers
+# from a trusted local client. Stop with Ctrl-C; remove disposable test files.
+```
+
+Every modern request supplies `params._meta` protocolVersion and clientCapabilities using the `io.modelcontextprotocol/` namespace. HTTP also mirrors version, method and tool name into MCP headers; mismatches are rejected. No trust is placed in self-reported clientInfo. Legacy stdio remains available. See [MCP versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) and [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). The preview is a bounded subset; it is not full protocol conformance.
+
+### Production integration gate
+
+Do not expose this preview or issue permanent tokens. GoreeCloud Mesh owns transport routing and integration policy; Identity owns authenticated actor identity and scoped authorization; GoreeShield owns consent, data minimization and disclosure/retention policy; Wardveil owns security enforcement, abuse prevention and incident controls. A future production endpoint must reuse the verified Identity authorization server, validate issuer/audience/expiry and per-operation scopes, enforce owner file grants, independently evaluate privacy/security policy, rate limits and revocation, and verify actual ChatGPT/Claude interoperability. Mesh universal MCP work is still a draft; no production connection is implied. Keep token-based loopback qualification separate from this future authorization path.
+
 ## MCP
 
-Local stdio MCP with legacy initialize handshake (2024-11-05 through 2025-11-25 accepted; interoperability verified with the 2025-06-18 JSON-RPC fixture, not a full conformance suite). A local MCP host that supports this transport can launch the executable directly. Example for a desktop client supporting an `mcpServers` configuration:
+Local stdio MCP supports the 2026-07-28 stateless request lifecycle (server/discover and per-request protocol metadata) plus the legacy initialize handshake (2024-11-05 through 2025-11-25). Wire fixtures verify both eras; official SDK and real agent clients remain unqualified. A local MCP host that supports this transport can launch the executable directly. Example for a desktop client supporting an `mcpServers` configuration:
 
 ```json
 {
@@ -211,6 +233,6 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall -q documentor
 ```
 
-The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and OpenCloud adapter contract fixtures. The v0.4 suite adds Unicode page reassembly, digest and boundary checks, scoped cloud tool authorization and RTF escaping. The v0.5 suite adds scoped directory and creation contract tests, EPUB archive/navigation checks and modern/legacy MCP structured response fixtures. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
+The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and OpenCloud adapter contract fixtures. The v0.4 suite adds Unicode page reassembly, digest and boundary checks, scoped cloud tool authorization and RTF escaping. The v0.5 suite adds scoped directory and creation contract tests, EPUB archive/navigation checks and modern/legacy MCP structured response fixtures. The v0.6 suite adds modern stateless stdio and legacy fallback tests plus real local HTTP authentication, scope, header and malformed-request rejection. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
 
 Licensed under [MIT](LICENSE). Original project source; uses public OOXML, OpenDocument and MCP protocols. No third-party source or branding is copied into the project.

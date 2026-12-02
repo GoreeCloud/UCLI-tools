@@ -2,7 +2,7 @@
 import argparse
 import json
 import sys
-from . import __version__, formats, templates, cloud
+from . import __version__, formats, templates, cloud, modern
 from .formats import DocumentError
 from .workspace import Workspace
 
@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -137,6 +137,10 @@ def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=
             continue
         if not isinstance(req, dict) or req.get("jsonrpc") != "2.0" or not isinstance(req.get("method"), str):
             err(-32600, "invalid request")
+            continue
+        if modern.marked(req):
+            if "id" in req:
+                output(modern.handle(req,tool_list,invoke,ERRORS,safe_error,(modern.VERSION,*modern.LEGACY)))
             continue
         rid = req.get("id")
         method = req["method"]
@@ -311,6 +315,10 @@ def parser():
     a.add_argument("target")
     a.add_argument("--expected", required=True)
     a.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
+    a = s.add_parser("http-preview",help="Experimental read-only localhost MCP transport; never expose")
+    a.add_argument("--allow-path",action="append",required=True)
+    a.add_argument("--token-file",required=True)
+    a.add_argument("--port",type=int,default=0)
     a = s.add_parser("mcp")
     a.add_argument("--allow-write", action="store_true", help="Explicitly enable create, edit and export tools")
     a.add_argument("--allow-path", action="append", help="Exact relative permitted document path; repeat to narrow the root")
@@ -371,6 +379,19 @@ def main(argv=None):
     ws = None
     try:
         ws = Workspace(a.root, history_enabled=a.history)
+        if a.command == "http-preview":
+            from .http_preview import server,token_file
+            if a.history:
+                raise DocumentError("HTTP preview does not expose history")
+            if not 0<=a.port<=65535:
+                raise DocumentError("invalid port")
+            with server(ws,set(a.allow_path),token_file(a.token_file),a.port) as http:
+                print("Experimental local read-only MCP: http://127.0.0.1:"+str(http.server_port)+"/mcp",file=sys.stderr,flush=True)
+                try:
+                    http.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+            return 0
         if a.command == "mcp":
             allowed = set(a.allow_path) if a.allow_path else None
             write_paths = set(a.allow_write_path) if a.allow_write_path else None
