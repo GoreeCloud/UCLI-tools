@@ -31,3 +31,26 @@ and hosted ChatGPT/Claude connectivity are not claims of the initial owner-local
 product. Any change to other Stable gates must be explicitly reconciled with
 governing requirements. Until qualification and acceptance are complete, the
 version remains a development preview.
+
+## Distribution qualification candidate
+
+The CI build uses the existing offline reproducibility, RECORD digest, clean
+install, upgrade and uninstall tests. Only a successful protected-main push
+may upload the exact tested wheel and invoke the separate GitHub attestation
+job. That job downloads only the same-run artifact, does not check out or
+execute project code, and has narrowly scoped short-lived OIDC and attestation
+permissions. No signing key, private document, PyPI publication or release tag
+is created. Actions are pinned to verified upstream commits. GitHub public
+repository provenance is a signed Sigstore statement, not a guarantee of code
+safety or an independently trusted owner signing key.
+
+Before release, independently download the exact wheel and verify its
+attestation using a reviewed GitHub CLI with attestation support:
+
+    gh attestation verify WHEEL --repo GoreeCloud/cli-documentor --signer-workflow GoreeCloud/cli-documentor/.github/workflows/ci.yml --source-ref refs/heads/main
+
+Verify that the provenance source digest matches the intended protected main
+commit, inspect the wheel digest and install into an isolated venv. The
+current laptop gh 2.45.0 lacks the attestation command. Until actual generation
+and independent verification succeed, distribution acceptance remains pending.
+See https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations

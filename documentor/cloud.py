@@ -62,7 +62,7 @@ def call(helper,path,name,args,writable=False,create=False,directory=False):
             raise DocumentError("invalid creation operation")
         command.append("--allow-nonatomic-create")
     msgs=[
-        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.17.0"}}},
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.18.0"}}},
         {"jsonrpc":"2.0","method":"notifications/initialized"},
         {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":args}},
     ]
