@@ -217,23 +217,6 @@ def render(ext, text):
         from .rtf import render as render_rtf
         return render_rtf(text)
     if ext == ".pdf":
-        try:
-            from reportlab.lib.styles import getSampleStyleSheet
-            from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-            from reportlab.lib.pagesizes import A4
-        except ImportError as e:
-            raise DocumentError("PDF requires the optional reportlab dependency") from e
-        # Built-in PDF fonts cannot promise arbitrary Unicode glyph coverage.
-        try:
-            text.encode("cp1252")
-        except UnicodeEncodeError as e:
-            raise DocumentError("PDF preview supports Windows-1252 glyphs only; use DOCX/ODT for other scripts") from e
-        out = io.BytesIO()
-        styles = getSampleStyleSheet()
-        story = []
-        for line in text.split("\n"):
-            level, value = heading(line)
-            story.append(Paragraph(escape(value).replace("\t", "    "), styles[f"Heading{min(level, 6)}" if level else "BodyText"]) if value else Spacer(1, 7))
-        SimpleDocTemplate(out, pagesize=A4, title="Document", author="").build(story)
-        return out.getvalue()
+        from .pdf_render import render as render_pdf
+        return render_pdf(text)
     raise DocumentError("unsupported output format")
