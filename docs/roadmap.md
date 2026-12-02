@@ -18,3 +18,5 @@ Optional encrypted history and local synthetic Kopia snapshot/restore qualificat
 Structured XLSX and PPTX export v0.11: JSON source workflow, native typed literal XLSX cells and editable PPTX text boxes (optional dependency). Independent openpyxl readback, same-library PPTX reopen and independent XML checks passed. Desktop visual rendering, accessibility, safe formula policy, advanced layouts, imports and full MIPS remain open.
 
 Scoped workflows v0.12: custom text templates, explicit-path literal search and preview-first bounded batch export implemented in CLI and opt-in stdio MCP. No recursive search, index, remote workflow endpoint or transactional multi-file guarantee. Advanced style profiles, native binary editing, desktop visual qualification, production Identity and backup enrollment remain open.
+
+PDF v0.13: bounded precomposed Latin/Greek/Cyrillic using trusted system fonts, deterministic output in the same environment, independent Poppler extraction, embedded-font and multipage raster-bound tests. Complex shaping, CJK/emoji, PDF/UA/tagging, human visual acceptance and designated Stirling PDF conversion integration remain open.

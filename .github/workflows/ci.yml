@@ -38,3 +38,10 @@ jobs:
           "$RUNNER_TEMP/documentor-structured/bin/python" -m pip check
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_office.py -v
           PYTHONPATH=. "$RUNNER_TEMP/documentor-structured/bin/python" qualification/structured_interop.py
+      - name: System PDF qualification (signed Ubuntu packages)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-reportlab fonts-dejavu-core poppler-utils
+          /usr/bin/python3 -c 'import reportlab; print(reportlab.Version)'
+          /usr/bin/python3 -m unittest discover -s tests -p test_unicode_pdf.py -v
+          PYTHONPATH=. /usr/bin/python3 qualification/pdf_interop.py
