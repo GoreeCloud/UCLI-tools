@@ -6,9 +6,11 @@ import re
 import stat
 import subprocess
 from pathlib import Path
-from .formats import DocumentError, validate_text
+from .formats import DocumentError, validate_text, MAX_TEXT
 
-MAX_CLOUD = 16384  # bounded UTF-8 bytes for the existing MCP full-read contract
+MAX_CLOUD = MAX_TEXT
+PAGE = 4096
+MAX_PATCH = 16384  # JSON escaping can expand the helper frame
 STRONG_ETAG = re.compile(r'"[^"\r\n]{1,250}"')
 
 
@@ -42,13 +44,13 @@ def call(helper,path,name,args,writable=False):
     if writable:
         command.append("--allow-write")
     msgs=[
-        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.3.0"}}},
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.4.0"}}},
         {"jsonrpc":"2.0","method":"notifications/initialized"},
         {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":args}},
     ]
     try:
         r=subprocess.run(command,input="\n".join(json.dumps(m) for m in msgs)+"\n",
-                         text=True,capture_output=True,timeout=30,check=True)
+                         text=True,encoding="utf-8",capture_output=True,timeout=180,check=True)
         if len(r.stdout)>256*1024:
             raise ValueError("response too large")
         rows=[json.loads(line) for line in r.stdout.splitlines()]
@@ -67,22 +69,74 @@ def call(helper,path,name,args,writable=False):
         raise DocumentError("OpenCloud adapter failed or result uncertain; read back before retry") from exc
 
 
-def read(helper,path):
-    data=call(helper,path,"opencloud_read",{"path":path})
+def metadata(data):
     try:
-        text=validate_text(data["text"])
-        raw=text.encode("utf-8")
-        etag=data["etag"]
-        identity=data["file_id"]
-        revision=hashlib.sha256(raw).hexdigest()
-        if (len(raw)>MAX_CLOUD or data["sha256"]!=revision
+        etag, identity, revision, size = (data[k] for k in ("etag","file_id","sha256","size"))
+        if (type(size) is not int or not 0 <= size <= MAX_CLOUD
+                or type(revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",revision)
                 or type(etag) is not str or not STRONG_ETAG.fullmatch(etag)
-                or type(identity) is not str or not identity or len(identity)>1024
-                or data["size"]!=len(raw)):
+                or type(identity) is not str or not identity or len(identity)>1024):
             raise ValueError("invalid remote revision")
+        return {"revision":revision,"etag":etag,"file_id":identity,"size":size}
     except (KeyError,ValueError,TypeError) as exc:
         raise DocumentError("OpenCloud text or revision metadata is unsupported") from exc
-    return {"path":path,"text":text,"revision":revision,"etag":etag,"file_id":identity}
+
+
+def stat_document(helper,path):
+    data=call(helper,path,"opencloud_stat",{"path":path})
+    meta=metadata(data)
+    chars=data.get("characters")
+    if type(chars) is not int or not 0 <= chars <= meta["size"]:
+        raise DocumentError("invalid OpenCloud character count")
+    return {**meta,"characters":chars}
+
+
+def pinned_page(helper,path,meta,offset):
+    if type(offset) is not int or not 0 <= offset <= meta["characters"]:
+        raise DocumentError("offset outside document")
+    data=call(helper,path,"opencloud_read_page",{"path":path,"offset":str(offset),"etag":meta["etag"],"file_id":meta["file_id"]})
+    if metadata(data)!={k:meta[k] for k in ("revision","etag","file_id","size")}:
+        raise DocumentError("OpenCloud page revision conflict")
+    text=validate_text(data.get("text"))
+    end=min(offset+PAGE,meta["characters"])
+    next_offset=end if end<meta["characters"] else None
+    if (data.get("offset")!=offset or data.get("characters")!=meta["characters"]
+            or data.get("next_offset")!=next_offset or len(text)!=end-offset):
+        raise DocumentError("invalid OpenCloud page boundary")
+    return {"path":path,**meta,"text":text,"offset":offset,"next_offset":next_offset}
+
+
+def read_page(helper,path,offset=0,expected=None):
+    meta=stat_document(helper,path)
+    if (offset!=0 or expected is not None) and expected!=meta["revision"]:
+        raise DocumentError("OpenCloud page revision conflict; restart at offset zero")
+    return pinned_page(helper,path,meta,offset)
+
+
+def read(helper,path):
+    try:
+        data=call(helper,path,"opencloud_read",{"path":path})
+    except DocumentError:
+        # Full-read helper is limited to 32 KiB. Only retry a read, never a write.
+        meta=stat_document(helper,path)
+        pieces=[]
+        offset=0
+        for _ in range(MAX_CLOUD//PAGE+1):
+            page=pinned_page(helper,path,meta,offset)
+            pieces.append(page["text"])
+            offset=page["next_offset"]
+            if offset is None:
+                break
+        else:
+            raise DocumentError("OpenCloud page limit exceeded")
+        text=validate_text("".join(pieces))
+        data={"text":text,"sha256":meta["revision"],"etag":meta["etag"],"file_id":meta["file_id"],"size":meta["size"]}
+    meta=metadata(data)
+    text=validate_text(data.get("text"))
+    raw=text.encode("utf-8")
+    if len(raw)!=meta["size"] or hashlib.sha256(raw).hexdigest()!=meta["revision"]:
+        raise DocumentError("OpenCloud full document integrity failure")
+    return {"path":path,"text":text,**meta}
 
 
 def replace(helper,path,expected,etag,file_id,old,new,apply=False):
@@ -90,6 +144,8 @@ def replace(helper,path,expected,etag,file_id,old,new,apply=False):
         raise DocumentError("replacement requires nonempty old and string new")
     validate_text(old)
     validate_text(new)
+    if len(new.encode("utf-8"))>MAX_PATCH:
+        raise DocumentError("OpenCloud replacement exceeds 16 KiB")
     current=read(helper,path)
     if (current["revision"],current["etag"],current["file_id"])!=(expected,etag,file_id):
         raise DocumentError("OpenCloud revision conflict")
@@ -98,8 +154,8 @@ def replace(helper,path,expected,etag,file_id,old,new,apply=False):
         raise DocumentError("old text must occur exactly once")
     changed=validate_text(text.replace(old,new,1))
     raw=changed.encode("utf-8")
-    if len(raw)>MAX_CLOUD:
-        raise DocumentError("OpenCloud bridge text exceeds limit")
+    if not raw or len(raw)>MAX_CLOUD:
+        raise DocumentError("OpenCloud result must contain 1–512 KiB of UTF-8 text (maximum 512 KiB)")
     result={"path":path,"previous_revision":expected,"revision":hashlib.sha256(raw).hexdigest(),
             "dry_run":not apply,"changed":changed!=text}
     if apply and changed!=text:
