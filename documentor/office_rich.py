@@ -5,6 +5,7 @@ not round-trip editable by Documentor. No executable or external relationships.
 """
 from html import escape
 from . import formats as f
+from .style_profile import TOKENS
 from .htmlrender import INLINE, HEAD, BULLET, ORDERED, table_header, cells, FENCE
 
 TABLE = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
@@ -166,10 +167,40 @@ def odt(text):
     return f.package(entries,True)
 
 
-def render(ext,text):
+def apply_profile(ext,raw):
+    """Map verified web tokens to native print equivalents on derivatives only."""
+    entries={name:data.decode("utf-8") for name,data in f.archive(raw).items()}
+    color=TOKENS["text"]
+    outline=TOKENS["outline"]
+    line=str(round(float(TOKENS["line-body"])*240))
+    pct=str(round(float(TOKENS["line-body"])*100))+"%"
+    # CSS 1rem is 16px at the reference size, equivalent to 12pt.
+    if TOKENS["type-body"]!="1rem":
+        raise f.DocumentError("unreviewed body typography token")
+    if ext==".docx":
+        styles=entries["word/styles.xml"]
+        anchor='<w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/>'
+        assert styles.count(anchor)==1
+        styles=styles.replace(anchor,f'<w:name w:val="Normal"/><w:pPr><w:spacing w:line="{line}" w:lineRule="auto"/></w:pPr><w:rPr><w:color w:val="{color[1:]}"/><w:sz w:val="24"/>')
+        entries["word/styles.xml"]=styles
+        entries["word/document.xml"]=entries["word/document.xml"].replace('w:color="888888"',f'w:color="{outline[1:]}"')
+    else:
+        xml=entries["content.xml"]
+        profile=(f'<style:style style:name="GCBody" style:family="paragraph"><style:paragraph-properties fo:line-height="{pct}"/><style:text-properties fo:color="{color}" fo:font-size="12pt"/></style:style>'
+                 f'<style:style style:name="GCHeading" style:family="paragraph"><style:text-properties fo:color="{color}" fo:font-weight="bold"/></style:style>')
+        xml=xml.replace("</office:automatic-styles>",profile+"</office:automatic-styles>",1)
+        xml=xml.replace("<text:p>",'<text:p text:style-name="GCBody">').replace("<text:h text:outline-level=", '<text:h text:style-name="GCHeading" text:outline-level=')
+        xml=xml.replace('fo:border="0.5pt solid #888888"',f'fo:border="0.5pt solid {outline}"')
+        entries["content.xml"]=xml
+    return f.package(entries,first_stored=ext==".odt")
+
+
+def render(ext,text,*,profile=True):
     f.validate_text(text)
     if ext==".docx":
-        return docx(text)
-    if ext==".odt":
-        return odt(text)
-    raise f.DocumentError("rich export supports DOCX and ODT only")
+        raw=docx(text)
+    elif ext==".odt":
+        raw=odt(text)
+    else:
+        raise f.DocumentError("rich export supports DOCX and ODT only")
+    return apply_profile(ext,raw) if profile else raw

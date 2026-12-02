@@ -27,7 +27,12 @@ def main():
     assert version("python-docx")=="1.2.0"
     assert version("odfdo")=="3.27.4"
     for ext,reader in ((".docx",verify_word),(".odt",verify_odf)):
-        reader(office_rich.render(ext,SOURCE))
+        styled=reader(office_rich.render(ext,SOURCE))
+        if ext==".docx":
+            normal=styled.styles["Normal"]
+            assert str(normal.font.color.rgb)=="202020"
+            assert normal.font.size.pt==12
+            assert abs(normal.paragraph_format.line_spacing-1.55)<0.001
         raw=office_managed.render(ext,SOURCE)
         reader(raw)
         assert formats.read(ext,raw)==(SOURCE,True)

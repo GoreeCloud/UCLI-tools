@@ -17,7 +17,7 @@ def render(ext,text):
     text=f.validate_text(text)
     if ext not in PARTS:
         raise f.DocumentError("managed Office supports DOCX and ODT only")
-    entries={k:v.decode("utf-8") for k,v in f.archive(office_rich.render(ext,text)).items()}
+    entries={k:v.decode("utf-8") for k,v in f.archive(office_rich.render(ext,text,profile=False)).items()}
     # Base64 retains exact UTF-8 whitespace and Markdown syntax.
     source=base64.b64encode(text.encode("utf-8")).decode("ascii")
     entries[PARTS[ext]]=f'<source xmlns="{NS}" encoding="base64">{source}</source>'

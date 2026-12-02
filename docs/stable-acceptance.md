@@ -100,3 +100,10 @@ See documentor/style_profile.py. Fixed local values and contrast/semantic
 metadata checks establish limited static-document UI adoption; do not
 claim complete UI integration or accessibility certification. The canonical
 UI authority owns token changes. No other MIPS gate is waived.
+
+v0.21 extends the pinned UI profile to ordinary rich DOCX and ODT print
+derivatives with native color, body-size and proportional line-height
+mappings. Managed v1 renderer remains frozen; member digest regression
+checks protect the previous format. Independent reader and headless
+rendering checks remain required. EPUBCheck qualification now includes
+explicit French and Traditional Chinese language metadata fixtures.
