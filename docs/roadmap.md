@@ -24,3 +24,5 @@ PDF v0.13: bounded precomposed Latin/Greek/Cyrillic using trusted system fonts, 
 Safe spreadsheet extension: explicit calculation objects and native same-sheet bar/line charts, independent openpyxl cache/formula/chart checks; arbitrary formula expressions, cross-sheet dependencies and desktop visual qualification remain open.
 
 Managed XLSX/PPTX v1: exact-source JSON editing, native regeneration, safe recovery and independent reader qualification. Offline reproducible wheel and clean-install qualification added; trusted signing/provenance, migration across renderer versions, visual acceptance and production MIPS remain open.
+
+Recovery v0.16: explicit unverified managed-source candidate extraction and staged encrypted-history rekey to a separate empty private workspace; preserve original packages/keys/history and require review and independent live-file recovery before cutover. No automatic migration, in-place rotation, signing or production key retirement.

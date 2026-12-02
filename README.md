@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.15.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.16.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -534,3 +534,47 @@ and runs version/formats and managed XLSX create/read smoke tests.
 This qualifies packaging, not signing, trusted provenance, cross-toolchain
 reproducibility or a public Stable release. No key or signing credential
 is provisioned or stored.
+
+### Explicit local recovery and staged history rekey
+
+Recovery candidates are not trusted migrations. When a managed package is
+no longer accepted by the current renderer, the owner may extract its
+bounded version-1 embedded source into a **new** Markdown (DOCX/ODT) or
+TXT (XLSX/PPTX) file. Supply the expected SHA-256 of the exact package
+from a trusted record or separately inspect and pin the package. A matching
+digest does not authenticate provenance or prove that the source matches
+the visible document. Preview returns candidate SHA-256 and size, without
+printing its contents. Apply requires explicit acceptance of unverified
+source. Review the candidate as untrusted text and compare with the visible
+original before using it to create a new managed document. Never discard
+the original or automatically overwrite it.
+
+```sh
+documentor --root ROOT recover-source old.docx recovered.md --expected PACKAGE_SHA
+documentor --root ROOT recover-source old.docx recovered.md --expected PACKAGE_SHA --apply --accept-unverified-source
+```
+
+For encrypted history, use an independent new 32-byte key file and a
+separate, existing empty owner-only workspace (mode 0700). Both key files
+must be outside both workspace roots. The roots must not be identical or
+nested. Preview authenticates every snapshot without changing disk state.
+Apply copies only the bounded history, decrypts and re-encrypts each
+snapshot with fresh randomness, checks its revision and readback, and
+publishes a complete staged directory using Linux renameat2 NOREPLACE.
+No source snapshot, live file, key file or existing destination is altered.
+
+```sh
+documentor --root OLD_ROOT --history-key-file OLD_KEY history-rekey --destination EMPTY_PRIVATE_ROOT --new-key-file NEW_KEY
+documentor --root OLD_ROOT --history-key-file OLD_KEY history-rekey --destination EMPTY_PRIVATE_ROOT --new-key-file NEW_KEY --apply
+```
+
+This is staged rekey, not in-place rotation or workspace migration:
+separately copy/restore verified live documents under their original
+relative paths before testing the new history. Keep the old key and
+history until independent backup and restore are confirmed; no key
+retirement, deletion, scheduling or production backup changes occur.
+A crash may leave an unpublished hidden staging directory. Inspect it
+privately; use a fresh empty destination for retry. If final filesystem
+sync fails, inspect the destination before retrying. The old workspace
+remains usable. Both recovery commands are owner-local CLI only; neither
+is exposed as an MCP tool, HTTP endpoint or cloud operation.
