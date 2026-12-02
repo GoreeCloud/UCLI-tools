@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.20.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.21.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -605,3 +605,15 @@ RTL layout, or certify accessibility. Source heading hierarchy remains
 under the author's control. Contrast tests cover the pinned light text,
 surface, tonal background and outline pairs; human assistive-technology,
 actual reader reflow and tagged PDF qualification remain open.
+
+### Native print style profile
+
+Ordinary rich DOCX/ODT distribution derivatives now map the same pinned
+GoreeCloud UI light text/outline tokens to native Office colors, the 1rem
+body token to 12pt at the CSS reference size, and the 1.55 line-height
+token to native proportional spacing. This is a reviewed print mapping,
+not a new platform palette or an assertion of full visual parity. Existing
+native headings, tables, inline formatting and local-only generation are
+preserved. Managed v1 DOCX/ODT retain their exact legacy renderer to avoid
+invalidating existing documents; the print profile affects rich derivatives
+only. Plain formats, XLSX and PPTX are unchanged by this profile.
