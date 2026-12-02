@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"html_epub_language_metadata":True,"gc_ui_static_document_profile":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -64,7 +64,7 @@ def tools(writable, history_enabled=False, workflow_tools=False):
         item("document_replace", "Replace exactly one occurrence, with a current SHA-256 revision. Dry run previews resulting revision.", {"path":"string","expected":"string","old":"string","new":"string","dry_run":"boolean"}, ["path","expected","old","new"], False),
         item("document_append", "Append text with a current revision. Include any desired newlines.", {"path":"string","expected":"string","text":"string","dry_run":"boolean"}, ["path","expected","text"], False),
         item("document_create_template", "Create new Markdown from a built-in template; no overwrite.", {"path":"string","template":"string","values":{"type":"object","additionalProperties":{"type":"string"}}}, ["path","template","values"], False),
-        item("document_export", "Export a revision to a new file; rich=true for formatted derivative; managed=true for editable embedded-source DOCX/ODT or XLSX/PPTX; XLSX/PPTX use explicit JSON text source. No overwrite.", {"source":"string","target":"string","expected":"string","rich":"boolean","managed":"boolean"}, ["source","target","expected"], False),
+        item("document_export", "Export a revision to a new file; rich=true for formatted derivative; managed=true for editable embedded-source DOCX/ODT or XLSX/PPTX; XLSX/PPTX use explicit JSON text source. No overwrite.", {"source":"string","target":"string","expected":"string","rich":"boolean","managed":"boolean","language":"string"}, ["source","target","expected"], False),
     ]
     write.append(item("document_patch", "Apply 1–32 sequential exact replacements atomically. Dry-run does not change the file.",
         {"path":"string","expected":"string","edits":{"type":"array","minItems":1,"maxItems":32,"items":schema({"old":"string","new":"string"},["old","new"])},"dry_run":"boolean"},
@@ -78,7 +78,7 @@ def tools(writable, history_enabled=False, workflow_tools=False):
         write.append(item("document_custom_template","Create Markdown from an explicitly granted revision-pinned text template; inert double-brace fields.",
             {"path":"string","source":"string","expected":"string","values":{"type":"object","additionalProperties":{"type":"string"}}},["path","source","expected","values"],False))
         write.append(item("document_batch_export","Preflight up to eight explicit exports. Preview by default; apply=true creates each independently, no overwrite or batch atomicity.",
-            {"jobs":{"type":"array","minItems":1,"maxItems":8,"items":schema({"source":"string","target":"string","expected":"string","rich":"boolean","managed":"boolean"},["source","target","expected"])},"apply":"boolean"},["jobs"],False))
+            {"jobs":{"type":"array","minItems":1,"maxItems":8,"items":schema({"source":"string","target":"string","expected":"string","rich":"boolean","managed":"boolean","language":"string"},["source","target","expected"])},"apply":"boolean"},["jobs"],False))
     return read + write if writable else read
 
 
@@ -347,6 +347,7 @@ def parser():
     mode=a.add_mutually_exclusive_group()
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed Office with verified embedded source")
+    a.add_argument("--language",help="Explicit document language tag for HTML/EPUB only")
     a=s.add_parser("recover-source",help="Recover unverified embedded source into a new file; local only")
     a.add_argument("source")
     a.add_argument("target")
@@ -516,7 +517,7 @@ def main(argv=None):
         elif a.command == "restore":
             result = ws.restore(a.path, a.expected, a.revision, a.dry_run)
         else:
-            result = ws.export(a.source, a.target, a.expected,a.rich,a.managed)
+            result = ws.export(a.source, a.target, a.expected,a.rich,a.managed,a.language)
         output(result)
         return 0
     except ERRORS as e:

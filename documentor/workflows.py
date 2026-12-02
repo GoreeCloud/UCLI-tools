@@ -91,9 +91,10 @@ def batch_export(ws,jobs,apply=False):
         raise DocumentError("batch requires 1–8 jobs and explicit apply boolean")
     for job in jobs:
         if (type(job) is not dict or not {"source","target","expected"}<=set(job)
-                or set(job)-{"source","target","expected","rich","managed"}
+                or set(job)-{"source","target","expected","rich","managed","language"}
                 or any(type(job[k]) is not str for k in ("source","target","expected"))
                 or any(type(job[k]) is not bool for k in ("rich","managed") if k in job)
+                or ("language" in job and type(job["language"]) is not str)
                 or job.get("rich") and job.get("managed")):
             raise DocumentError("invalid batch export job")
     targets=[j["target"] for j in jobs]
@@ -119,6 +120,8 @@ def batch_export(ws,jobs,apply=False):
                     raise DocumentError("batch target already exists")
                 if ext in formats.MANAGED_ONLY and source_ext not in (".md",".txt",ext):
                     raise DocumentError("structured Office export requires JSON text source")
+                if "language" in job and (ext not in (".html",".epub") or job.get("rich") or job.get("managed")):
+                    raise DocumentError("language metadata supported only for HTML/EPUB")
                 if job.get("rich") or job.get("managed"):
                     if not editable:
                         raise DocumentError("managed/rich export requires authoritative source")
@@ -133,7 +136,7 @@ def batch_export(ws,jobs,apply=False):
                             from .office_managed import render
                     data=render(ext,text)
                 else:
-                    data=formats.render(ext,text)
+                    data=formats.render(ext,text,language=job.get("language"))
                 total+=len(data)
                 if len(data)>formats.MAX_FILE or total>MAX_BATCH_BYTES:
                     raise DocumentError("batch output exceeds limit")
