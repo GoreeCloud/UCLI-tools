@@ -12,3 +12,5 @@ This release is an owner-local development preview. Priorities for the next qual
 Identity authorization candidate: the independent read-only gate and synthetic tests are implemented; actual Authentik token issuance, trusted introspection normalization, Mesh policy integration and hosted OAuth remain unqualified. See [Identity integration acceptance](identity-integration.md).
 
 Managed Office v1: explicit editable DOCX/ODT packages retain exact embedded Markdown and verify all members before edits; rich derivatives and arbitrary imports remain read-only. Independent python-docx/odfdo reader and UnRTF text extraction qualification passed; desktop Word/Writer visual rendering, EPUB validator, arbitrary Office editing and future format migration remain open.
+
+Optional encrypted history and local synthetic Kopia snapshot/restore qualification implemented. Production backup enrollment, off-host restore, independent key custody and legacy migration remain open. EPUBCheck 5.4.0 independent synthetic validation passed; e-reader visual acceptance remains open.

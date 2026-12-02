@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"managed_office_v1":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"managed_office_v1":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -245,7 +245,9 @@ def parser():
     p = argparse.ArgumentParser(prog="documentor", description="Private local document editor and MCP server")
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--root", help="Explicit owner-controlled existing workspace directory")
-    p.add_argument("--history", action="store_true", help="Opt in to bounded private snapshots before edits/restores")
+    history_mode=p.add_mutually_exclusive_group()
+    history_mode.add_argument("--history", action="store_true", help="Opt in to bounded private plaintext snapshots before edits/restores")
+    history_mode.add_argument("--history-key-file",help="Opt in to AES-256-GCM snapshots using an owner-only 32-byte key outside the workspace")
     s = p.add_subparsers(dest="command", required=True)
     s.add_parser("formats")
     s.add_parser("templates")
@@ -382,10 +384,12 @@ def main(argv=None):
         p.error("--root is required for workspace operations")
     ws = None
     try:
-        ws = Workspace(a.root, history_enabled=a.history)
+        from .history_crypto import load_key
+        key=load_key(a.history_key_file,a.root) if a.history_key_file else None
+        ws = Workspace(a.root, history_enabled=a.history,history_key=key)
         if a.command == "http-preview":
             from .http_preview import server,token_file
-            if a.history:
+            if ws.history_enabled:
                 raise DocumentError("HTTP preview does not expose history")
             if not 0<=a.port<=65535:
                 raise DocumentError("invalid port")

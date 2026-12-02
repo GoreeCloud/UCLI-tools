@@ -23,8 +23,12 @@ def check_dir(fd):
 
 
 class Workspace:
-    def __init__(self, root, history_enabled=False):
-        self.history_enabled = history_enabled
+    def __init__(self, root, history_enabled=False, history_key=None):
+        if history_key is not None:
+            from .history_crypto import cipher
+            cipher(history_key)
+        self.history_key=history_key
+        self.history_enabled = history_enabled or history_key is not None
         self.fd = os.open(root, DIR_FLAGS)
         try:
             check_dir(self.fd)
