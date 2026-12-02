@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.7.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.8.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -249,3 +249,7 @@ PYTHONPATH=. /path/to/disposable-sdk-venv/bin/python qualification/sdk_interop.p
 ```
 
 All SDK tests use synthetic files, a random in-memory loopback bearer token and an ephemeral port. The test process tears down its server and workspace. Do not reuse it for production or private documents. The 2026-07-28 list response declares private caching with zero TTL so tool lists are not accidentally shared. Legacy HTTP has a single, expiring, authentication-bound session; its identifier does not replace the bearer token.
+
+### Identity authorization candidate
+
+A non-networked, read-only authorization boundary now validates normalized token introspection and independent owner, Mesh, GoreeShield and Wardveil permits. Raw Authentik introspection is not sufficient; see [Identity integration acceptance](docs/identity-integration.md) for verified provider limitations and production gates. This is not connected to either HTTP preview or external clients.
