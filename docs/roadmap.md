@@ -28,3 +28,5 @@ Managed XLSX/PPTX v1: exact-source JSON editing, native regeneration, safe recov
 Recovery v0.16: explicit unverified managed-source candidate extraction and staged encrypted-history rekey to a separate empty private workspace; preserve original packages/keys/history and require review and independent live-file recovery before cutover. No automatic migration, in-place rotation, signing or production key retirement.
 
 See [owner-local Stable acceptance](stable-acceptance.md) for the revised release scope and evidence gates. Hosted client integrations remain optional; all applicable MIPS requirements remain.
+
+Managed structured compatibility: the independent LibreOffice test found prefixed OPC content-type/relationship XML incompatible with managed PPTX. Preserve generated default namespaces for new packages; exact legacy prefixed rendering remains recognized for read/edit/recovery. See LibreOffice bug 174364. Desktop checks remain mandatory.

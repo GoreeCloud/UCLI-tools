@@ -41,9 +41,9 @@ def main():
             user=profile/"user";user.mkdir(parents=True)
             (user/"registrymodifications.xcu").write_text('<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item></oor:items>')
             output=root/f"output-{i}";output.mkdir()
-            run(office,"-env:UserInstallation="+profile.as_uri(),"--headless","--nologo","--nodefault","--norestore","--convert-to","pdf","--outdir",str(output),str(path),env=env,cwd=root)
+            conversion=run(office,"-env:UserInstallation="+profile.as_uri(),"--headless","--nologo","--nodefault","--norestore","--convert-to","pdf","--outdir",str(output),str(path),env=env,cwd=root)
             pdf=output/(path.stem+".pdf")
-            assert pdf.is_file() and pdf.read_bytes().startswith(b"%PDF-"),f"render missing for {ext}"
+            assert pdf.is_file() and pdf.read_bytes().startswith(b"%PDF-"),f"render missing for {ext}: {conversion[:300]}"
             text=run("pdftotext","-enc","UTF-8",str(pdf),"-",env=env,cwd=root)
             assert all(word in text for word in words),f"missing expected text in {ext} fixture {i}"
             info=run("pdfinfo",str(pdf),env=env,cwd=root)
