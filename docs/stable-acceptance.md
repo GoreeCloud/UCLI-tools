@@ -152,3 +152,11 @@ v0.24 adds a revision-pinned read-only local Markdown accessibility
 structure review. Reports counts only, no document content, and does
 not claim accessibility certification. Applicable MIPS, production
 recovery and human assistive-technology acceptance remain unresolved.
+
+v0.24 protected main 727f10496dadd166ae8a59b610f58c0f7bef7764
+merged after required CI 46878428281 passed. v0.23 main CI 46878077024
+passed and its signed wheel was independently verified and installed
+offline (SHA-256 bdb8b92090dd95980f568b907daf0905a09e5ba74ad1128c5c12d58d01837534).
+v0.25 hardens helper transport resource limits before release, including
+oversized, stalled, invalid UTF-8, nonzero and descendant-held-pipe
+synthetic subprocess tests. No production access policy changes.

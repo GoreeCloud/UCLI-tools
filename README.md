@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.24.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.25.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -664,3 +664,15 @@ than mistaken for headings. This is a local-only CLI operation and no
 new MCP tool or remote endpoint is enabled. Empty findings do not imply
 accessibility conformance; human assistive-technology testing, reading
 order, meaningful labels and actual language remain author responsibilities.
+
+### OpenCloud helper resource boundaries
+
+The owner-local OpenCloud bridge now streams its exact scoped request and
+response using nonblocking pipes, with a 2 MiB request cap, 256 KiB
+response cap and 180-second total exchange deadline. The helper is
+launched without a shell in a private child session; failed exchanges
+terminate the child group. Diagnostic stderr is discarded rather than
+buffered or included in responses. A rejected response, timeout or
+nonzero exit does not prove a remote mutation failed: read back the
+exact revision before retrying. Existing path grants, conditional
+revision checks and helper trust checks are unchanged.
