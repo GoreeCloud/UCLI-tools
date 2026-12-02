@@ -16,3 +16,5 @@ Managed Office v1: explicit editable DOCX/ODT packages retain exact embedded Mar
 Optional encrypted history and local synthetic Kopia snapshot/restore qualification implemented. Production backup enrollment, off-host restore, independent key custody and legacy migration remain open. EPUBCheck 5.4.0 independent synthetic validation passed; e-reader visual acceptance remains open.
 
 Structured XLSX and PPTX export v0.11: JSON source workflow, native typed literal XLSX cells and editable PPTX text boxes (optional dependency). Independent openpyxl readback, same-library PPTX reopen and independent XML checks passed. Desktop visual rendering, accessibility, safe formula policy, advanced layouts, imports and full MIPS remain open.
+
+Scoped workflows v0.12: custom text templates, explicit-path literal search and preview-first bounded batch export implemented in CLI and opt-in stdio MCP. No recursive search, index, remote workflow endpoint or transactional multi-file guarantee. Advanced style profiles, native binary editing, desktop visual qualification, production Identity and backup enrollment remain open.

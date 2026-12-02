@@ -44,14 +44,14 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"structured_xlsx":True,"structured_pptx_optional":True,"managed_office_v1":True,"builtin_templates":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"structured_xlsx":True,"structured_pptx_optional":True,"managed_office_v1":True,"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
     return {"type": "object", "properties": {k: ({"type": v} if isinstance(v, str) else v) for k, v in props.items()}, "required": required, "additionalProperties": False}
 
 
-def tools(writable, history_enabled=False):
+def tools(writable, history_enabled=False, workflow_tools=False):
     def item(name, desc, props, required, read_only):
         return {"name": name, "description": desc, "inputSchema": schema(props, required), "annotations": {"readOnlyHint": read_only, "destructiveHint": not read_only, "openWorldHint": False}}
     read = [
@@ -72,11 +72,18 @@ def tools(writable, history_enabled=False):
     if history_enabled:
         read.append(item("document_revisions", "List private snapshot revision IDs and sizes for a permitted file; no snapshot content.", {"path":"string"}, ["path"], True))
         write.append(item("document_restore", "Restore a saved revision to the same file, with a current revision check. Dry-run supported.", {"path":"string","expected":"string","revision":"string","dry_run":"boolean"}, ["path","expected","revision"], False))
+    if workflow_tools:
+        read.append(item("document_search","Literal case-sensitive search of explicit granted paths; offsets only, no snippets or index.",
+            {"paths":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"string"}},"query":"string","limit":"integer"},["paths","query"],True))
+        write.append(item("document_custom_template","Create Markdown from an explicitly granted revision-pinned text template; inert double-brace fields.",
+            {"path":"string","source":"string","expected":"string","values":{"type":"object","additionalProperties":{"type":"string"}}},["path","source","expected","values"],False))
+        write.append(item("document_batch_export","Preflight up to eight explicit exports. Preview by default; apply=true creates each independently, no overwrite or batch atomicity.",
+            {"jobs":{"type":"array","minItems":1,"maxItems":8,"items":schema({"source":"string","target":"string","expected":"string","rich":"boolean","managed":"boolean"},["source","target","expected"])},"apply":"boolean"},["jobs"],False))
     return read + write if writable else read
 
 
-def dispatch(ws, name, args, writable, allowed=None, write_paths=None):
-    available = {t["name"]:t for t in tools(writable, ws.history_enabled)}
+def dispatch(ws, name, args, writable, allowed=None, write_paths=None, workflow_tools=False):
+    available = {t["name"]:t for t in tools(writable, ws.history_enabled,workflow_tools)}
     if name not in available:
         raise DocumentError("tool is not enabled")
     spec = available[name]["inputSchema"]
@@ -86,6 +93,25 @@ def dispatch(ws, name, args, writable, allowed=None, write_paths=None):
     for key, value in args.items():
         if type(value) is not types[spec["properties"][key]["type"]]:
             raise DocumentError("invalid argument type")
+    if name in ("document_search","document_custom_template","document_batch_export"):
+        from . import workflows
+        if allowed is None:
+            raise DocumentError("workflow tools require explicit read path grants")
+        if name=="document_search":
+            if any(type(p) is not str or p not in allowed for p in args["paths"]):
+                raise DocumentError("search path not authorized")
+            return workflows.search(ws,**args)
+        if write_paths is None:
+            raise DocumentError("workflow mutations require explicit write grants")
+        if name=="document_custom_template":
+            if args["source"] not in allowed or args["path"] not in write_paths:
+                raise DocumentError("template paths not authorized")
+            return workflows.custom_template(ws,**args)
+        for job in args["jobs"]:
+            if (type(job) is not dict or type(job.get("source")) is not str or type(job.get("target")) is not str
+                    or job["source"] not in allowed or job["target"] not in write_paths):
+                raise DocumentError("batch paths not authorized")
+        return workflows.batch_export(ws,**args)
     if allowed is not None:
         for key in ("path", "source", "target"):
             if key in args and args[key] not in allowed:
@@ -112,11 +138,11 @@ def dispatch(ws, name, args, writable, allowed=None, write_paths=None):
     return getattr(ws, name.removeprefix("document_"))(**args)
 
 
-def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=None):
+def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=None, workflow_tools=False):
     if tool_list is None:
-        tool_list = tools(writable, ws.history_enabled)
+        tool_list = tools(writable, ws.history_enabled,workflow_tools)
     if invoke is None:
-        invoke = lambda name,args: dispatch(ws,name,args,writable,allowed,write_paths)
+        invoke = lambda name,args: dispatch(ws,name,args,writable,allowed,write_paths,workflow_tools)
     state = "new"
     negotiated = None
     supported = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -321,11 +347,24 @@ def parser():
     mode=a.add_mutually_exclusive_group()
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed rich DOCX/ODT with verified embedded source")
+    a=s.add_parser("search")
+    a.add_argument("--path",action="append",required=True)
+    a.add_argument("--query-file",default="-")
+    a.add_argument("--limit",type=int,default=50)
+    a=s.add_parser("custom-template")
+    a.add_argument("path")
+    a.add_argument("--source",required=True)
+    a.add_argument("--expected",required=True)
+    a.add_argument("--values-file",default="-")
+    a=s.add_parser("batch-export")
+    a.add_argument("--jobs-file",default="-")
+    a.add_argument("--apply",action="store_true")
     a = s.add_parser("http-preview",help="Experimental read-only localhost MCP transport; never expose")
     a.add_argument("--allow-path",action="append",required=True)
     a.add_argument("--token-file",required=True)
     a.add_argument("--port",type=int,default=0)
     a = s.add_parser("mcp")
+    a.add_argument("--workflow-tools",action="store_true",help="Opt in to exact-scope search/custom templates/batch exports")
     a.add_argument("--allow-write", action="store_true", help="Explicitly enable create, edit and export tools")
     a.add_argument("--allow-path", action="append", help="Exact relative permitted document path; repeat to narrow the root")
     a.add_argument("--allow-write-path", action="append", help="Exact write target, must also be listed with --allow-path")
@@ -409,9 +448,22 @@ def main(argv=None):
                 for path in allowed:
                     with ws.parent(path):
                         pass
-            mcp(ws, a.allow_write, allowed, write_paths)
+            if a.workflow_tools and (not allowed or len(allowed)>32 or (a.allow_write and not write_paths)):
+                raise DocumentError("workflow tools require 1–32 exact read paths and explicit write subset")
+            mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
             return 0
-        if a.command == "read":
+        if a.command == "search":
+            from .workflows import search
+            result=search(ws,a.path,input_file(a.query_file),a.limit)
+        elif a.command=="custom-template":
+            from .workflows import custom_template
+            result=custom_template(ws,a.path,a.source,a.expected,strict_json(input_file(a.values_file)))
+        elif a.command=="batch-export":
+            from .workflows import batch_export
+            result=batch_export(ws,strict_json(input_file(a.jobs_file)),a.apply)
+            output(result)
+            return 1 if a.apply and not result["complete"] else 0
+        elif a.command == "read":
             result = ws.read(a.path)
         elif a.command == "create":
             result = ws.create(a.path, input_file(a.text_file),a.managed)

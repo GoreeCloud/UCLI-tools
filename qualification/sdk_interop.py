@@ -45,6 +45,28 @@ async def main():
             params=StdioServerParameters(command=sys.executable,args=["-m","documentor","--root",root,"mcp","--allow-path","sample.md","--allow-path","new.md","--allow-write","--allow-write-path","new.md"],cwd=str(Path.cwd()))
             async with Client(params) as client:
                 await verify(client,"2026-07-28",writable=True)
+            ws.create("template.txt","# {{title}}")
+            args=["-m","documentor","--root",root,"mcp","--workflow-tools","--allow-write"]
+            for path in ("sample.md","template.txt","created.md","output.html"):
+                args.extend(["--allow-path",path])
+            for path in ("created.md","output.html"):
+                args.extend(["--allow-write-path",path])
+            async with Client(StdioServerParameters(command=sys.executable,args=args,cwd=str(Path.cwd()))) as client:
+                names={t.name for t in (await client.list_tools()).tools}
+                assert {"document_search","document_custom_template","document_batch_export"}<=names
+                result=await client.call_tool("document_search",{"paths":["sample.md"],"query":"Sample"})
+                assert not result.is_error and len(result.structured_content["matches"])==1
+                denied=await client.call_tool("document_search",{"paths":["private.md"],"query":"Synthetic"})
+                assert denied.is_error
+                result=await client.call_tool("document_custom_template",{"source":"template.txt","path":"created.md","expected":ws.read("template.txt")["revision"],"values":{"title":"Created"}})
+                assert not result.is_error and ws.read("created.md")["text"]=="# Created"
+                jobs=[{"source":"created.md","target":"output.html","expected":ws.read("created.md")["revision"]}]
+                preview=await client.call_tool("document_batch_export",{"jobs":jobs})
+                assert not preview.is_error and preview.structured_content["dry_run"]
+                assert not (Path(root)/"output.html").exists()
+                applied=await client.call_tool("document_batch_export",{"jobs":jobs,"apply":True})
+                assert not applied.is_error and applied.structured_content["complete"]
+                print("PASS official SDK opt-in search, custom template, batch preview/apply and scope denial",flush=True)
             token=secrets.token_urlsafe(32)
             http=server(ws,{"sample.md"},token)
             thread=threading.Thread(target=http.serve_forever,daemon=True)
