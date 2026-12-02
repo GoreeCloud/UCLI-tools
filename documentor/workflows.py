@@ -117,15 +117,20 @@ def batch_export(ws,jobs,apply=False):
                     pass
                 else:
                     raise DocumentError("batch target already exists")
-                if ext in (".xlsx",".pptx") and source_ext not in (".md",".txt"):
+                if ext in formats.MANAGED_ONLY and source_ext not in (".md",".txt",ext):
                     raise DocumentError("structured Office export requires JSON text source")
                 if job.get("rich") or job.get("managed"):
-                    if source_ext!=".md" or not editable:
-                        raise DocumentError("rich Office export requires authoritative Markdown")
-                    if job.get("rich"):
-                        from .office_rich import render
+                    if not editable:
+                        raise DocumentError("managed/rich export requires authoritative source")
+                    if job.get("managed") and ext in formats.MANAGED_ONLY:
+                        from .structured_managed import render
                     else:
-                        from .office_managed import render
+                        if source_ext!=".md":
+                            raise DocumentError("rich Office export requires authoritative Markdown")
+                        if job.get("rich"):
+                            from .office_rich import render
+                        else:
+                            from .office_managed import render
                     data=render(ext,text)
                 else:
                     data=formats.render(ext,text)

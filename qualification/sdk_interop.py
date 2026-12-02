@@ -1,5 +1,6 @@
 """Independent MCP SDK 2.3.0 qualification, synthetic documents only."""
 import asyncio
+import json
 import sys
 import tempfile
 import secrets
@@ -67,6 +68,17 @@ async def main():
                 applied=await client.call_tool("document_batch_export",{"jobs":jobs,"apply":True})
                 assert not applied.is_error and applied.structured_content["complete"]
                 print("PASS official SDK opt-in search, custom template, batch preview/apply and scope denial",flush=True)
+            source=json.dumps({"sheets":[{"name":"Budget","rows":[["Item"],["Food"]]}]})
+            params=StdioServerParameters(command=sys.executable,args=["-m","documentor","--root",root,"mcp","--allow-path","managed.xlsx","--allow-write","--allow-write-path","managed.xlsx"],cwd=str(Path.cwd()))
+            async with Client(params) as client:
+                result=await client.call_tool("document_create",{"path":"managed.xlsx","text":source,"managed":True})
+                assert not result.is_error
+                rev=result.structured_content["revision"]
+                result=await client.call_tool("document_read",{"path":"managed.xlsx"})
+                assert not result.is_error and result.structured_content["text"]==source
+                result=await client.call_tool("document_replace",{"path":"managed.xlsx","expected":rev,"old":"Food","new":"Travel"})
+                assert not result.is_error and ws.read("managed.xlsx")["text"]==source.replace("Food","Travel")
+                print("PASS official SDK managed workbook create/read/edit",flush=True)
             token=secrets.token_urlsafe(32)
             http=server(ws,{"sample.md"},token)
             thread=threading.Thread(target=http.serve_forever,daemon=True)

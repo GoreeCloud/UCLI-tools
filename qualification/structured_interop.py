@@ -45,5 +45,29 @@ def main():
             assert not any(e.get("TargetMode")=="External" for e in root.iter())
     assert [e.text for e in formats.xml(parts["ppt/slides/slide1.xml"]).findall(".//a:t",ns)]==["Family plan","First step","Café 中文 🙂"]
     print("PASS independent XML checks: no external relationships and native slide text",flush=True)
+    from documentor import structured_managed
+    from documentor.formats import DocumentError
+    spreadsheet=json.dumps({"sheets":[{"name":"Budget","rows":[["Item","Value"],["Food",12],["Savings",8],["Total",{"calculation":{"op":"sum","refs":["B2","B3"]}}]],"chart":{"type":"line","title":"Budget","categories":["A2","A3"],"values":["B2","B3"]}}]},indent=2)
+    for ext,source in ((".xlsx",spreadsheet),(".pptx",json.dumps(slides,indent=2,ensure_ascii=False))):
+        raw=structured_managed.render(ext,source)
+        assert structured_managed.read(ext,raw)==(source,True)
+        if ext==".xlsx":
+            doc=load_workbook(io.BytesIO(raw))
+            assert doc.active["B4"].value=="=SUM(B2,B3)" and len(doc.active._charts)==1
+            doc.active["A2"]="External edit"
+        else:
+            doc=Presentation(io.BytesIO(raw))
+            assert doc.slides[0].shapes[0].text=="Family plan"
+            doc.slides[0].shapes[0].text="External edit"
+        out=io.BytesIO()
+        doc.save(out)
+        try:
+            formats.read(ext,out.getvalue())
+        except DocumentError:
+            pass
+        else:
+            raise AssertionError("externally changed managed package was accepted")
+        print("PASS managed",ext,"reader/reopen and external edit protection",flush=True)
+
 
 if __name__=="__main__": main()

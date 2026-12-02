@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 MAX_TEXT = 512 * 1024
 MAX_FILE = 8 * 1024 * 1024
 EDITABLE = {".md", ".txt", ".docx", ".odt"}
+MANAGED_ONLY = {".xlsx", ".pptx"}
 EXPORTS = EDITABLE | {".html", ".pdf", ".rtf", ".epub", ".xlsx", ".pptx"}
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 O = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
@@ -39,7 +40,7 @@ def heading(line):
 def package(entries, first_stored=False):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as z:
-        if sum(len(data.encode("utf-8")) for data in entries.values()) > MAX_FILE:
+        if sum(len(data.encode("utf-8") if isinstance(data,str) else data) for data in entries.values()) > MAX_FILE:
             raise DocumentError("office package exceeds safe expansion limit")
         for i, (name, data) in enumerate(entries.items()):
             info = zipfile.ZipInfo(name)
@@ -193,6 +194,9 @@ def read(ext, raw):
         return validate_text(raw.decode("utf-8")), True
     if ext in (".docx", ".odt"):
         return office_text(ext, raw)
+    if ext in MANAGED_ONLY:
+        from .structured_managed import read as managed_read
+        return managed_read(ext,raw)
     raise DocumentError("format is export-only or unsupported")
 
 

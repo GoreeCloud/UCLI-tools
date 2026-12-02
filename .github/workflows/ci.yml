@@ -37,11 +37,12 @@ jobs:
           "$RUNNER_TEMP/documentor-structured/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/structured-linux-x86_64-py312.lock
           "$RUNNER_TEMP/documentor-structured/bin/python" -m pip check
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_office.py -v
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_managed_structured.py -v
           PYTHONPATH=. "$RUNNER_TEMP/documentor-structured/bin/python" qualification/structured_interop.py
       - name: System PDF qualification (signed Ubuntu packages)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends python3-reportlab fonts-dejavu-core poppler-utils
+          sudo apt-get install -y --no-install-recommends python3-reportlab fonts-dejavu-core poppler-utils python3-setuptools python3-wheel python3-venv python3-pip
           # CI runner image ancestors may be group-writable. Use an isolated
           # root-owned font staging tree from the signed system package.
           sudo install -d -o root -g root -m 0755 /documentor-pdf-qualification
@@ -51,3 +52,7 @@ jobs:
           # Use only the isolated trusted font path in this synthetic test.
           PYTHONPATH=. /usr/bin/python3 -c 'import pathlib,unittest; from documentor import pdf_render; pdf_render.FONT_DIR=pathlib.Path("/documentor-pdf-qualification"); suite=unittest.defaultTestLoader.discover("tests",pattern="test_unicode_pdf.py"); result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(not result.wasSuccessful() or bool(result.skipped))'
           PYTHONPATH=. /usr/bin/python3 -c 'import pathlib,runpy; from documentor import pdf_render; pdf_render.FONT_DIR=pathlib.Path("/documentor-pdf-qualification"); runpy.run_path("qualification/pdf_interop.py",run_name="__main__")'
+      - name: Offline reproducible wheel qualification
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/documentor-wheel-build"
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-wheel-build/bin/python" qualification/wheel_interop.py
