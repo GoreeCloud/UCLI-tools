@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.21.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.22.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -617,3 +617,17 @@ native headings, tables, inline formatting and local-only generation are
 preserved. Managed v1 DOCX/ODT retain their exact legacy renderer to avoid
 invalidating existing documents; the print profile affects rich derivatives
 only. Plain formats, XLSX and PPTX are unchanged by this profile.
+
+### Structured Office distribution style
+
+Ordinary XLSX exports now use pinned UI light text and tonal header
+colors, 12pt body text, and a 19pt default row height. Existing native
+data types, literal strings, frozen headers, formulas, chart references
+and caches remain unchanged. Ordinary PPTX exports use the verified
+light surface/text colors and proportional 1.55 body spacing; existing
+editable text boxes and automatic fit remain. This is a reviewed native
+mapping, not a claim that every long slide or spreadsheet cell fits every
+desktop renderer. Managed XLSX/PPTX v1 continue to use their exact previous
+renderer, including legacy namespace variants. Ordinary distribution
+copies omit embedded source; managed authoring packages remain compatible.
+No external fonts, arbitrary styling, images or network access introduced.

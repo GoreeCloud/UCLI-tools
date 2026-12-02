@@ -16,6 +16,9 @@ def main():
         ws=wb[sheet["name"]]
         assert list(ws.values)==[tuple(row) for row in sheet["rows"]]
         assert ws.freeze_panes=="A2" and ws["A1"].font.bold
+        assert ws["A1"].font.sz==12 and ws["A1"].font.color.rgb=="FF202020"
+        assert ws["A1"].fill.fgColor.rgb=="FFEEEEEE"
+        assert ws["A2"].font.sz==12 and ws.sheet_format.defaultRowHeight==19
         assert all(c.data_type!="f" and c.hyperlink is None for row in ws for c in row)
     print("PASS independent openpyxl workbook reader: exact typed values, literal formula/URL text, Unicode, header and freeze pane",flush=True)
     for kind in ("bar","line"):
@@ -36,6 +39,11 @@ def main():
     for expected,slide in zip(slides["slides"],prs.slides):
         assert [s.text for s in slide.shapes]==[expected["title"],"\n".join(expected["body"])]
         assert all(s.has_text_frame for s in slide.shapes)
+        assert str(slide.background.fill.fore_color.rgb)=="FFFFFF"
+        assert str(slide.shapes[0].text_frame.paragraphs[0].font.color.rgb)=="202020"
+        if expected["body"]:
+            p=slide.shapes[1].text_frame.paragraphs[0]
+            assert str(p.font.color.rgb)=="202020" and abs(p.line_spacing-1.55)<0.001
     print("PASS python-pptx round-trip (same library): slide count, editable text boxes, Unicode, metadata",flush=True)
     ns={"a":"http://schemas.openxmlformats.org/drawingml/2006/main"}
     parts=formats.archive(raw)

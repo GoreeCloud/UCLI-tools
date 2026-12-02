@@ -11,6 +11,7 @@ import json
 import re
 from . import formats as f
 from .sheet_calculations import calculate, MAX_FORMULAS, MAX_REFERENCES
+from .style_profile import TOKENS
 
 SS="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -79,7 +80,7 @@ def cell(value,col,row,header=False):
     text=excel_text(string(value,32767))
     return f'<c r="{addr}" t="inlineStr"{style}><is><t xml:space="preserve">{text}</t></is></c>'
 
-def workbook(text):
+def workbook(text,*,profile=True):
     obj=parse(text)
     exact(obj,["sheets"])
     sheets=obj["sheets"]
@@ -145,6 +146,18 @@ def workbook(text):
         rels.append(f'<Relationship Id="rId{i}" Type="{REL}/worksheet" Target="worksheets/sheet{i}.xml"/>')
         listings.append(f'<sheet name="{excel_text(name)}" sheetId="{i}" r:id="rId{i}"/>')
     styles=f'<styleSheet xmlns="{SS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+    if profile:
+        # Native print equivalents of the pinned web color/body tokens.
+        ink="FF"+TOKENS["text"][1:]
+        tonal="FF"+TOKENS["surface-tonal"][1:]
+        if TOKENS["type-body"]!="1rem":
+            raise f.DocumentError("unreviewed body typography token")
+        styles=styles.replace('<sz val="11"/>',f'<sz val="12"/><color rgb="{ink}"/>')
+        styles=styles.replace('<fills count="2">','<fills count="3">').replace('</fills>',f'<fill><patternFill patternType="solid"><fgColor rgb="{tonal}"/><bgColor indexed="64"/></patternFill></fill></fills>')
+        styles=styles.replace('fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"','fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"')
+        for name in entries:
+            if re.fullmatch(r"xl/worksheets/sheet[0-9]+\.xml",name):
+                entries[name]=entries[name].replace('defaultRowHeight="15"','defaultRowHeight="19"')
     entries.update({
         "[Content_Types].xml":f'<Types xmlns="{CT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="{XTYPE}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="{XTYPE}styles+xml"/>{"".join(overrides)}</Types>',
         "_rels/.rels":f'<Relationships xmlns="{PKG}"><Relationship Id="rId1" Type="{REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -154,7 +167,7 @@ def workbook(text):
     })
     return f.package(entries)
 
-def deck(text):
+def deck(text,*,profile=True):
     obj=parse(text)
     exact(obj,["slides"])
     slides=obj["slides"]
@@ -173,6 +186,7 @@ def deck(text):
         from pptx import Presentation
         from pptx.util import Inches,Pt
         from pptx.enum.text import MSO_AUTO_SIZE
+        from pptx.dml.color import RGBColor
     except ImportError:
         raise f.DocumentError("PPTX requires the optional presentation dependency") from None
     prs=Presentation()
@@ -187,6 +201,9 @@ def deck(text):
     props.subject=""
     for spec in slides:
         slide=prs.slides.add_slide(prs.slide_layouts[6])
+        if profile:
+            slide.background.fill.solid()
+            slide.background.fill.fore_color.rgb=RGBColor.from_string(TOKENS["surface"][1:])
         title=slide.shapes.add_textbox(Inches(.7),Inches(.45),Inches(11.9),Inches(1.3))
         tf=title.text_frame
         tf.word_wrap=True
@@ -195,6 +212,8 @@ def deck(text):
         p.text=spec["title"]
         p.font.size=Pt(34)
         p.font.bold=True
+        if profile:
+            p.font.color.rgb=RGBColor.from_string(TOKENS["text"][1:])
         body=slide.shapes.add_textbox(Inches(.7),Inches(2),Inches(11.9),Inches(4.85))
         tf=body.text_frame
         tf.word_wrap=True
@@ -204,6 +223,9 @@ def deck(text):
             p.text=line
             p.font.size=Pt(22)
             p.space_after=Pt(10)
+            if profile:
+                p.font.color.rgb=RGBColor.from_string(TOKENS["text"][1:])
+                p.line_spacing=float(TOKENS["line-body"])
     out=io.BytesIO()
     prs.save(out)
     raw=out.getvalue()
