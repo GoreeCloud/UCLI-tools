@@ -19,4 +19,6 @@ Structured XLSX and PPTX export v0.11: JSON source workflow, native typed litera
 
 Scoped workflows v0.12: custom text templates, explicit-path literal search and preview-first bounded batch export implemented in CLI and opt-in stdio MCP. No recursive search, index, remote workflow endpoint or transactional multi-file guarantee. Advanced style profiles, native binary editing, desktop visual qualification, production Identity and backup enrollment remain open.
 
+PDF v0.13: bounded precomposed Latin/Greek/Cyrillic using trusted system fonts, deterministic output in the same environment, independent Poppler extraction, embedded-font and multipage raster-bound tests. Complex shaping, CJK/emoji, PDF/UA/tagging, human visual acceptance and designated Stirling PDF conversion integration remain open.
+
 Safe spreadsheet extension: explicit calculation objects and native same-sheet bar/line charts, independent openpyxl cache/formula/chart checks; arbitrary formula expressions, cross-sheet dependencies and desktop visual qualification remain open.

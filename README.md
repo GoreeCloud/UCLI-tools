@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.12.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.14.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -15,7 +15,7 @@ A native, local-first document creator and writer for human command-line users a
 | EPUB | — | — | — | Reflowable EPUB 3 with navigation |
 | XLSX | — | — | — | Native multi-sheet workbook from JSON source |
 | PPTX | — | — | — | Optional python-pptx; editable title/body text from JSON source |
-| PDF | — | — | — | Optional ReportLab; Windows-1252 glyphs |
+| PDF | — | — | — | Optional ReportLab; Windows-1252 plus bounded Latin/Greek/Cyrillic with trusted DejaVu fonts |
 
 Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import remains unsupported; independent EPUBCheck 5.4.0 validation passed for representative generated files. EPUB metadata currently uses English language and a content-derived identifier. Spreadsheet and presentation exports use explicit JSON sources; imported XLSX/PPTX and PDF editing remain unsupported.
 
@@ -428,6 +428,34 @@ The opt-in MCP tools are `document_search`, `document_custom_template`
 and `document_batch_export`. Batch apply is false by default. An incomplete
 apply returns structured status with complete=false; inspect every output
 rather than treating the RPC response as a successful batch.
+
+### Embedded Unicode PDF export
+
+The existing revision-checked export CLI and MCP tools can render precomposed
+Latin, Greek and Cyrillic text beyond Windows-1252 using the installed
+DejaVu Sans regular and bold TrueType fonts under
+`/usr/share/fonts/truetype/dejavu/`. PDF generation remains optional through
+ReportLab. Font paths are fixed, root-owned and not group/world writable;
+glyph coverage is checked before rendering, with no downloads or user-supplied
+font paths. Windows-1252 output does not require the additional fonts.
+PDF metadata carries the DejaVu/Bitstream license notice with embedded
+font subsets. The software repository distributes no font files.
+
+The renderer is deliberately bounded: no complex shaping, right-to-left
+scripts, combining marks, emoji or unsupported glyphs; such documents fail
+before output creation. Use DOCX/ODT for those texts. Limits are 10,001 lines
+and 4,096 characters per line, in addition to existing byte quotas.
+Output retains the existing heading/plain-text semantics; no arbitrary
+markup, tagged PDF/PDF-UA, forms or PDF import. Invariant metadata improves
+repeatability within the same dependency/font environment, not across versions.
+
+Independent qualification: `PYTHONPATH=. python qualification/pdf_interop.py`
+uses ReportLab plus Poppler pdftotext/pdffonts/pdfinfo/pdftoppm and the
+system DejaVu font package. It verifies exact representative multilingual
+text, embedded font subsets with Unicode maps, font notice metadata,
+repeatability, and raster content bounds on a multipage sample.
+This is automated extraction/render qualification, not human visual,
+accessibility, or full PDF standards certification.
 
 ### Safe spreadsheet calculations and charts
 
