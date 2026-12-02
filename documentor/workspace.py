@@ -102,11 +102,15 @@ class Workspace:
                 pass
             os.fsync(fd)
 
-    def create(self, path, text):
+    def create(self, path, text, managed=False):
         with self.lock(True), self.parent(path) as (fd, name, ext):
             if ext not in formats.EDITABLE:
-                raise DocumentError("use export for PDF or HTML")
-            data = formats.render(ext, text)
+                raise DocumentError("use export for export-only formats")
+            if managed:
+                from .office_managed import render
+                data = render(ext,text)
+            else:
+                data = formats.render(ext, text)
             self.write(fd, name, data)
             return {"path": path, "revision": digest(data), "bytes": len(data)}
 
@@ -130,8 +134,14 @@ class Workspace:
             text, editable = formats.read(ext, raw)
             if not editable:
                 raise DocumentError("imported office document is read-only; export to a new file")
-            changed = transform(text)
-            data = formats.render(ext, changed)
+            changed = formats.validate_text(transform(text))
+            if changed==text:
+                data=raw
+            elif ext in (".docx",".odt"):
+                from .office_managed import source,render
+                data=render(ext,changed) if source(ext,formats.archive(raw)) is not None else formats.render(ext,changed)
+            else:
+                data=formats.render(ext,changed)
             result = {"path": path, "previous_revision": expected, "revision": digest(data), "changed": data != raw, "dry_run": dry_run}
             if not dry_run and data != raw:
                 # Cooperating clients are serialized; recheck immediately before replace.
@@ -207,17 +217,22 @@ class Workspace:
                     raise DocumentError("restore readback failed; inspect current state")
             return result
 
-    def export(self, source, target, expected, rich=False):
+    def export(self, source, target, expected, rich=False, managed=False):
+        if rich and managed:
+            raise DocumentError("choose rich derivative or managed Office, not both")
         with self.lock(True):
             with self.parent(source) as (fd, name, ext):
                 raw = self.raw(fd, name)
                 if digest(raw) != expected:
                     raise DocumentError("source revision conflict")
                 text, editable = formats.read(ext, raw)
-                if rich and (ext != ".md" or not editable):
+                if (rich or managed) and (ext != ".md" or not editable):
                     raise DocumentError("rich Office export requires authoritative Markdown")
             with self.parent(target) as (fd, name, ext):
-                if rich:
+                if managed:
+                    from .office_managed import render
+                    data=render(ext,text)
+                elif rich:
                     from .office_rich import render
                     data = render(ext, text)
                 else:
