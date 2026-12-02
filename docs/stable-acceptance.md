@@ -80,3 +80,23 @@ recovery validation support Wardveil; standard MCP and guarded OpenCloud
 bridge support Mesh integration. These are application controls, not a
 claim of completed integration with the GoreeShield/Wardveil/Identity/UI
 platforms. Hosted transport stays disabled pending its authorization.
+
+## Verified distribution checkpoint and static UI adoption
+
+v0.19 protected main 280c54c9cbf02a3c0220cf58a7c45b9b22642c52 passed
+post-merge CI 46871183415. Its wheel SHA-256 is
+41e1e90e12b7a02bc00fe9b327d7a8ac980ae3ce3bf4c14534f9e3ddd2e1e07e.
+An isolated official gh 2.106.0 verified repository, signer workflow,
+source ref, exact source digest and GitHub-hosted runner, followed by
+offline clean installation and document creation/readback. The previously
+verified v0.18 wheel also passed modified-artifact and wrong-source denial.
+The system gh version was not changed. Permanent release publication and
+newer-version provenance verification are separate gates.
+
+v0.20 HTML/EPUB exports reuse the verified GoreeCloud UI frozen web
+foundation token subset at commit 31513cd3fd72c760b4540cd864fd0e0d87446d95,
+src/tokens.css SHA-256 ce3a5dacbce5d6bd380f83e94b56fd191f5a2db45f7adb3289645c7e6e078bbc.
+See documentor/style_profile.py. Fixed local values and contrast/semantic
+metadata checks establish limited static-document UI adoption; do not
+claim complete UI integration or accessibility certification. The canonical
+UI authority owns token changes. No other MIPS gate is waived.

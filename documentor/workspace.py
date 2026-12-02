@@ -229,7 +229,7 @@ class Workspace:
                     raise DocumentError("restore readback failed; inspect current state")
             return result
 
-    def export(self, source, target, expected, rich=False, managed=False):
+    def export(self, source, target, expected, rich=False, managed=False, language=None):
         if rich and managed:
             raise DocumentError("choose rich derivative or managed Office, not both")
         with self.lock(True):
@@ -244,6 +244,8 @@ class Workspace:
             with self.parent(target) as (fd, name, ext):
                 if ext in formats.MANAGED_ONLY and source_ext not in (".md",".txt",ext):
                     raise DocumentError("structured Office export requires JSON in a Markdown/text source")
+                if language is not None and (ext not in (".html",".epub") or managed or rich):
+                    raise DocumentError("language metadata supported only for HTML/EPUB")
                 if managed:
                     if ext in formats.MANAGED_ONLY:
                         from .structured_managed import render
@@ -258,6 +260,6 @@ class Workspace:
                     from .office_rich import render
                     data = render(ext, text)
                 else:
-                    data = formats.render(ext, text)
+                    data = formats.render(ext, text, language=language)
                 self.write(fd, name, data)
                 return {"path": target, "source_revision": expected, "revision": digest(data), "bytes": len(data)}

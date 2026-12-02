@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.19.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.20.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -582,3 +582,26 @@ privately; use a fresh empty destination for retry. If final filesystem
 sync fails, inspect the destination before retrying. The old workspace
 remains usable. Both recovery commands are owner-local CLI only; neither
 is exposed as an MCP tool, HTTP endpoint or cloud operation.
+
+### Accessible static document exports
+
+HTML and EPUB use a fixed, reviewed subset of GoreeCloud UI v1.0.0
+web typography and semantic light colors, pinned to source commit
+31513cd3fd72c760b4540cd864fd0e0d87446d95 (MIT).
+No stylesheet download, remote resources, arbitrary CSS or active content
+is introduced. The profile uses system fonts, 74ch readable width, reflow,
+semantic headings, table column headers and direction-neutral alignment.
+The title comes from the first nonempty rendered heading outside fenced
+code; the fallback is Document. EPUB navigation labels are plain text.
+
+    documentor --root ROOT export SOURCE.md OUTPUT.epub --expected SHA --language fr
+
+The optional language field is available through CLI, document_export MCP
+and each batch-export job, for HTML/EPUB only. It accepts a restricted
+canonical language-tag subset (e.g. en, fr, pt-BR, zh-Hant, es-419).
+English remains the default; the author must declare the actual language
+when it is different. This does not infer or translate language, guarantee
+RTL layout, or certify accessibility. Source heading hierarchy remains
+under the author's control. Contrast tests cover the pinned light text,
+surface, tonal background and outline pairs; human assistive-technology,
+actual reader reflow and tagged PDF qualification remain open.

@@ -200,8 +200,10 @@ def read(ext, raw):
     raise DocumentError("format is export-only or unsupported")
 
 
-def render(ext, text):
+def render(ext, text, *, language=None):
     text = validate_text(text)
+    if language is not None and ext not in (".html",".epub"):
+        raise DocumentError("language metadata supported only for HTML/EPUB")
     if ext in (".md", ".txt"):
         return text.encode("utf-8")
     if ext == ".docx":
@@ -210,13 +212,13 @@ def render(ext, text):
         return package(odt_entries(text), first_stored=True)
     if ext == ".html":
         from .htmlrender import render as render_html
-        return render_html(text)
+        return render_html(text,"en" if language is None else language)
     if ext in (".xlsx",".pptx"):
         from .structured_office import workbook,deck
         return workbook(text) if ext==".xlsx" else deck(text)
     if ext == ".epub":
         from .epub import render as render_epub
-        return render_epub(text)
+        return render_epub(text,"en" if language is None else language)
     if ext == ".rtf":
         from .rtf import render as render_rtf
         return render_rtf(text)

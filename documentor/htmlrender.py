@@ -4,7 +4,8 @@ No raw HTML, active links, remote images, scripts, or external assets.
 Unrecognized Markdown remains literal. This is not a CommonMark parser.
 """
 import re
-from html import escape
+from html import escape, unescape
+from .style_profile import TOKENS
 
 INLINE = re.compile(r"`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*")
 HEAD = re.compile(r"(#{1,6}) (.*)")
@@ -12,8 +13,34 @@ BULLET = re.compile(r"[-+*] (.*)")
 ORDERED = re.compile(r"([0-9]{1,9})\. (.*)")
 FENCE = re.compile(r"```[A-Za-z0-9_-]{0,32}\s*")
 SEPARATOR = re.compile(r":?-{3,}:?")
-STYLE = """body{font-family:system-ui,sans-serif;max-width:48rem;margin:3rem auto;padding:0 1rem;line-height:1.6;color:#202124;background:#fff;overflow-wrap:anywhere}
-h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.3em 0 .55em}p,li,td,th{white-space:pre-wrap}pre{white-space:pre-wrap;background:#f2f3f5;padding:1rem;border-radius:.4rem}code{font-family:monospace}blockquote{border-left:.25rem solid #74777c;margin:1em 0;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #92969a;text-align:left;padding:.5em;vertical-align:top}th{background:#f2f3f5}@media print{body{margin:0;max-width:none}tr{break-inside:avoid}h1,h2,h3{break-after:avoid}}"""
+STYLE = ("body{font-family:"+TOKENS["font-ui"]+";max-width:"+TOKENS["content-readable"]+
+";margin:2rem auto;padding:0 1rem;font-size:"+TOKENS["type-body"]+
+";line-height:"+TOKENS["line-body"]+";color:"+TOKENS["text"]+";background:"+TOKENS["surface"]+
+";overflow-wrap:anywhere}"+
+"h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.3em 0 .55em}p,li,td,th{white-space:pre-wrap}"+
+"pre{white-space:pre-wrap;background:"+TOKENS["surface-tonal"]+";padding:1rem;border-radius:"+TOKENS["radius-sm"]+
+"}code{font-family:"+TOKENS["font-mono"]+"}blockquote{border-inline-start:.25rem solid "+TOKENS["outline"]+
+";margin:1em 0;padding:0 1rem}table{border-collapse:collapse;width:100%;margin:1em 0;overflow-wrap:anywhere}"+
+"td,th{border:1px solid "+TOKENS["outline"]+";text-align:start;padding:.5em;vertical-align:top}"+
+"th{background:"+TOKENS["surface-tonal"]+"}@media print{body{margin:0;max-width:none}tr{break-inside:avoid}h1,h2,h3{break-after:avoid}}")
+
+LANGUAGE=re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?")
+
+def language_check(language):
+    from .formats import DocumentError
+    if type(language) is not str or not LANGUAGE.fullmatch(language):
+        raise DocumentError("language must be a canonical language tag such as en, fr, zh-Hant or pt-BR")
+    return language
+
+def plain_heading(markup):
+    return unescape(re.sub(r"</?(?:code|strong|em)>","",markup)).strip()
+
+def title_from_body(body):
+    for match in re.finditer(r"<h([1-6])>(.*?)</h\1>",body):
+        value=plain_heading(match[2])
+        if value:
+            return value[:200]
+    return "Document"
 
 
 def inline(text):
@@ -46,7 +73,8 @@ def table_header(lines, i):
     return []
 
 
-def render(text):
+def render(text,language="en"):
+    language=language_check(language)
     lines = text.split("\n")
     i = 0
     result = []
@@ -103,8 +131,10 @@ def render(text):
             continue
         result.append(f"<p>{inline(line)}</p>")
         i += 1
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    body="".join(result)
+    title=escape(title_from_body(body))
+    return (f'<!doctype html><html lang="{language}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
-            '<title>Document</title><style>' + STYLE + '</style></head><body><main>'
-            + "".join(result) + "</main></body></html>").encode("utf-8")
+            '<title>'+title+'</title><style>' + STYLE + '</style></head><body><main>'
+            + body + "</main></body></html>").encode("utf-8")
