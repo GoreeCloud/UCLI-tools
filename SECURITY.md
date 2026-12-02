@@ -43,3 +43,5 @@ Static HTML/EPUB v0.20 reuses only reviewed pinned GoreeCloud UI token values; n
 Rich Office print profiles reuse fixed reviewed GoreeCloud UI values; no arbitrary user CSS/fonts or external assets. Managed v1 retains the legacy rendering path for exact source verification.
 
 Structured Office distribution profile uses only fixed reviewed light tokens and native typography; managed v1 renderer remains frozen, no arbitrary stylesheet, external relationships or network assets.
+
+The local check-accessibility command reviews a revision-pinned Markdown source through the static renderer. It emits structural counts only, never document text, and creates no files or revisions. It is not exposed as an MCP tool or HTTP operation; no accessibility certification is implied.

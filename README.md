@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.23.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.24.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -647,3 +647,20 @@ This does not verify production backup enrollment or off-host key custody.
 The LibreOffice/Poppler synthetic qualification also checks complete text
 and page margins on a long-title, six-body-line presentation. It is not a
 general slide-fitting guarantee or accessibility certification.
+
+### Local accessibility structure review
+
+Review the actual HTML/EPUB Markdown rendering structure without changing
+the source or exposing its text in the report:
+
+    documentor --root ROOT check-accessibility SOURCE.md --expected REVISION --language en
+
+The review returns the pinned revision, language, heading/table counts
+and bounded issue counts for absent explicit language, missing or empty
+headings, missing nonempty level-one heading, initial heading level,
+skipped heading levels, empty column headers and header-only tables.
+Fenced code is interpreted by the same renderer used for export rather
+than mistaken for headings. This is a local-only CLI operation and no
+new MCP tool or remote endpoint is enabled. Empty findings do not imply
+accessibility conformance; human assistive-technology testing, reading
+order, meaningful labels and actual language remain author responsibilities.
