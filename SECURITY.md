@@ -45,3 +45,5 @@ Rich Office print profiles reuse fixed reviewed GoreeCloud UI values; no arbitra
 Structured Office distribution profile uses only fixed reviewed light tokens and native typography; managed v1 renderer remains frozen, no arbitrary stylesheet, external relationships or network assets.
 
 The local check-accessibility command reviews a revision-pinned Markdown source through the static renderer. It emits structural counts only, never document text, and creates no files or revisions. It is not exposed as an MCP tool or HTTP operation; no accessibility certification is implied.
+
+OpenCloud helper v0.25 applies a live 256 KiB stdout byte cap and 2 MiB request cap, nonblocking duplex pipes, 180-second exchange deadline, discarded stderr and private child-group cleanup on failure. Resource bounds are not a sandbox against an intentionally malicious owner-controlled executable; helper trust checks remain mandatory. Never automatically retry an uncertain remote mutation.

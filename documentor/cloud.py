@@ -7,6 +7,7 @@ import stat
 import subprocess
 from pathlib import Path
 from .formats import DocumentError, validate_text, MAX_TEXT
+from .helper_io import exchange
 
 MAX_CLOUD = MAX_TEXT
 PAGE = 4096
@@ -62,16 +63,13 @@ def call(helper,path,name,args,writable=False,create=False,directory=False):
             raise DocumentError("invalid creation operation")
         command.append("--allow-nonatomic-create")
     msgs=[
-        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.24.0"}}},
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.25.0"}}},
         {"jsonrpc":"2.0","method":"notifications/initialized"},
         {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":args}},
     ]
     try:
-        r=subprocess.run(command,input="\n".join(json.dumps(m) for m in msgs)+"\n",
-                         text=True,encoding="utf-8",capture_output=True,timeout=180,check=True)
-        if len(r.stdout)>256*1024:
-            raise ValueError("response too large")
-        rows=[json.loads(line) for line in r.stdout.splitlines()]
+        request=("\n".join(json.dumps(m) for m in msgs)+"\n").encode("utf-8")
+        rows=[json.loads(line) for line in exchange(command,request).splitlines()]
         if len(rows)!=2 or rows[0].get("id")!=1 or rows[1].get("id")!=2:
             raise ValueError("invalid response")
         if rows[0]["result"]["serverInfo"]["name"]!="goreecloud-opencloud-owner-local":
@@ -83,8 +81,8 @@ def call(helper,path,name,args,writable=False,create=False,directory=False):
         if not isinstance(data,dict):
             raise ValueError("invalid data")
         return data
-    except (subprocess.SubprocessError,ValueError,KeyError,IndexError,TypeError,OSError) as exc:
-        raise DocumentError("OpenCloud adapter failed or result uncertain; read back before retry") from exc
+    except (subprocess.SubprocessError,ValueError,KeyError,IndexError,TypeError,OSError,RecursionError) as exc:
+        raise DocumentError("OpenCloud adapter failed or result uncertain; read back before retry") from None
 
 
 def metadata(data):
