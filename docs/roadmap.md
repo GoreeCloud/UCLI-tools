@@ -14,3 +14,5 @@ Identity authorization candidate: the independent read-only gate and synthetic t
 Managed Office v1: explicit editable DOCX/ODT packages retain exact embedded Markdown and verify all members before edits; rich derivatives and arbitrary imports remain read-only. Independent python-docx/odfdo reader and UnRTF text extraction qualification passed; desktop Word/Writer visual rendering, EPUB validator, arbitrary Office editing and future format migration remain open.
 
 Optional encrypted history and local synthetic Kopia snapshot/restore qualification implemented. Production backup enrollment, off-host restore, independent key custody and legacy migration remain open. EPUBCheck 5.4.0 independent synthetic validation passed; e-reader visual acceptance remains open.
+
+Structured XLSX and PPTX export v0.11: JSON source workflow, native typed literal XLSX cells and editable PPTX text boxes (optional dependency). Independent openpyxl readback, same-library PPTX reopen and independent XML checks passed. Desktop visual rendering, accessibility, safe formula policy, advanced layouts, imports and full MIPS remain open.

@@ -230,9 +230,12 @@ class Workspace:
                 if digest(raw) != expected:
                     raise DocumentError("source revision conflict")
                 text, editable = formats.read(ext, raw)
+                source_ext=ext
                 if (rich or managed) and (ext != ".md" or not editable):
                     raise DocumentError("rich Office export requires authoritative Markdown")
             with self.parent(target) as (fd, name, ext):
+                if ext in (".xlsx",".pptx") and source_ext not in (".md",".txt"):
+                    raise DocumentError("structured Office export requires JSON in a Markdown/text source")
                 if managed:
                     from .office_managed import render
                     data=render(ext,text)
