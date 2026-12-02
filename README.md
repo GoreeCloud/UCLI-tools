@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.16.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.17.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -165,6 +165,10 @@ documentor --root "$root" --history restore plan.md \
 The global `--history` flag opts each CLI invocation or MCP session into private, content-addressed snapshots before successful replacement, patch, append or restore. Creation and export do not need a previous revision. Snapshots preserve exact bytes, not just extracted text. The original is verified before writing the new revision; restoring also snapshots the current version. History is bound to the relative filename, not a persistent document ID. Rename or move files only with separate backup planning.
 
 Snapshots are stored in the workspace's hidden `.documentor-history/` directory (0700, individual files 0600), with a limit of 128 entries or 64 MiB per workspace. When capacity or integrity checks fail, the edit fails closed; no automatic pruning or public exposure. Archive/retire snapshots offline using a trusted owner workflow, not an agent tool. History is not encrypted, not automatic when the flag is omitted, and not a substitute for off-host backups. Avoid syncing sensitive snapshot data to an unintended destination. Preview and restore still require the current revision.
+
+## Stable release scope
+
+ChatGPT and Claude connectivity is not required for Stable (founder decision, December 2, 2026). The release target is the owner-local Linux CLI and standard scoped stdio MCP. Hosted integrations remain optional, subject to all applicable MIPS requirements before activation. See [Stable acceptance](docs/stable-acceptance.md). The experimental HTTP preview is not a supported hosted connector.
 
 ## Experimental HTTP transport qualification
 

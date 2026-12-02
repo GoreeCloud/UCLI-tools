@@ -15,10 +15,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 import zipfile
 from documentor import __version__
 
 ROOT=Path(__file__).resolve().parents[1]
+BASELINE="30a316aa8f355b540c19eacd19096d58ea29fa9f"
 
 def run(*args,env,cwd):
     r=subprocess.run(args,env=env,cwd=cwd,capture_output=True,text=True,timeout=120)
@@ -80,6 +82,42 @@ def main():
         actual=json.loads(run(cli,"--root",str(workspace),"read","test.xlsx",env=env,cwd=p))
         assert actual["revision"]==created["revision"] and actual["text"]==source
         print("PASS reproducible wheel, complete RECORD hashes, offline clean installation, managed XLSX smoke test")
+        # Test a real prior version, not a synthetic version-number substitution.
+        baseline=p/"baseline";baseline.mkdir()
+        archive=subprocess.run(["git","archive","--format=tar",BASELINE],cwd=ROOT,capture_output=True,check=True,timeout=30).stdout
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            tar.extractall(baseline,filter="data")
+        olddir=p/"baseline-wheel";olddir.mkdir()
+        run(sys.executable,"-m","pip","wheel","--no-deps","--no-build-isolation","--no-index","--wheel-dir",str(olddir),str(baseline),env=env,cwd=p)
+        old=list(olddir.glob("*.whl"))
+        assert len(old)==1 and "0.16.0" in old[0].name
+        def install(wheel):
+            run(py,"-m","pip","install","--no-deps","--no-index","--force-reinstall",str(wheel),env=env,cwd=p)
+        install(old[0])
+        assert run(cli,"--version",env=env,cwd=p).strip()=="0.16.0"
+        old_workspace=p/"old-workspace";old_workspace.mkdir(mode=0o700)
+        args=(cli,"--root",str(old_workspace),"--history")
+        created=json.loads(run(*args,"create","managed.xlsx","--managed","--text-file",str(file),env=env,cwd=p))
+        before=(old_workspace/"managed.xlsx").read_bytes()
+        patch=p/"patch.json";patch.write_text(json.dumps({"old":"Value","new":"Updated"}))
+        updated=json.loads(run(*args,"replace","managed.xlsx","--expected",created["revision"],"--patch-file",str(patch),env=env,cwd=p))
+        changed=(old_workspace/"managed.xlsx").read_bytes()
+        install(a)
+        assert run(cli,"--version",env=env,cwd=p).strip()==__version__
+        read=json.loads(run(*args,"read","managed.xlsx",env=env,cwd=p))
+        assert read["revision"]==updated["revision"] and read["text"]==source.replace("Value","Updated")
+        assert (old_workspace/"managed.xlsx").read_bytes()==changed
+        run(*args,"restore","managed.xlsx","--expected",updated["revision"],"--revision",created["revision"],env=env,cwd=p)
+        assert (old_workspace/"managed.xlsx").read_bytes()==before
+        def inventory():
+            return {str(f.relative_to(old_workspace)):digest(f.read_bytes()) for f in old_workspace.rglob("*") if f.is_file()}
+        preserved=inventory()
+        run(py,"-m","pip","uninstall","-y","goreecloud-cli-documentor",env=env,cwd=p)
+        assert not Path(cli).exists() and inventory()==preserved
+        install(a)
+        assert json.loads(run(*args,"read","managed.xlsx",env=env,cwd=p))["revision"]==created["revision"]
+        assert inventory()==preserved
+        print("PASS offline upgrade from actual v0.16.0, revision restore, uninstall/reinstall preserves workspace and history")
         print(a.name,"sha256",digest(raw))
 
 if __name__=="__main__": main()
