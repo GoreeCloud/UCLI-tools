@@ -139,3 +139,16 @@ word boxes. This is a bounded synthetic automated rendering check, not
 general presentation layout, visual approval or screen-reader acceptance.
 The structured dependency environment now also runs the frozen-renderer
 profile tests with python-pptx present.
+
+v0.23 protected main c08b72c570aacc43bc5365397a691899722fb9c9
+merged after required CI 46876129628 passed all nine independent Office
+rendering fixtures, including complete boundary-case slide text and 12pt
+page margins. Separate laptop and VPS synthetic read-only replica tests
+passed (four and three managed formats respectively); no cross-host
+transfer or independent production key custody was qualified. Main
+post-merge CI 46878077024 requires final verification.
+
+v0.24 adds a revision-pinned read-only local Markdown accessibility
+structure review. Reports counts only, no document content, and does
+not claim accessibility certification. Applicable MIPS, production
+recovery and human assistive-technology acceptance remain unresolved.

@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"html_epub_language_metadata":True,"gc_ui_static_document_profile":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"html_epub_language_metadata":True,"local_accessibility_review":True,"gc_ui_static_document_profile":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -348,6 +348,10 @@ def parser():
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed Office with verified embedded source")
     a.add_argument("--language",help="Explicit document language tag for HTML/EPUB only")
+    a=s.add_parser("check-accessibility",help="Review static HTML/EPUB source structure locally; no content output")
+    a.add_argument("path")
+    a.add_argument("--expected",required=True)
+    a.add_argument("--language")
     a=s.add_parser("recover-source",help="Recover unverified embedded source into a new file; local only")
     a.add_argument("source")
     a.add_argument("target")
@@ -463,7 +467,10 @@ def main(argv=None):
                     pass
             mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
             return 0
-        if a.command=="recover-source":
+        if a.command=="check-accessibility":
+            from .accessibility import review
+            result=review(ws,a.path,a.expected,a.language)
+        elif a.command=="recover-source":
             from .source_recovery import recover
             result=recover(ws,a.source,a.target,a.expected,a.apply,a.accept_unverified_source)
         elif a.command=="history-rekey":
