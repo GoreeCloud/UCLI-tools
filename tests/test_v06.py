@@ -45,6 +45,8 @@ class Modern(unittest.TestCase):
             self.assertEqual(rows[1]["result"]["resultType"],"complete")
             self.assertIn(modern.VERSION,rows[2]["result"]["supportedVersions"])
             self.assertEqual(len(rows[3]["result"]["tools"]),3)
+            self.assertEqual(rows[3]["result"]["cacheScope"],"private")
+            self.assertEqual(rows[3]["result"]["ttlMs"],0)
             self.assertTrue(rows[4]["result"]["isError"])
             self.assertTrue(rows[5]["result"]["isError"])
             self.assertEqual(rows[6]["error"]["code"],-32022)
@@ -144,6 +146,38 @@ class HTTP(unittest.TestCase):
         self.assertEqual(self.send(body="x"*(MAX_BODY+1))[0],413)
         self.assertEqual(self.send(body='{"id":1,"id":2}')[0],400)
         self.assertEqual(self.send(request("unknown"))[0],404)
+
+    def test_legacy_session_lifecycle_and_scope(self):
+        version="2025-11-25"
+        def legacy(method,params=None,rid=1):
+            return {"jsonrpc":"2.0","method":method,"params":params or {},**({"id":rid} if rid is not None else {})}
+        headers={"MCP-Protocol-Version":version}
+        call=legacy("tools/call",{"name":"document_read","arguments":{"path":"a.md"}})
+        self.assertEqual(self.send(call,headers)[0],404)
+        init=legacy("initialize",{"protocolVersion":version,"clientInfo":{"name":"fixture","version":"1"},"capabilities":{}})
+        status,res,h=self.send(init,headers)
+        self.assertEqual(status,200)
+        sid=h["MCP-Session-Id"]
+        self.assertEqual(res["result"]["protocolVersion"],version)
+        session={**headers,"MCP-Session-Id":sid}
+        self.assertEqual(self.send(call,session)[0],400)
+        self.assertEqual(self.send(init,headers)[0],409)
+        self.assertEqual(self.send(call,{**session,"MCP-Session-Id":"wrong"})[0],404)
+        self.assertEqual(self.send(legacy("notifications/initialized",rid=None),session)[0],202)
+        self.assertEqual(self.send(call,{**session,"Authorization":None})[0],401)
+        status,res,_=self.send(call,session)
+        self.assertEqual(status,200)
+        self.assertEqual(res["result"]["structuredContent"]["text"],"Visible")
+        denied=legacy("tools/call",{"name":"document_read","arguments":{"path":"b.md"}})
+        self.assertTrue(self.send(denied,session)[1]["result"]["isError"])
+        self.assertEqual(self.send(call,{**session,"MCP-Protocol-Version":"2025-06-18"})[0],400)
+        self.assertEqual(self.send(request("tools/list"),{"MCP-Session-Id":sid})[0],400)
+        self.assertEqual(self.send(call,session,method="DELETE")[0],204)
+        self.assertEqual(self.send(call,session)[0],404)
+        status,_,h=self.send(init,headers)
+        self.assertEqual(status,200)
+        self.http.legacy["expires"]=0
+        self.assertEqual(self.send(call,{**headers,"MCP-Session-Id":h["MCP-Session-Id"]})[0],404)
 
     def test_private_token_file(self):
         p=Path(self.tmp.name)/"token"

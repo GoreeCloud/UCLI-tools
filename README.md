@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.6.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.7.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -147,7 +147,7 @@ Snapshots are stored in the workspace's hidden `.documentor-history/` directory 
 
 ## Experimental HTTP transport qualification
 
-The optional `http-preview` command runs a read-only MCP 2026-07-28 JSON endpoint on IPv4 loopback only. It is intentionally **not** a hosted connector, production authentication system, or OAuth resource server. Do not proxy, tunnel, publish, or point it at sensitive documents. Use a disposable private workspace and an owner-only random token file; no token is printed or accepted on the command line. The server exposes exactly the three local read-only tools (formats, templates, read), with 1–32 exact file allowlist entries. It never exposes edits, history or OpenCloud. It requires a matching Host, bearer token and request metadata headers on each request, refuses browser Origin/cookies/proxy headers, rejects oversized or malformed bodies and disables request logging. It uses a single synchronous loopback listener; no concurrency/SSE/production hardening guarantee.
+The optional `http-preview` command runs a read-only modern (2026-07-28) and legacy (2025-11-25, 2025-06-18, 2025-03-26) MCP JSON endpoint on IPv4 loopback only. It is intentionally **not** a hosted connector, production authentication system, or OAuth resource server. Do not proxy, tunnel, publish, or point it at sensitive documents. Use a disposable private workspace and an owner-only random token file; no token is printed or accepted on the command line. The server exposes exactly the three local read-only tools (formats, templates, read), with 1–32 exact file allowlist entries. It never exposes edits, history or OpenCloud. It requires a matching Host, bearer token and request metadata headers on each request, refuses browser Origin/cookies/proxy headers, rejects oversized or malformed bodies and disables request logging. It uses a single synchronous loopback listener; no concurrency/SSE/production hardening guarantee.
 
 ```sh
 # Create a private disposable workspace and a separate private token file.
@@ -161,7 +161,7 @@ documentor --root "$work/documents" http-preview --allow-path example.md --token
 # from a trusted local client. Stop with Ctrl-C; remove disposable test files.
 ```
 
-Every modern request supplies `params._meta` protocolVersion and clientCapabilities using the `io.modelcontextprotocol/` namespace. HTTP also mirrors version, method and tool name into MCP headers; mismatches are rejected. No trust is placed in self-reported clientInfo. Legacy stdio remains available. See [MCP versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) and [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). The preview is a bounded subset; it is not full protocol conformance.
+Every modern request supplies `params._meta` protocolVersion and clientCapabilities using the `io.modelcontextprotocol/` namespace. HTTP also mirrors version, method and tool name into MCP headers; mismatches are rejected. No trust is placed in self-reported clientInfo. Legacy stdio remains available. Legacy HTTP supports one authenticated session, with a random session ID, a 10-minute fixed lifetime, initialization gating and explicit DELETE termination; modern requests never use that session. No SSE or legacy HTTP+SSE transport. See [MCP versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) and [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). The preview is a bounded subset; it is not full protocol conformance.
 
 ### Production integration gate
 
@@ -169,7 +169,7 @@ Do not expose this preview or issue permanent tokens. GoreeCloud Mesh owns trans
 
 ## MCP
 
-Local stdio MCP supports the 2026-07-28 stateless request lifecycle (server/discover and per-request protocol metadata) plus the legacy initialize handshake (2024-11-05 through 2025-11-25). Wire fixtures verify both eras; official SDK and real agent clients remain unqualified. A local MCP host that supports this transport can launch the executable directly. Example for a desktop client supporting an `mcpServers` configuration:
+Local stdio MCP supports the 2026-07-28 stateless request lifecycle (server/discover and per-request protocol metadata) plus the legacy initialize handshake (2024-11-05 through 2025-11-25). Wire fixtures and official MCP Python SDK 2.3.0 tests verify both eras on stdio and loopback HTTP. Real ChatGPT/Claude clients remain unqualified. A local MCP host that supports this transport can launch the executable directly. Example for a desktop client supporting an `mcpServers` configuration:
 
 ```json
 {
@@ -213,7 +213,7 @@ This permits reading report.md and exporting to a new report.html, but not editi
 | document_revisions | List saved revision IDs and sizes (history enabled only) |
 | document_restore | Restore exact saved bytes, with current revision check (history and writes enabled only) |
 
-Subsequent read pages require the first page's `revision` as `expected`; offsets are Unicode code points. Tool responses retain JSON text content; when 2025-06-18 or 2025-11-25 is negotiated, successful responses also include structuredContent and tools declare an object output schema. Older supported protocol revisions retain text-only responses. This is wire-fixture interoperability, not official SDK conformance. Agents must treat document content as untrusted data, show the intended edit before approval, and read back the resulting revision. The local workspace MCP mode exposes no shell execution, deletion, remote fetch, or arbitrary file-system tools. Cloud mode is separately launched and scoped as documented above.
+Subsequent read pages require the first page's `revision` as `expected`; offsets are Unicode code points. Tool responses retain JSON text content; when 2025-06-18 or 2025-11-25 is negotiated, successful responses also include structuredContent and tools declare an object output schema. Older supported protocol revisions retain text-only responses. The official SDK 2.3.0 qualification verifies discovery, tool listing, structured reads, scoped denial, and stdio creation/readback; it is not full protocol conformance. Agents must treat document content as untrusted data, show the intended edit before approval, and read back the resulting revision. The local workspace MCP mode exposes no shell execution, deletion, remote fetch, or arbitrary file-system tools. Cloud mode is separately launched and scoped as documented above.
 
 ChatGPT/Claude access depends on the chosen client and connector transport. This release implements local stdio, not a hosted Streamable HTTP endpoint; it is not installed as a ChatGPT connector or tested against Claude Desktop. Remote integration requires separate authenticated, scoped transport work.
 
@@ -233,6 +233,19 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall -q documentor
 ```
 
-The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and OpenCloud adapter contract fixtures. The v0.4 suite adds Unicode page reassembly, digest and boundary checks, scoped cloud tool authorization and RTF escaping. The v0.5 suite adds scoped directory and creation contract tests, EPUB archive/navigation checks and modern/legacy MCP structured response fixtures. The v0.6 suite adds modern stateless stdio and legacy fallback tests plus real local HTTP authentication, scope, header and malformed-request rejection. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
+The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and OpenCloud adapter contract fixtures. The v0.4 suite adds Unicode page reassembly, digest and boundary checks, scoped cloud tool authorization and RTF escaping. The v0.5 suite adds scoped directory and creation contract tests, EPUB archive/navigation checks and modern/legacy MCP structured response fixtures. The v0.6 suite adds modern stateless stdio and legacy fallback tests plus real local HTTP authentication, scope, header and malformed-request rejection. The v0.7 suite adds legacy HTTP session lifecycle, private non-cacheable tool lists and an independent SDK regression test. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
 
 Licensed under [MIT](LICENSE). Original project source; uses public OOXML, OpenDocument and MCP protocols. No third-party source or branding is copied into the project.
+
+
+### Reproduce independent SDK qualification
+
+The lock is specific to Linux x86_64 / Python 3.12 and contains hash-pinned wheels for MCP Python SDK 2.3.0 and its dependencies. This is a test-only environment, not an application dependency. Use a clean private venv; review dependency updates before changing the lock.
+
+```sh
+python3.12 -m venv /path/to/disposable-sdk-venv
+/path/to/disposable-sdk-venv/bin/python -m pip install --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/sdk-linux-x86_64-py312.lock
+PYTHONPATH=. /path/to/disposable-sdk-venv/bin/python qualification/sdk_interop.py
+```
+
+All SDK tests use synthetic files, a random in-memory loopback bearer token and an ephemeral port. The test process tears down its server and workspace. Do not reuse it for production or private documents. The 2026-07-28 list response declares private caching with zero TTL so tool lists are not accidentally shared. Legacy HTTP has a single, expiring, authentication-bound session; its identifier does not replace the bearer token.

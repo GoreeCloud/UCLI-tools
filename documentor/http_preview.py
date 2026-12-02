@@ -7,6 +7,9 @@ import json
 import os
 import re
 import stat
+import secrets
+import time
+from . import __version__
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from . import modern
 from .formats import DocumentError
@@ -39,12 +42,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
 
-    def reply(self,status,data=None,auth=False):
+    def reply(self,status,data=None,auth=False,session=None):
         raw=json.dumps(data,ensure_ascii=True,separators=(",",":")).encode() if data is not None else b""
         self.send_response(status)
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Connection","close")
+        if session is not None:
+            self.send_header("MCP-Session-Id",session)
         if auth:
             self.send_header("WWW-Authenticate",'Bearer realm="local-preview"')
         if raw:
@@ -84,7 +89,82 @@ class Handler(BaseHTTPRequestHandler):
         if self.gate():
             self.reply(405)
 
-    do_DELETE=do_GET
+    def do_DELETE(self):
+        if not self.gate():
+            return
+        try:
+            if self.header("MCP-Session-Id") is None:
+                self.reply(405)
+            elif not self.legacy_session():
+                self.reply(404)
+            else:
+                self.server.legacy=None
+                self.reply(204)
+        except ValueError:
+            self.reply(400)
+
+    def legacy_session(self):
+        session=self.server.legacy
+        given=self.header("MCP-Session-Id")
+        if session is not None and time.monotonic()>=session["expires"]:
+            self.server.legacy=None
+            session=None
+        return session if session and given and hmac.compare_digest(given.encode("utf-8"),session["id"].encode("ascii")) else None
+
+    def legacy_post(self,req,version):
+        rid=req.get("id")
+        method=req.get("method")
+        params=req.get("params",{})
+        def fail(status,code,message):
+            self.reply(status,modern.error(rid if type(rid) in (str,int) else None,code,message))
+        if req.get("jsonrpc")!="2.0" or not isinstance(method,str) or not isinstance(params,dict):
+            fail(400,-32600,"invalid legacy request");return
+        if method=="initialize":
+            if (type(rid) not in (int,str) or self.header("MCP-Session-Id") is not None
+                    or not isinstance(params.get("protocolVersion"),str)
+                    or not isinstance(params.get("clientInfo"),dict) or not isinstance(params.get("capabilities"),dict)):
+                fail(400,-32602,"invalid initialization");return
+            if self.server.legacy and time.monotonic()<self.server.legacy["expires"]:
+                fail(409,-32000,"single preview session already active");return
+            chosen=params["protocolVersion"]
+            if chosen not in ("2025-11-25","2025-06-18","2025-03-26"):
+                chosen="2025-11-25"
+            session={"id":secrets.token_urlsafe(32),"version":chosen,"ready":False,"expires":time.monotonic()+600}
+            self.server.legacy=session
+            self.reply(200,{"jsonrpc":"2.0","id":rid,"result":{"protocolVersion":chosen,"capabilities":{"tools":{}},"serverInfo":{"name":"goreecloud-cli-documentor","version":__version__}}},session=session["id"])
+            return
+        session=self.legacy_session()
+        if session is None:
+            fail(404,-32002,"legacy preview session unavailable");return
+        if version!=session["version"]:
+            fail(400,-32602,"legacy protocol version mismatch");return
+        if method=="notifications/initialized" and "id" not in req and not session["ready"]:
+            session["ready"]=True
+            self.reply(202);return
+        if type(rid) not in (int,str):
+            fail(400,-32600,"request id required");return
+        if not session["ready"] and method!="ping":
+            fail(400,-32002,"initialize first");return
+        if method=="ping":
+            result={}
+        elif method=="tools/list":
+            if set(params)-{"_meta"}:
+                fail(400,-32602,"invalid list arguments");return
+            result={"tools":[{**t,"outputSchema":{"type":"object"}} for t in self.server.tools] if version!="2025-03-26" else self.server.tools}
+        elif method=="tools/call":
+            if set(params)-{"name","arguments","_meta"} or not isinstance(params.get("name"),str):
+                fail(400,-32602,"invalid call arguments");return
+            try:
+                data=self.server.invoke(params["name"],params.get("arguments",{}))
+                result={"content":[{"type":"text","text":json.dumps(data,ensure_ascii=True)}]}
+                if version!="2025-03-26":
+                    result["structuredContent"]=data
+            except ERRORS as exc:
+                result={"isError":True,"content":[{"type":"text","text":safe_error(exc)}]}
+        else:
+            fail(404,-32601,"method not found");return
+        self.reply(200,{"jsonrpc":"2.0","id":rid,"result":result})
+
     do_OPTIONS=do_GET
     do_HEAD=do_GET
     do_PUT=do_GET
@@ -113,6 +193,13 @@ class Handler(BaseHTTPRequestHandler):
             req=strict_json(body.decode("utf-8"))
             if not isinstance(req,dict):
                 self.reply(400,modern.error(None,-32600,"invalid request"));return
+            version=self.header("MCP-Protocol-Version")
+            if not modern.marked(req) and (req.get("method")=="initialize" or version in ("2025-11-25","2025-06-18","2025-03-26")):
+                if version is not None and version not in ("2025-11-25","2025-06-18","2025-03-26"):
+                    self.reply(400,modern.error(req.get("id"),-32602,"unsupported legacy protocol"));return
+                self.legacy_post(req,version);return
+            if self.header("MCP-Session-Id") is not None:
+                self.reply(400);return
             rid=req.get("id")
             if type(rid) not in (str,int):
                 self.reply(400,modern.error(None,-32600,"request id required"));return
@@ -153,6 +240,7 @@ def server(ws,allowed,token,port=0):
     if not re.fullmatch(r"[A-Za-z0-9_-]{43,128}",token):
         raise DocumentError("invalid preview token")
     http=HTTPServer(("127.0.0.1",port),Handler)
+    http.legacy=None
     http.bearer=("Bearer "+token).encode("ascii")
     http.tools=tools(False,False)
     http.invoke=lambda name,args: dispatch(ws,name,args,False,allowed,None)
