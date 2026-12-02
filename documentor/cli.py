@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -375,8 +375,8 @@ def parser():
     a.add_argument("--port",type=int,default=0)
     a = s.add_parser("mcp")
     a.add_argument("--workflow-tools",action="store_true",help="Opt in to exact-scope search/custom templates/batch exports")
-    a.add_argument("--allow-write", action="store_true", help="Explicitly enable create, edit and export tools")
-    a.add_argument("--allow-path", action="append", help="Exact relative permitted document path; repeat to narrow the root")
+    a.add_argument("--allow-write", action="store_true", help="Enable mutation tools with an explicit write subset")
+    a.add_argument("--allow-path", action="append", help="Required: 1–32 distinct exact relative permitted paths")
     a.add_argument("--allow-write-path", action="append", help="Exact write target, must also be listed with --allow-path")
     return p
 
@@ -450,16 +450,16 @@ def main(argv=None):
                     pass
             return 0
         if a.command == "mcp":
-            allowed = set(a.allow_path) if a.allow_path else None
-            write_paths = set(a.allow_write_path) if a.allow_write_path else None
-            if write_paths is not None and (not a.allow_write or allowed is None or not write_paths <= allowed):
-                raise DocumentError("--allow-write-path requires --allow-write and matching --allow-path")
-            if allowed is not None:
-                for path in allowed:
-                    with ws.parent(path):
-                        pass
-            if a.workflow_tools and (not allowed or len(allowed)>32 or (a.allow_write and not write_paths)):
-                raise DocumentError("workflow tools require 1–32 exact read paths and explicit write subset")
+            allowed = set(a.allow_path or ())
+            write_paths = set(a.allow_write_path or ())
+            if not 1 <= len(a.allow_path or ()) <= 32 or len(allowed)!=len(a.allow_path):
+                raise DocumentError("local MCP requires 1–32 distinct exact read path grants")
+            if (a.allow_write != bool(write_paths) or not write_paths<=allowed
+                    or len(a.allow_write_path or ())!=len(write_paths)):
+                raise DocumentError("local MCP writes require --allow-write and distinct --allow-write-path grants with matching --allow-path")
+            for path in allowed:
+                with ws.parent(path):
+                    pass
             mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
             return 0
         if a.command=="recover-source":
