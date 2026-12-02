@@ -25,6 +25,7 @@ jobs:
           "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip check
           PYTHONPATH=. "$RUNNER_TEMP/documentor-sdk/bin/python" qualification/sdk_interop.py
           "$RUNNER_TEMP/documentor-sdk/bin/python" -m unittest discover -s tests -p test_encrypted_history.py -v
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m unittest discover -s tests -p test_history_rekey.py -v
       - name: Independent Office reader qualification (isolated)
         run: |
           python3.12 -m venv "$RUNNER_TEMP/documentor-office"
@@ -38,6 +39,7 @@ jobs:
           "$RUNNER_TEMP/documentor-structured/bin/python" -m pip check
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_office.py -v
           "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_managed_structured.py -v
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_source_recovery.py -v
           PYTHONPATH=. "$RUNNER_TEMP/documentor-structured/bin/python" qualification/structured_interop.py
       - name: System PDF qualification (signed Ubuntu packages)
         run: |

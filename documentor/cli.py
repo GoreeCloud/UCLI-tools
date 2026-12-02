@@ -44,7 +44,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -347,6 +347,16 @@ def parser():
     mode=a.add_mutually_exclusive_group()
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed Office with verified embedded source")
+    a=s.add_parser("recover-source",help="Recover unverified embedded source into a new file; local only")
+    a.add_argument("source")
+    a.add_argument("target")
+    a.add_argument("--expected",required=True)
+    a.add_argument("--apply",action="store_true")
+    a.add_argument("--accept-unverified-source",action="store_true")
+    a=s.add_parser("history-rekey",help="Copy encrypted history under a new key to a separate empty private workspace; local only")
+    a.add_argument("--destination",required=True)
+    a.add_argument("--new-key-file",required=True)
+    a.add_argument("--apply",action="store_true")
     a=s.add_parser("search")
     a.add_argument("--path",action="append",required=True)
     a.add_argument("--query-file",default="-")
@@ -452,7 +462,30 @@ def main(argv=None):
                 raise DocumentError("workflow tools require 1–32 exact read paths and explicit write subset")
             mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
             return 0
-        if a.command == "search":
+        if a.command=="recover-source":
+            from .source_recovery import recover
+            result=recover(ws,a.source,a.target,a.expected,a.apply,a.accept_unverified_source)
+        elif a.command=="history-rekey":
+            import os
+            from .history_rekey import rekey
+            src=os.path.realpath(a.root)
+            dst=os.path.realpath(a.destination)
+            if os.path.commonpath([src,dst]) in (src,dst):
+                raise DocumentError("rekey roots must be distinct and non-nested")
+            if not a.history_key_file:
+                raise DocumentError("history-rekey requires --history-key-file")
+            # Both keys must be outside both workspaces.
+            if load_key(a.history_key_file,dst)!=key:
+                raise DocumentError("old key changed during validation")
+            new_key=load_key(a.new_key_file,src)
+            if load_key(a.new_key_file,dst)!=new_key:
+                raise DocumentError("new key changed during validation")
+            other=Workspace(a.destination)
+            try:
+                result=rekey(ws,other,new_key,a.apply)
+            finally:
+                other.close()
+        elif a.command == "search":
             from .workflows import search
             result=search(ws,a.path,input_file(a.query_file),a.limit)
         elif a.command=="custom-template":
