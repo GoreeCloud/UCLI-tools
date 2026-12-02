@@ -7,6 +7,7 @@ import hashlib
 from .formats import DocumentError, MAX_FILE
 
 DIRECTORY = ".documentor-history"
+ENCRYPTED_DIRECTORY = ".documentor-history-encrypted-v1"
 MAX_ENTRIES = 128
 MAX_BYTES = 64 * 1024 * 1024
 HASH = re.compile(r"[0-9a-f]{64}")
@@ -25,14 +26,23 @@ def filename(path, revision):
 
 @contextlib.contextmanager
 def directory(workspace, create=False):
+    encrypted=workspace.history_key is not None
+    active=ENCRYPTED_DIRECTORY if encrypted else DIRECTORY
+    other=DIRECTORY if encrypted else ENCRYPTED_DIRECTORY
+    try:
+        os.stat(other,dir_fd=workspace.fd,follow_symlinks=False)
+    except FileNotFoundError:
+        pass
+    else:
+        raise DocumentError("history mode conflict; preserve existing history and use a separately qualified workspace")
     if create:
         try:
-            os.mkdir(DIRECTORY, mode=0o700, dir_fd=workspace.fd)
+            os.mkdir(active, mode=0o700, dir_fd=workspace.fd)
             os.fsync(workspace.fd)
         except FileExistsError:
             pass
     try:
-        fd = os.open(DIRECTORY, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+        fd = os.open(active, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
                      dir_fd=workspace.fd)
     except FileNotFoundError:
         yield None
@@ -67,19 +77,44 @@ def inventory(fd):
     return entries, total
 
 
+def decoded(workspace,fd,name):
+    raw=workspace.raw(fd,name)
+    if workspace.history_key is not None:
+        from .history_crypto import open_snapshot
+        raw=open_snapshot(workspace.history_key,name,raw)
+    if sha(raw)!=name[-64:]:
+        raise DocumentError("snapshot integrity failure")
+    return raw
+
+
+def check_encrypted(workspace,fd,entries):
+    if workspace.history_key is not None:
+        # Validate every existing entry before accepting a new key or mutation.
+        # Inventory bounds the aggregate I/O to 64 MiB.
+        for name in entries:
+            decoded(workspace,fd,name)
+
+
 def save(workspace, path, raw):
     revision = sha(raw)
     name = filename(path, revision)
     with directory(workspace, create=True) as fd:
         entries, total = inventory(fd)
+        check_encrypted(workspace,fd,entries)
         if name in entries:
-            if sha(workspace.raw(fd, name)) != revision:
-                raise DocumentError("snapshot integrity failure")
+            decoded(workspace,fd,name)
             return revision
-        if len(entries) >= MAX_ENTRIES or total + len(raw) > MAX_BYTES:
+        if workspace.history_key is not None:
+            from .history_crypto import seal,OVERHEAD
+            if len(raw)>MAX_FILE-OVERHEAD:
+                raise DocumentError("snapshot too large for encrypted history")
+            stored=seal(workspace.history_key,name,raw)
+        else:
+            stored=raw
+        if len(entries) >= MAX_ENTRIES or total + len(stored) > MAX_BYTES:
             raise DocumentError("history quota reached; no document change applied")
-        workspace.write(fd, name, raw)
-        if sha(workspace.raw(fd, name)) != revision:
+        workspace.write(fd, name, stored)
+        if sha(decoded(workspace,fd,name)) != revision:
             raise DocumentError("snapshot readback failed; no document change applied")
         return revision
 
@@ -90,7 +125,9 @@ def list_for(workspace, path):
         if fd is None:
             return []
         entries, _ = inventory(fd)
-        return [{"revision": key[len(prefix):], "bytes": entries[key]}
+        check_encrypted(workspace,fd,entries)
+        from .history_crypto import OVERHEAD
+        return [{"revision": key[len(prefix):], "bytes": entries[key]-(OVERHEAD if workspace.history_key is not None else 0)}
                 for key in sorted(entries) if key.startswith(prefix)]
 
 
@@ -102,7 +139,4 @@ def load(workspace, path, revision):
         name = filename(path, revision)
         if name not in entries:
             raise DocumentError("snapshot not found")
-        raw = workspace.raw(fd, name)
-        if sha(raw) != revision:
-            raise DocumentError("snapshot integrity failure")
-        return raw
+        return decoded(workspace,fd,name)

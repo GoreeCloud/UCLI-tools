@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.9.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.10.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -15,7 +15,7 @@ A native, local-first document creator and writer for human command-line users a
 | EPUB | — | — | — | Reflowable EPUB 3 with navigation |
 | PDF | — | — | — | Optional ReportLab; Windows-1252 glyphs |
 
-Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import and independent EPUB reader/validator qualification are pending. EPUB metadata currently uses English language and a content-derived identifier. No spreadsheet, presentation or PDF editing support yet.
+Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import remains unsupported; independent EPUBCheck 5.4.0 validation passed for representative generated files. EPUB metadata currently uses English language and a content-derived identifier. No spreadsheet, presentation or PDF editing support yet.
 
 ## Install
 
@@ -93,7 +93,7 @@ Version 1 stores the complete Markdown in a Base64-encoded XML part (not encrypt
 
 ### Independent format qualification
 
-On Linux x86_64 / Python 3.12, the test-only hash lock in `qualification/office-linux-x86_64-py312.lock` provides python-docx 1.2.0 and odfdo 3.27.4. The required CI workflow runs `qualification/office_interop.py` against generated synthetic packages. It verifies native heading/table/inline formatting through independent readers and confirms externally edited DOCX is protected from overwrite. UnRTF 0.21.10 text extraction was separately verified from an isolated extracted Ubuntu package. This is reader-level qualification, not visual layout acceptance or full format conformance. Independent EPUB validation remains open.
+On Linux x86_64 / Python 3.12, the test-only hash lock in `qualification/office-linux-x86_64-py312.lock` provides python-docx 1.2.0 and odfdo 3.27.4. The required CI workflow runs `qualification/office_interop.py` against generated synthetic packages. It verifies native heading/table/inline formatting through independent readers and confirms externally edited DOCX is protected from overwrite. UnRTF 0.21.10 text extraction was separately verified from an isolated extracted Ubuntu package. This is reader-level qualification, not visual layout acceptance or full format conformance. Independent EPUBCheck 5.4.0 validation passed; desktop e-reader visual acceptance remains open.
 
 ## Owner-local OpenCloud bridge
 
@@ -272,3 +272,57 @@ All SDK tests use synthetic files, a random in-memory loopback bearer token and 
 ### Identity authorization candidate
 
 A non-networked, read-only authorization boundary now validates normalized token introspection and independent owner, Mesh, GoreeShield and Wardveil permits. Raw Authentik introspection is not sufficient; see [Identity integration acceptance](docs/identity-integration.md) for verified provider limitations and production gates. This is not connected to either HTTP preview or external clients.
+
+### Encrypted revision history (optional)
+
+Install the reviewed recovery extra in the dedicated project environment
+(`python -m pip install '.[recovery]'`). Choose a fresh private workspace
+with no existing plaintext history. Create a random 32-byte key in an
+owner-only directory outside that workspace, using exclusive creation
+and mode 0600:
+
+```sh
+umask 077
+mkdir -m 700 "$HOME/documentor-recovery-keys"
+python3 -c 'import os,secrets; p=os.path.expanduser("~/documentor-recovery-keys/workspace.key"); fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600); os.write(fd,secrets.token_bytes(32)); os.close(fd)'
+documentor --root "$root" --history-key-file "$HOME/documentor-recovery-keys/workspace.key" revisions plan.md
+# Use the same flag before create/replace/append/patch/restore or MCP.
+```
+
+This mode stores AES-256-GCM authenticated encrypted revision bytes with
+a random 96-bit nonce and path/revision-bound associated data. Existing
+encrypted entries are authenticated before saving a new one, so the
+wrong key, corruption or swapped paths fail closed. The 128-entry and
+64 MiB aggregate quotas remain; each encrypted snapshot includes 33
+bytes of overhead and must fit the 8 MiB stored-file limit. Snapshot
+filenames still expose path hashes and revision digests, and size is
+visible. Live documents, exported documents and existing plaintext
+history are not encrypted by this option. This is explicit per-session
+opt-in, not enforcement against all other applications or older clients.
+Plaintext and encrypted history modes cannot be mixed in a workspace;
+migration and key rotation are not automatic. Preserve existing history
+and use a new workspace rather than deleting backups. Losing the key
+means losing access to those revisions; independently protect and test
+key custody, never include the key in a workspace backup, public log,
+argument value or source repository. No key is emitted through MCP.
+
+### Recovery and independent EPUB qualification
+
+`qualification/kopia_recovery.py` is a synthetic, disposable local
+Kopia 0.23.1 test. With the optional recovery dependency installed and
+an already verified Kopia binary on PATH, run
+`PYTHONPATH=. python qualification/kopia_recovery.py`.
+It creates an independent temporary filesystem repository using a
+random private password, verifies all snapshot content, restores to a
+new target, compares both regular-file hashes, and uses the separately
+held synthetic key to recover a managed DOCX revision byte-for-byte.
+It does not connect to a production repository, change retention, or
+schedule backups. This is not off-host recovery or production key custody.
+
+`qualification/epub_interop.py` uses W3C EPUBCheck 5.4.0 (official
+release zip, SHA-256
+33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c).
+Run `PYTHONPATH=. python qualification/epub_interop.py /absolute/path/to/verified/epubcheck.jar`.
+The generated synthetic rich, headingless and escaped-markup fixtures
+are validated with warnings treated as failures. No network content is
+embedded in the documents. Actual e-reader visual acceptance is separate.

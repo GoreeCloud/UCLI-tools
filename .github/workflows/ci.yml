@@ -24,6 +24,7 @@ jobs:
           "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/sdk-linux-x86_64-py312.lock
           "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip check
           PYTHONPATH=. "$RUNNER_TEMP/documentor-sdk/bin/python" qualification/sdk_interop.py
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m unittest discover -s tests -p test_encrypted_history.py -v
       - name: Independent Office reader qualification (isolated)
         run: |
           python3.12 -m venv "$RUNNER_TEMP/documentor-office"
