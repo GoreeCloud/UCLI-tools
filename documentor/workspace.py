@@ -1,0 +1,158 @@
+"""Owner-local workspace, bounded file I/O and revision-checked atomic writes."""
+import contextlib
+import fcntl
+import hashlib
+import os
+import secrets
+import stat
+from pathlib import PurePosixPath
+from . import formats
+from .formats import DocumentError
+
+DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_dir(fd):
+    s = os.fstat(fd)
+    if s.st_uid != os.geteuid() or s.st_mode & 0o022:
+        raise DocumentError("workspace directories must be owner-controlled and not group/world writable")
+
+
+class Workspace:
+    def __init__(self, root):
+        self.fd = os.open(root, DIR_FLAGS)
+        try:
+            check_dir(self.fd)
+        except BaseException:
+            os.close(self.fd)
+            raise
+
+    def close(self):
+        os.close(self.fd)
+
+    @contextlib.contextmanager
+    def lock(self, exclusive=False):
+        fcntl.flock(self.fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        try:
+            yield
+        finally:
+            fcntl.flock(self.fd, fcntl.LOCK_UN)
+
+    @contextlib.contextmanager
+    def parent(self, path):
+        if not isinstance(path, str) or len(path) > 1024 or "\\" in path or "\x00" in path:
+            raise DocumentError("invalid relative path")
+        parts = path.split("/")
+        if any(not p or p.startswith(".") for p in parts):
+            raise DocumentError("absolute, hidden and traversal paths are forbidden")
+        ext = PurePosixPath(path).suffix.lower()
+        if ext not in formats.EXPORTS:
+            raise DocumentError("unsupported file extension")
+        fd = os.dup(self.fd)
+        try:
+            for p in parts[:-1]:
+                child = os.open(p, DIR_FLAGS, dir_fd=fd)
+                os.close(fd)
+                fd = child
+                check_dir(fd)
+            yield fd, parts[-1], ext
+        finally:
+            os.close(fd)
+
+    @staticmethod
+    def raw(fd, name):
+        f = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        with os.fdopen(f, "rb") as stream:
+            s = os.fstat(stream.fileno())
+            if not stat.S_ISREG(s.st_mode) or s.st_uid != os.geteuid() or s.st_nlink != 1 or s.st_mode & 0o022:
+                raise DocumentError("only owner-controlled single-link regular files are allowed")
+            if s.st_size > formats.MAX_FILE:
+                raise DocumentError("file exceeds size limit")
+            data = stream.read(formats.MAX_FILE + 1)
+            if len(data) > formats.MAX_FILE:
+                raise DocumentError("file exceeds size limit")
+            return data
+
+    @staticmethod
+    def write(fd, name, data, replace=False):
+        if len(data) > formats.MAX_FILE:
+            raise DocumentError("output exceeds file limit")
+        temp = ".documentor-" + secrets.token_hex(16)
+        f = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+        try:
+            with os.fdopen(f, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if replace:
+                os.replace(temp, name, src_dir_fd=fd, dst_dir_fd=fd)
+            else:
+                # link is an atomic create-if-absent, without clobbering a file.
+                os.link(temp, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+            os.fsync(fd)
+        finally:
+            try:
+                os.unlink(temp, dir_fd=fd)
+            except FileNotFoundError:
+                pass
+
+    def create(self, path, text):
+        with self.lock(True), self.parent(path) as (fd, name, ext):
+            if ext not in formats.EDITABLE:
+                raise DocumentError("use export for PDF or HTML")
+            data = formats.render(ext, text)
+            self.write(fd, name, data)
+            return {"path": path, "revision": digest(data), "bytes": len(data)}
+
+    def read(self, path):
+        with self.lock(), self.parent(path) as (fd, name, ext):
+            raw = self.raw(fd, name)
+            text, editable = formats.read(ext, raw)
+            return {"path": path, "revision": digest(raw), "text": text, "editable": editable}
+
+    def edit(self, path, expected, transform, dry_run=False):
+        with self.lock(True), self.parent(path) as (fd, name, ext):
+            raw = self.raw(fd, name)
+            if digest(raw) != expected:
+                raise DocumentError("revision conflict; read the current document and retry")
+            text, editable = formats.read(ext, raw)
+            if not editable:
+                raise DocumentError("imported office document is read-only; export to a new file")
+            changed = transform(text)
+            data = formats.render(ext, changed)
+            result = {"path": path, "previous_revision": expected, "revision": digest(data), "changed": data != raw, "dry_run": dry_run}
+            if not dry_run and data != raw:
+                # Cooperating clients are serialized; recheck immediately before replace.
+                if digest(self.raw(fd, name)) != expected:
+                    raise DocumentError("revision conflict before write")
+                self.write(fd, name, data, replace=True)
+            return result
+
+    def replace(self, path, expected, old, new, dry_run=False):
+        if not isinstance(old, str) or not old or not isinstance(new, str):
+            raise DocumentError("replacement requires a nonempty old string and a new string")
+        def change(text):
+            if text.count(old) != 1:
+                raise DocumentError("old text must occur exactly once")
+            return text.replace(old, new, 1)
+        return self.edit(path, expected, change, dry_run)
+
+    def append(self, path, expected, text, dry_run=False):
+        formats.validate_text(text)
+        return self.edit(path, expected, lambda current: current + text, dry_run)
+
+    def export(self, source, target, expected):
+        with self.lock(True):
+            with self.parent(source) as (fd, name, ext):
+                raw = self.raw(fd, name)
+                if digest(raw) != expected:
+                    raise DocumentError("source revision conflict")
+                text, _ = formats.read(ext, raw)
+            with self.parent(target) as (fd, name, ext):
+                data = formats.render(ext, text)
+                self.write(fd, name, data)
+                return {"path": target, "source_revision": expected, "revision": digest(data), "bytes": len(data)}
