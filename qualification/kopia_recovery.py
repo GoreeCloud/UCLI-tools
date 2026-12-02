@@ -23,9 +23,18 @@ def main():
         key=secrets.token_bytes(32)
         ws=Workspace(workspace,history_key=key)
         try:
-            initial=ws.create("synthetic.docx","# Private test\n**Original**",managed=True)["revision"]
-            original=(workspace/"synthetic.docx").read_bytes()
-            changed=ws.replace("synthetic.docx",initial,"Original","Revised")["revision"]
+            fixtures={
+                "synthetic.docx":"# Private test\n**Original**",
+                "synthetic.odt":"# Private test\n**Original**",
+                "synthetic.xlsx":json.dumps({"sheets":[{"name":"Test","rows":[["Item"],["Original"]]}]}),
+                "synthetic.pptx":json.dumps({"slides":[{"title":"Original","body":["Synthetic"]}]}),
+            }
+            revisions={}
+            for name,source in fixtures.items():
+                initial=ws.create(name,source,managed=True)["revision"]
+                original=(workspace/name).read_bytes()
+                changed=ws.replace(name,initial,"Original","Revised")["revision"]
+                revisions[name]=(initial,original,changed)
         finally:
             ws.close()
         env={k:v for k,v in os.environ.items() if not k.startswith("KOPIA_")}
@@ -46,14 +55,15 @@ def main():
         def inventory(p):
             return {str(f.relative_to(p)):hashlib.sha256(f.read_bytes()).hexdigest() for f in p.rglob("*") if f.is_file()}
         assert inventory(workspace)==inventory(restore)
-        assert len(inventory(restore))==2
+        assert len(inventory(restore))==8
         ws=Workspace(restore,history_key=key)
         try:
-            assert ws.read("synthetic.docx")["revision"]==changed
-            ws.restore("synthetic.docx",changed,initial)
-            assert (restore/"synthetic.docx").read_bytes()==original
+            for name,(initial,original,changed) in revisions.items():
+                assert ws.read(name)["revision"]==changed
+                ws.restore(name,changed,initial)
+                assert (restore/name).read_bytes()==original
         finally:
             ws.close()
-        print("PASS Kopia local encrypted repository, full snapshot verification, 2 exact restored files, managed Office revision recovery",flush=True)
+        print("PASS Kopia local encrypted repository, full snapshot verification, 8 exact restored files, all four managed Office revision recoveries",flush=True)
 
 if __name__=="__main__": main()

@@ -206,7 +206,7 @@ class WorkspaceTests(unittest.TestCase):
             request(3,"tools/call",{"name":"document_create","arguments":{"path":"mcp.md","text":"Hello"}}),
             request(4,"tools/call",{"name":"document_read","arguments":{"path":"mcp.md"}}),
         ]
-        result = subprocess.run([sys.executable,"-m","documentor","--root",str(self.root),"mcp","--allow-write"],input="\n".join(map(json.dumps,msgs))+"\n",text=True,capture_output=True,check=True)
+        result = subprocess.run([sys.executable,"-m","documentor","--root",str(self.root),"mcp","--allow-write","--allow-path","mcp.md","--allow-write-path","mcp.md"],input="\n".join(map(json.dumps,msgs))+"\n",text=True,capture_output=True,check=True)
         self.assertEqual(result.stderr,"")
         rows=list(map(json.loads,result.stdout.splitlines()))
         self.assertEqual(rows[0]["error"]["code"],-32002)

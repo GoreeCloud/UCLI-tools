@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.18.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.19.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -207,7 +207,7 @@ Local stdio MCP supports the 2026-07-28 stateless request lifecycle (server/disc
 }
 ```
 
-Read-only by default. Add `"--allow-write"` after `"mcp"` only for a dedicated writable workspace and a trusted client. Without exact path flags this grants access to supported files in that root; it is not a per-tool user approval. Prefer exact file allowlists for agents. For example:
+Read-only by default, with 1–32 distinct exact path grants required. Starting with v0.19, unrestricted root access and implicit write grants are rejected. For a trusted writable client, provide both `--allow-write` and an explicit write subset. Existing broad MCP launch configurations must be narrowed before upgrading. For example:
 
 ```json
 {
@@ -222,7 +222,7 @@ Read-only by default. Add `"--allow-write"` after `"mcp"` only for a dedicated w
 }
 ```
 
-This permits reading report.md and exporting to a new report.html, but not editing report.md or reading other files. Repeat `--allow-path` to authorize each exact relative path; repeat `--allow-write-path` to restrict write targets further (each must be explicitly readable too). Omitting `--allow-write-path` when writes are enabled permits writes to all authorized paths. No wildcards or discovery of unapproved files. Add global `--history` before `mcp` only when private recovery retention is intended.
+This permits reading report.md and exporting to a new report.html, but not editing report.md or reading other files. Repeat `--allow-path` to authorize each exact relative path; repeat `--allow-write-path` to restrict write targets further (each must be explicitly readable too). Omitting `--allow-write-path` when writes are enabled prevents startup. No wildcards or discovery of unapproved files. Add global `--history` before `mcp` only when private recovery retention is intended.
 
 | Tool | Purpose |
 | --- | --- |
@@ -315,13 +315,13 @@ argument value or source repository. No key is emitted through MCP.
 ### Recovery and independent EPUB qualification
 
 `qualification/kopia_recovery.py` is a synthetic, disposable local
-Kopia 0.23.1 test. With the optional recovery dependency installed and
+Kopia 0.23.1 test (requires the optional recovery and presentation dependencies). With the optional recovery dependency installed and
 an already verified Kopia binary on PATH, run
 `PYTHONPATH=. python qualification/kopia_recovery.py`.
 It creates an independent temporary filesystem repository using a
 random private password, verifies all snapshot content, restores to a
 new target, compares both regular-file hashes, and uses the separately
-held synthetic key to recover a managed DOCX revision byte-for-byte.
+held synthetic key to recover all four managed Office revisions byte-for-byte.
 It does not connect to a production repository, change retention, or
 schedule backups. This is not off-host recovery or production key custody.
 

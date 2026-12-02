@@ -125,7 +125,7 @@ class V05(unittest.TestCase):
                       {"jsonrpc":"2.0","method":"notifications/initialized"},req(2,"tools/list",{}),
                       req(3,"tools/call",{"name":"document_formats","arguments":{}}),
                       req(4,"tools/call",{"name":"unavailable","arguments":{}})]
-                proc=subprocess.run([sys.executable,"-m","documentor","--root",root,"mcp"],input="\n".join(map(json.dumps,msgs))+"\n",text=True,capture_output=True,check=True)
+                proc=subprocess.run([sys.executable,"-m","documentor","--root",root,"mcp","--allow-path","fixture.md"],input="\n".join(map(json.dumps,msgs))+"\n",text=True,capture_output=True,check=True)
                 rows={r["id"]:r["result"] for r in map(json.loads,proc.stdout.splitlines())}
                 self.assertEqual(rows[1]["protocolVersion"],version)
                 modern=version!="2024-11-05"

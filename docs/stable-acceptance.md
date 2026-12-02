@@ -54,3 +54,29 @@ commit, inspect the wheel digest and install into an isolated venv. The
 current laptop gh 2.45.0 lacks the attestation command. Until actual generation
 and independent verification succeed, distribution acceptance remains pending.
 See https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations
+
+## Local scope and recovery qualification
+
+v0.19 makes explicit exact path grants mandatory for local stdio MCP launch
+(1–32 distinct paths); all mutation sessions require a separate explicit
+write subset. This is a deliberate tightening of the previous launch
+contract. Owner-local direct CLI operations remain available. Independent
+SDK clients using explicit scopes need no change; old broad configurations
+must be narrowed. Tests reject absent, duplicate, excessive, traversal
+and mismatched grants, and verify both read-granted-but-not-writable and
+ungranted destinations cannot be created.
+
+The optional Kopia drill now covers managed DOCX, ODT, XLSX and PPTX,
+using a disposable local encrypted repository, an independent synthetic
+history key, full snapshot verification, eight matching file digests and
+byte-exact restoration of all four original revisions. Run with the
+reviewed recovery and presentation dependencies and existing verified
+Kopia binary. It is not production enrollment or independent off-host
+key custody.
+
+MIPS evidence must be evaluated by the corresponding platform authorities:
+local scope and content minimization support GoreeShield; package and
+recovery validation support Wardveil; standard MCP and guarded OpenCloud
+bridge support Mesh integration. These are application controls, not a
+claim of completed integration with the GoreeShield/Wardveil/Identity/UI
+platforms. Hosted transport stays disabled pending its authorization.

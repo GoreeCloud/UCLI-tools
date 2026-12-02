@@ -214,7 +214,7 @@ class PreviewTests(unittest.TestCase):
         r = subprocess.run(args+["replace","a.md","--expected",rev],input='{"old":"First","old":"Second","new":"Updated"}',text=True,capture_output=True)
         self.assertEqual(r.returncode,1)
         self.assertEqual(self.ws.read("a.md")["revision"],rev)
-        r = subprocess.run(args+["mcp"],input='{"jsonrpc":"2.0","id":1,"id":2,"method":"ping"}\n',text=True,capture_output=True,check=True)
+        r = subprocess.run(args+["mcp","--allow-path","a.md"],input='{"jsonrpc":"2.0","id":1,"id":2,"method":"ping"}\n',text=True,capture_output=True,check=True)
         self.assertEqual(json.loads(r.stdout)["error"]["code"],-32700)
 
     def test_legacy_office_package_still_editable(self):
