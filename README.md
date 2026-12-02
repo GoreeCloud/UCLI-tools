@@ -2,7 +2,7 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.10.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.11.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
@@ -13,9 +13,11 @@ A native, local-first document creator and writer for human command-line users a
 | HTML | — | — | — | Structured offline Markdown subset |
 | RTF | — | — | — | Static formatted text and tables |
 | EPUB | — | — | — | Reflowable EPUB 3 with navigation |
+| XLSX | — | — | — | Native multi-sheet workbook from JSON source |
+| PPTX | — | — | — | Optional python-pptx; editable title/body text from JSON source |
 | PDF | — | — | — | Optional ReportLab; Windows-1252 glyphs |
 
-Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import remains unsupported; independent EPUBCheck 5.4.0 validation passed for representative generated files. EPUB metadata currently uses English language and a content-derived identifier. No spreadsheet, presentation or PDF editing support yet.
+Native Office files are real ZIP/XML documents, not renamed text. Markdown is the recommended canonical format. The default Office and PDF renderers interpret only heading lines; other Markdown syntax is retained as literal text. HTML supports headings, simple bold/italic/inline code, flat ordered/unordered lists, simple pipe tables, block quotes and fenced code. It is an intentionally limited Markdown subset, not a CommonMark renderer. Nested lists, complex markup, links and images are not activated; raw HTML is escaped and no external assets are loaded. Complex imported Office documents are read-only: text extraction does not preserve tables, images, comments, fields, headers, footers, embedded objects, page layout or rich formatting. Never treat extraction as a faithful conversion. Documents re-saved by external editors may no longer be writable. PDF is export-only, uses basic layout and built-in fonts, and rejects unsupported scripts instead of silently losing glyphs. RTF export is static, with headings, styled runs, tables, list markers and Unicode escapes; no RTF import or editing. EPUB 3 export packages static XHTML, CSS and a heading-linked table of contents; no scripts or external assets. EPUB import remains unsupported; independent EPUBCheck 5.4.0 validation passed for representative generated files. EPUB metadata currently uses English language and a content-derived identifier. Spreadsheet and presentation exports use explicit JSON sources; imported XLSX/PPTX and PDF editing remain unsupported.
 
 ## Install
 
@@ -326,3 +328,56 @@ Run `PYTHONPATH=. python qualification/epub_interop.py /absolute/path/to/verifie
 The generated synthetic rich, headingless and escaped-markup fixtures
 are validated with warnings treated as failures. No network content is
 embedded in the documents. Actual e-reader visual acceptance is separate.
+
+### Structured spreadsheets and presentations
+
+Use a UTF-8 JSON document stored as a `.txt` (or `.md` containing only JSON,
+not a fenced code block). Create it, read its SHA-256 revision and export
+to a new Office file using the existing CLI or MCP `document_export` tool.
+The source remains editable and versioned; the generated XLSX/PPTX files
+are export-only in Documentor, not imported or rewritten.
+
+```json
+{"sheets":[{"name":"Family budget","rows":[["Item","Amount","Paid"],["Groceries",120.50,true],["Savings",250,false]]}]}
+```
+
+```json
+{"slides":[{"title":"Family plan","body":["Review goals","Confirm next steps"]},{"title":"Next steps","body":["Choose a date"]}]}
+```
+
+```sh
+# Write the corresponding JSON to workbook.txt or slides.txt with create.
+documentor --root "$root" read workbook.txt
+documentor --root "$root" export workbook.txt budget.xlsx --expected "$rev"
+# PPTX requires the optional presentation extra.
+python -m pip install '.[presentation]'
+documentor --root "$root" read slides.txt
+documentor --root "$root" export slides.txt briefing.pptx --expected "$slide_rev"
+```
+
+XLSX: 1–16 sheets, unique Excel-compatible sheet names, rectangular rows,
+1–4096 rows and 1–64 columns per sheet, 16,000 total cells. The first row
+is bold and frozen. Explicit JSON strings, numbers, booleans and null
+become native cells; all strings, including formulas and URLs, are
+literal. Numeric values are limited to 15 significant digits and a
+bounded exponent range; use strings for exact identifiers or precision
+beyond Excel's numeric model. Strings must fit 32,767 UTF-16 code units.
+Reserved OOXML escape sequences are rejected rather than decoded
+inconsistently by readers. No formulas, charts, active links or macros.
+
+PPTX: 1–24 slides, each with a title (up to 90 UTF-16 code units)
+and 0–6 body lines (up to 100 UTF-16 code units each). Native editable
+text boxes use neutral default Office typography, 16:9 dimensions,
+bounded layout and wrap/autofit. This is not a verified GoreeCloud UI
+brand template. No external assets, images, animation or imported deck
+editing. Layout and accessibility acceptance in actual desktop software
+remain pending.
+
+Independent openpyxl 3.1.5 reader acceptance passed for native XLSX
+types, Unicode and formula/URL literal handling. PPTX was reopened with
+python-pptx 1.0.2 (same library as the generator) and independently checked
+as XML for expected text and absence of external relationships. The
+hash-locked isolated test environment
+(`qualification/structured-linux-x86_64-py312.lock`) and
+`qualification/structured_interop.py` reproduce this in required CI.
+No new mandatory runtime dependencies.

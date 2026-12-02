@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 MAX_TEXT = 512 * 1024
 MAX_FILE = 8 * 1024 * 1024
 EDITABLE = {".md", ".txt", ".docx", ".odt"}
-EXPORTS = EDITABLE | {".html", ".pdf", ".rtf", ".epub"}
+EXPORTS = EDITABLE | {".html", ".pdf", ".rtf", ".epub", ".xlsx", ".pptx"}
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 O = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
 T = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
@@ -207,6 +207,9 @@ def render(ext, text):
     if ext == ".html":
         from .htmlrender import render as render_html
         return render_html(text)
+    if ext in (".xlsx",".pptx"):
+        from .structured_office import workbook,deck
+        return workbook(text) if ext==".xlsx" else deck(text)
     if ext == ".epub":
         from .epub import render as render_epub
         return render_epub(text)

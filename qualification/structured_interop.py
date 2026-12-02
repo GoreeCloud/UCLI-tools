@@ -1,0 +1,38 @@
+"""Read-back tests of generated synthetic XLSX and PPTX only."""
+import io
+import json
+from importlib.metadata import version
+from openpyxl import load_workbook
+from pptx import Presentation
+from documentor import formats
+
+def main():
+    assert version("openpyxl")=="3.1.5"
+    assert version("python-pptx")=="1.0.2"
+    source={"sheets":[{"name":"Family & plan","rows":[["Label","Value","Active"],["=1+1",12.25,True],["https://example.invalid",None,False],["Café 中文 🙂",123,"0012"],["line\nnext",0,"<tag>"]]},{"name":"Other","rows":[["Note"],["More"]]}]}
+    wb=load_workbook(io.BytesIO(formats.render(".xlsx",json.dumps(source))))
+    assert wb.sheetnames==["Family & plan","Other"]
+    for sheet in source["sheets"]:
+        ws=wb[sheet["name"]]
+        assert list(ws.values)==[tuple(row) for row in sheet["rows"]]
+        assert ws.freeze_panes=="A2" and ws["A1"].font.bold
+        assert all(c.data_type!="f" and c.hyperlink is None for row in ws for c in row)
+    print("PASS independent openpyxl workbook reader: exact typed values, literal formula/URL text, Unicode, header and freeze pane",flush=True)
+    slides={"slides":[{"title":"Family plan","body":["First step","Café 中文 🙂"]},{"title":"Next steps","body":[]}]}
+    raw=formats.render(".pptx",json.dumps(slides))
+    prs=Presentation(io.BytesIO(raw))
+    assert len(prs.slides)==2 and prs.core_properties.author==""
+    for expected,slide in zip(slides["slides"],prs.slides):
+        assert [s.text for s in slide.shapes]==[expected["title"],"\n".join(expected["body"])]
+        assert all(s.has_text_frame for s in slide.shapes)
+    print("PASS python-pptx round-trip (same library): slide count, editable text boxes, Unicode, metadata",flush=True)
+    ns={"a":"http://schemas.openxmlformats.org/drawingml/2006/main"}
+    parts=formats.archive(raw)
+    for name,data in parts.items():
+        if name.endswith((".xml",".rels")):
+            root=formats.xml(data)
+            assert not any(e.get("TargetMode")=="External" for e in root.iter())
+    assert [e.text for e in formats.xml(parts["ppt/slides/slide1.xml"]).findall(".//a:t",ns)]==["Family plan","First step","Café 中文 🙂"]
+    print("PASS independent XML checks: no external relationships and native slide text",flush=True)
+
+if __name__=="__main__": main()
