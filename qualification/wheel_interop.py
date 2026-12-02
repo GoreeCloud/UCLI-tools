@@ -4,6 +4,7 @@ Uses an already reviewed local build environment (pip/setuptools/wheel).
 Build inputs are limited to the project metadata, license and package sources.
 No credentials, private documents or external dependency fetches.
 """
+import argparse
 import base64
 import csv
 import hashlib
@@ -32,6 +33,9 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--output-dir",type=Path,help="Create new directory containing only the qualified wheel")
+    options=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="documentor-wheel-qa-") as temp:
         p=Path(temp)
         env={k:v for k,v in os.environ.items() if k not in ("PYTHONPATH","PYTHONHOME") and not k.startswith("PIP_")}
@@ -118,6 +122,12 @@ def main():
         assert json.loads(run(*args,"read","managed.xlsx",env=env,cwd=p))["revision"]==created["revision"]
         assert inventory()==preserved
         print("PASS offline upgrade from actual v0.16.0, revision restore, uninstall/reinstall preserves workspace and history")
+        if options.output_dir:
+            target=options.output_dir
+            target.mkdir(mode=0o700,parents=False,exist_ok=False)
+            with (target/a.name).open("xb") as output:
+                output.write(raw)
+            assert (target/a.name).read_bytes()==raw
         print(a.name,"sha256",digest(raw))
 
 if __name__=="__main__": main()
