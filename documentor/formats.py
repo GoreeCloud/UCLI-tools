@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 MAX_TEXT = 512 * 1024
 MAX_FILE = 8 * 1024 * 1024
 EDITABLE = {".md", ".txt", ".docx", ".odt"}
-EXPORTS = EDITABLE | {".html", ".pdf"}
+EXPORTS = EDITABLE | {".html", ".pdf", ".rtf"}
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 O = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
 T = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
@@ -203,6 +203,9 @@ def render(ext, text):
     if ext == ".html":
         from .htmlrender import render as render_html
         return render_html(text)
+    if ext == ".rtf":
+        from .rtf import render as render_rtf
+        return render_rtf(text)
     if ext == ".pdf":
         try:
             from reportlab.lib.styles import getSampleStyleSheet
