@@ -201,12 +201,8 @@ def render(ext, text):
     if ext == ".odt":
         return package(odt_entries(text), first_stored=True)
     if ext == ".html":
-        rows = []
-        for line in text.split("\n"):
-            level, value = heading(line)
-            tag = f"h{level}" if level else "p"
-            rows.append(f"<{tag}>{escape(value)}</{tag}>")
-        return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Document</title><style>body{font-family:system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;line-height:1.55}p{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1em}</style></head><body><main>' + "".join(rows) + "</main></body></html>").encode()
+        from .htmlrender import render as render_html
+        return render_html(text)
     if ext == ".pdf":
         try:
             from reportlab.lib.styles import getSampleStyleSheet

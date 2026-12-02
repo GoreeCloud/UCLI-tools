@@ -10,6 +10,19 @@ MAX_REQUEST = 2 * 1024 * 1024
 ERRORS = (DocumentError, OSError, ValueError, TypeError, UnicodeError, RecursionError, OverflowError)
 
 
+def strict_json(data):
+    def pairs(values):
+        result = {}
+        for key, value in values:
+            if key in result:
+                raise ValueError("duplicate JSON key")
+            result[key] = value
+        return result
+    def invalid_constant(value):
+        raise ValueError("non-finite JSON number")
+    return json.loads(data, object_pairs_hook=pairs, parse_constant=invalid_constant)
+
+
 def input_file(path):
     if path == "-":
         raw = sys.stdin.buffer.read(MAX_REQUEST + 1)
@@ -31,14 +44,14 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"history_opt_in": True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True, "office_import": "text extraction only unless exact native round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
-    return {"type": "object", "properties": {k: {"type": v} for k, v in props.items()}, "required": required, "additionalProperties": False}
+    return {"type": "object", "properties": {k: ({"type": v} if isinstance(v, str) else v) for k, v in props.items()}, "required": required, "additionalProperties": False}
 
 
-def tools(writable):
+def tools(writable, history_enabled=False):
     def item(name, desc, props, required, read_only):
         return {"name": name, "description": desc, "inputSchema": schema(props, required), "annotations": {"readOnlyHint": read_only, "destructiveHint": not read_only, "openWorldHint": False}}
     read = [
@@ -51,20 +64,34 @@ def tools(writable):
         item("document_append", "Append text with a current revision. Include any desired newlines.", {"path":"string","expected":"string","text":"string","dry_run":"boolean"}, ["path","expected","text"], False),
         item("document_export", "Export a revision to a new file; no overwrite. Imported Office extraction is lossy.", {"source":"string","target":"string","expected":"string"}, ["source","target","expected"], False),
     ]
+    write.append(item("document_patch", "Apply 1–32 sequential exact replacements atomically. Dry-run does not change the file.",
+        {"path":"string","expected":"string","edits":{"type":"array","minItems":1,"maxItems":32,"items":schema({"old":"string","new":"string"},["old","new"])},"dry_run":"boolean"},
+        ["path","expected","edits"], False))
+    if history_enabled:
+        read.append(item("document_revisions", "List private snapshot revision IDs and sizes for a permitted file; no snapshot content.", {"path":"string"}, ["path"], True))
+        write.append(item("document_restore", "Restore a saved revision to the same file, with a current revision check. Dry-run supported.", {"path":"string","expected":"string","revision":"string","dry_run":"boolean"}, ["path","expected","revision"], False))
     return read + write if writable else read
 
 
-def dispatch(ws, name, args, writable):
-    available = {t["name"]:t for t in tools(writable)}
+def dispatch(ws, name, args, writable, allowed=None, write_paths=None):
+    available = {t["name"]:t for t in tools(writable, ws.history_enabled)}
     if name not in available:
         raise DocumentError("tool is not enabled")
     spec = available[name]["inputSchema"]
     if not isinstance(args, dict) or set(args) - set(spec["properties"]) or set(spec["required"]) - set(args):
         raise DocumentError("invalid tool arguments")
-    types = {"string":str,"integer":int,"boolean":bool}
+    types = {"string":str,"integer":int,"boolean":bool,"array":list}
     for key, value in args.items():
         if type(value) is not types[spec["properties"][key]["type"]]:
             raise DocumentError("invalid argument type")
+    if allowed is not None:
+        for key in ("path", "source", "target"):
+            if key in args and args[key] not in allowed:
+                raise DocumentError("document path not authorized for this MCP session")
+    if write_paths is not None and not available[name]["annotations"]["readOnlyHint"]:
+        target = args.get("target", args.get("path"))
+        if target not in write_paths:
+            raise DocumentError("document path not authorized for writes")
     if name == "document_formats":
         return capabilities()
     if name == "document_read":
@@ -81,7 +108,7 @@ def dispatch(ws, name, args, writable):
     return getattr(ws, name.removeprefix("document_"))(**args)
 
 
-def mcp(ws, writable):
+def mcp(ws, writable, allowed=None, write_paths=None):
     state = "new"
     supported = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
     while True:
@@ -95,7 +122,7 @@ def mcp(ws, writable):
         def err(code, message):
             output({"jsonrpc":"2.0","id":rid,"error":{"code":code,"message":message}})
         try:
-            req = json.loads(line)
+            req = strict_json(line)
         except (ValueError, RecursionError):
             err(-32700, "parse error")
             continue
@@ -132,13 +159,13 @@ def mcp(ws, writable):
             err(-32002, "initialize first")
             continue
         elif method == "tools/list":
-            result = {"tools":tools(writable)}
+            result = {"tools":tools(writable, ws.history_enabled)}
         elif method == "tools/call":
             if not isinstance(params.get("name"), str):
                 err(-32602, "tool name required")
                 continue
             try:
-                data = dispatch(ws, params["name"], params.get("arguments", {}), writable)
+                data = dispatch(ws, params["name"], params.get("arguments", {}), writable, allowed, write_paths)
                 result = {"content":[{"type":"text","text":json.dumps(data, ensure_ascii=True)}]}
             except ERRORS as e:
                 result = {"isError":True,"content":[{"type":"text","text":safe_error(e)}]}
@@ -152,6 +179,7 @@ def parser():
     p = argparse.ArgumentParser(prog="documentor", description="Private local document editor and MCP server")
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--root", help="Explicit owner-controlled existing workspace directory")
+    p.add_argument("--history", action="store_true", help="Opt in to bounded private snapshots before edits/restores")
     s = p.add_subparsers(dest="command", required=True)
     s.add_parser("formats")
     r = s.add_parser("read")
@@ -168,12 +196,26 @@ def parser():
     a.add_argument("--expected", required=True)
     a.add_argument("--patch-file", default="-", help="JSON {old,new} from file or stdin")
     a.add_argument("--dry-run", action="store_true")
+    a = s.add_parser("patch")
+    a.add_argument("path")
+    a.add_argument("--expected", required=True)
+    a.add_argument("--patch-file", default="-", help="JSON array of {old,new} edits from file or stdin")
+    a.add_argument("--dry-run", action="store_true")
+    a = s.add_parser("revisions")
+    a.add_argument("path")
+    a = s.add_parser("restore")
+    a.add_argument("path")
+    a.add_argument("--expected", required=True)
+    a.add_argument("--revision", required=True)
+    a.add_argument("--dry-run", action="store_true")
     a = s.add_parser("export")
     a.add_argument("source")
     a.add_argument("target")
     a.add_argument("--expected", required=True)
     a = s.add_parser("mcp")
     a.add_argument("--allow-write", action="store_true", help="Explicitly enable create, edit and export tools")
+    a.add_argument("--allow-path", action="append", help="Exact relative permitted document path; repeat to narrow the root")
+    a.add_argument("--allow-write-path", action="append", help="Exact write target, must also be listed with --allow-path")
     return p
 
 
@@ -187,9 +229,17 @@ def main(argv=None):
         p.error("--root is required for workspace operations")
     ws = None
     try:
-        ws = Workspace(a.root)
+        ws = Workspace(a.root, history_enabled=a.history)
         if a.command == "mcp":
-            mcp(ws, a.allow_write)
+            allowed = set(a.allow_path) if a.allow_path else None
+            write_paths = set(a.allow_write_path) if a.allow_write_path else None
+            if write_paths is not None and (not a.allow_write or allowed is None or not write_paths <= allowed):
+                raise DocumentError("--allow-write-path requires --allow-write and matching --allow-path")
+            if allowed is not None:
+                for path in allowed:
+                    with ws.parent(path):
+                        pass
+            mcp(ws, a.allow_write, allowed, write_paths)
             return 0
         if a.command == "read":
             result = ws.read(a.path)
@@ -198,10 +248,16 @@ def main(argv=None):
         elif a.command == "append":
             result = ws.append(a.path, a.expected, input_file(a.text_file), a.dry_run)
         elif a.command == "replace":
-            patch = json.loads(input_file(a.patch_file))
+            patch = strict_json(input_file(a.patch_file))
             if not isinstance(patch, dict) or set(patch) != {"old", "new"}:
                 raise DocumentError("patch requires exactly old and new")
             result = ws.replace(a.path, a.expected, patch["old"], patch["new"], a.dry_run)
+        elif a.command == "patch":
+            result = ws.patch(a.path, a.expected, strict_json(input_file(a.patch_file)), a.dry_run)
+        elif a.command == "revisions":
+            result = ws.revisions(a.path)
+        elif a.command == "restore":
+            result = ws.restore(a.path, a.expected, a.revision, a.dry_run)
         else:
             result = ws.export(a.source, a.target, a.expected)
         output(result)

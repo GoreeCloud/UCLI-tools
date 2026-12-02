@@ -6,7 +6,7 @@ import os
 import secrets
 import stat
 from pathlib import PurePosixPath
-from . import formats
+from . import formats, history
 from .formats import DocumentError
 
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -23,7 +23,8 @@ def check_dir(fd):
 
 
 class Workspace:
-    def __init__(self, root):
+    def __init__(self, root, history_enabled=False):
+        self.history_enabled = history_enabled
         self.fd = os.open(root, DIR_FLAGS)
         try:
             check_dir(self.fd)
@@ -99,6 +100,7 @@ class Workspace:
                 os.unlink(temp, dir_fd=fd)
             except FileNotFoundError:
                 pass
+            os.fsync(fd)
 
     def create(self, path, text):
         with self.lock(True), self.parent(path) as (fd, name, ext):
@@ -129,6 +131,10 @@ class Workspace:
                 # Cooperating clients are serialized; recheck immediately before replace.
                 if digest(self.raw(fd, name)) != expected:
                     raise DocumentError("revision conflict before write")
+                if self.history_enabled:
+                    result["snapshot_revision"] = history.save(self, path, raw)
+                if digest(self.raw(fd, name)) != expected:
+                    raise DocumentError("revision conflict before write")
                 self.write(fd, name, data, replace=True)
             return result
 
@@ -144,6 +150,56 @@ class Workspace:
     def append(self, path, expected, text, dry_run=False):
         formats.validate_text(text)
         return self.edit(path, expected, lambda current: current + text, dry_run)
+
+    def patch(self, path, expected, edits, dry_run=False):
+        if not isinstance(edits, list) or not 1 <= len(edits) <= 32:
+            raise DocumentError("patch requires 1–32 sequential replacements")
+        for edit in edits:
+            if (not isinstance(edit, dict) or set(edit) != {"old", "new"}
+                    or not isinstance(edit["old"], str) or not edit["old"]
+                    or not isinstance(edit["new"], str)):
+                raise DocumentError("each patch edit requires nonempty old and string new")
+            formats.validate_text(edit["old"])
+            formats.validate_text(edit["new"])
+        def change(text):
+            for i, edit in enumerate(edits, 1):
+                if text.count(edit["old"]) != 1:
+                    raise DocumentError(f"patch edit {i} must match exactly once")
+                text = formats.validate_text(text.replace(edit["old"], edit["new"], 1))
+            return text
+        return self.edit(path, expected, change, dry_run)
+
+    def revisions(self, path):
+        if not self.history_enabled:
+            raise DocumentError("history is not enabled for this session")
+        with self.lock(), self.parent(path) as (fd, name, ext):
+            if ext not in formats.EDITABLE:
+                raise DocumentError("history supports editable formats only")
+            return {"path": path, "revision": digest(self.raw(fd, name)),
+                    "snapshots": history.list_for(self, path)}
+
+    def restore(self, path, expected, revision, dry_run=False):
+        if not self.history_enabled:
+            raise DocumentError("history is not enabled for this session")
+        with self.lock(True), self.parent(path) as (fd, name, ext):
+            current = self.raw(fd, name)
+            if digest(current) != expected:
+                raise DocumentError("revision conflict; read the current document and retry")
+            if not formats.read(ext, current)[1]:
+                raise DocumentError("current imported office document is read-only")
+            raw = history.load(self, path, revision)
+            if not formats.read(ext, raw)[1]:
+                raise DocumentError("snapshot format is not safely editable")
+            result = {"path":path, "previous_revision":expected, "revision":revision,
+                      "changed":raw != current, "dry_run":dry_run}
+            if not dry_run and raw != current:
+                result["snapshot_revision"] = history.save(self, path, current)
+                if digest(self.raw(fd, name)) != expected:
+                    raise DocumentError("revision conflict before restore")
+                self.write(fd, name, raw, replace=True)
+                if digest(self.raw(fd, name)) != revision:
+                    raise DocumentError("restore readback failed; inspect current state")
+            return result
 
     def export(self, source, target, expected):
         with self.lock(True):
