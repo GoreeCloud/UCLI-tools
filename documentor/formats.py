@@ -119,6 +119,10 @@ def xml(data):
 
 def office_text(ext, raw):
     members = archive(raw)
+    from .office_managed import source
+    managed_source = source(ext,members)
+    if managed_source is not None:
+        return managed_source, True
     name = "word/document.xml" if ext == ".docx" else "content.xml"
     if name not in members:
         raise DocumentError("missing office document body")

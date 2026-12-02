@@ -10,3 +10,5 @@ This release is an owner-local development preview. Priorities for the next qual
 6. Establish signed/verified packages, CI on supported Python/Linux distributions, dependency review, independent security checks, recovery tests, installation/update/removal and documented Stable acceptance.
 
 Identity authorization candidate: the independent read-only gate and synthetic tests are implemented; actual Authentik token issuance, trusted introspection normalization, Mesh policy integration and hosted OAuth remain unqualified. See [Identity integration acceptance](identity-integration.md).
+
+Managed Office v1: explicit editable DOCX/ODT packages retain exact embedded Markdown and verify all members before edits; rich derivatives and arbitrary imports remain read-only. Independent python-docx/odfdo reader and UnRTF text extraction qualification passed; desktop Word/Writer visual rendering, EPUB validator, arbitrary Office editing and future format migration remain open.

@@ -2,14 +2,14 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.8.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.9.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 ## Capabilities
 
 | Format | Create | Read | Edit | Export |
 | --- | --- | --- | --- | --- |
 | Markdown / text | Yes | Yes | Yes | Yes |
-| DOCX / ODT | Basic paragraphs and heading levels 1–6 | Text extraction | Only exact lossless Documentor-generated packages | Basic text and headings |
+| DOCX / ODT | Basic or managed rich Office | Exact embedded source for verified managed files; otherwise text extraction | Exact native or managed packages only | Basic, rich derivative or managed |
 | HTML | — | — | — | Structured offline Markdown subset |
 | RTF | — | — | — | Static formatted text and tables |
 | EPUB | — | — | — | Reflowable EPUB 3 with navigation |
@@ -74,7 +74,26 @@ documentor --root "$root" export report.md report.docx --expected "$rev" --rich
 documentor --root "$root" export report.md report.odt --expected "$rev" --rich
 ```
 
-Rich exports are explicit, create-only derivatives of Markdown. They emit native Office tables, styled bold/italic/code runs, headings, quotations and code paragraphs; list lines use visible markers and indentation rather than native numbering. This is a bounded Markdown subset, not full Word or Writer layout support. Tables are limited to 32 columns and 256 rows. No external relationships, images or macros. Edit the Markdown source, then export to a new file; rich derivatives are read-only in Documentor to protect formatting. Default Office rendering and previous editable packages remain compatible. XML structure, extraction and preservation tests pass; external Office application compatibility is not yet qualified.
+Rich exports are explicit, create-only derivatives of Markdown. They emit native Office tables, styled bold/italic/code runs, headings, quotations and code paragraphs; list lines use visible markers and indentation rather than native numbering. This is a bounded Markdown subset, not full Word or Writer layout support. Tables are limited to 32 columns and 256 rows. No external relationships, images or macros. Edit the Markdown source, then export to a new file; rich derivatives are read-only in Documentor to protect formatting. Default Office rendering and previous editable packages remain compatible. XML structure, extraction and preservation tests pass; independent python-docx and odfdo readers open both rich and managed output, but Microsoft Word and LibreOffice UI/rendering qualification remains pending.
+
+### Managed rich Office documents
+
+Use `--managed` when you want a single editable DOCX or ODT containing both the rendered native Office document and its exact Markdown source. This is explicitly opt-in, separate from the existing `--rich` read-only derivative mode:
+
+```sh
+printf '# Plan\n\n**Draft**\n' | documentor --root "$root" create plan-managed.docx --managed
+documentor --root "$root" read plan-managed.docx
+# Use its current revision to preview or apply replace, append, patch, or restore.
+documentor --root "$root" export report.md report-managed.odt --expected "$rev" --managed
+```
+
+The corresponding MCP `document_create` and `document_export` tools accept `managed: true`. Regular revision-checked edits regenerate the formatted Office package, preserve the source and support opt-in byte-exact recovery. Unchanged source leaves the original bytes untouched. Export to Markdown recovers the exact source, including whitespace, formatting syntax and Unicode.
+
+Version 1 stores the complete Markdown in a Base64-encoded XML part (not encrypted or secret); the whole package must match a canonical render before editing is allowed. A changed visible body, altered source, or unexpected member makes the file read-only. This is structural consistency, not digital authenticity. It is not arbitrary imported Office editing: external application saves can invalidate the managed package. Use the independent Markdown source or a newly created managed document if you need to incorporate external changes. Future rendering changes must retain the version-1 renderer or provide an explicit verified migration. For distribution without embedded source, use the ordinary rich derivative.
+
+### Independent format qualification
+
+On Linux x86_64 / Python 3.12, the test-only hash lock in `qualification/office-linux-x86_64-py312.lock` provides python-docx 1.2.0 and odfdo 3.27.4. The required CI workflow runs `qualification/office_interop.py` against generated synthetic packages. It verifies native heading/table/inline formatting through independent readers and confirms externally edited DOCX is protected from overwrite. UnRTF 0.21.10 text extraction was separately verified from an isolated extracted Ubuntu package. This is reader-level qualification, not visual layout acceptance or full format conformance. Independent EPUB validation remains open.
 
 ## Owner-local OpenCloud bridge
 
