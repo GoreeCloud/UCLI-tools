@@ -8,6 +8,8 @@ import subprocess
 from pathlib import Path
 from .formats import DocumentError, validate_text, MAX_TEXT
 from .helper_io import exchange
+from .jsonutil import strict_json
+from . import __version__
 
 MAX_CLOUD = MAX_TEXT
 PAGE = 4096
@@ -63,22 +65,35 @@ def call(helper,path,name,args,writable=False,create=False,directory=False):
             raise DocumentError("invalid creation operation")
         command.append("--allow-nonatomic-create")
     msgs=[
-        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":"0.25.0"}}},
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"goreecloud-documentor","version":__version__}}},
         {"jsonrpc":"2.0","method":"notifications/initialized"},
         {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":args}},
     ]
     try:
         request=("\n".join(json.dumps(m) for m in msgs)+"\n").encode("utf-8")
-        rows=[json.loads(line) for line in exchange(command,request).splitlines()]
-        if len(rows)!=2 or rows[0].get("id")!=1 or rows[1].get("id")!=2:
+        rows=[strict_json(line) for line in exchange(command,request).splitlines()]
+        if len(rows)!=2:
             raise ValueError("invalid response")
-        if rows[0]["result"]["serverInfo"]["name"]!="goreecloud-opencloud-owner-local":
+        for row,expected_id in zip(rows,(1,2)):
+            if (type(row) is not dict or set(row)!={"jsonrpc","id","result"}
+                    or row["jsonrpc"]!="2.0" or type(row["id"]) is not int
+                    or row["id"]!=expected_id or type(row["result"]) is not dict):
+                raise ValueError("invalid response envelope")
+        init=rows[0]["result"]
+        server=init.get("serverInfo")
+        if (type(server) is not dict or server.get("name")!="goreecloud-opencloud-owner-local"
+                or init.get("protocolVersion")!="2025-06-18"
+                or type(init.get("capabilities")) is not dict):
             raise ValueError("unexpected adapter")
         result=rows[1]["result"]
-        if result.get("isError"):
+        if result.get("isError",False) is not False:
             raise ValueError("adapter rejected request")
-        data=json.loads(result["content"][0]["text"])
-        if not isinstance(data,dict):
+        content=result.get("content")
+        if (type(content) is not list or len(content)!=1 or type(content[0]) is not dict
+                or content[0].get("type")!="text" or type(content[0].get("text")) is not str):
+            raise ValueError("invalid adapter content")
+        data=strict_json(content[0]["text"])
+        if type(data) is not dict:
             raise ValueError("invalid data")
         return data
     except (subprocess.SubprocessError,ValueError,KeyError,IndexError,TypeError,OSError,RecursionError) as exc:

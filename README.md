@@ -2,7 +2,9 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.25.0 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.25.1 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+
+The 0.25.1 release-blocker fix validates both scoped OpenCloud helper JSON-RPC envelopes and the nested text payload, rejects malformed, ambiguous or duplicate-key replies, and returns a sanitized uncertain-result error. No automatic mutation retry or new authority is introduced. The owner-local CLI and scoped stdio MCP remain the Stable target; hosted HTTP and provider-specific integrations remain outside Stable scope.
 
 ## Capabilities
 
