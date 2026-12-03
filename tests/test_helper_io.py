@@ -40,11 +40,53 @@ class HelperIO(unittest.TestCase):
             with self.assertRaisesRegex(DocumentError,"read back before retry") as error:
                 cloud.call("/synthetic/helper","sample.md","opencloud_stat",{"path":"sample.md"})
             self.assertNotIn("private diagnostic",str(error.exception))
+    def valid_response(self):
+        return [
+            {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18",
+                "capabilities":{},"serverInfo":{"name":"goreecloud-opencloud-owner-local"}}},
+            {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":json.dumps({"ok":True})}]}},
+        ]
+
     def test_valid_protocol_exchange(self):
-        response=[{"id":1,"result":{"serverInfo":{"name":"goreecloud-opencloud-owner-local"}}},{"id":2,"result":{"content":[{"text":json.dumps({"ok":True})}]}}]
+        response=self.valid_response()
         with patch("documentor.cloud.helper_check",return_value="/synthetic/helper"),patch("documentor.cloud.exchange",return_value="\n".join(map(json.dumps,response))) as invoke:
             self.assertEqual(cloud.call("/synthetic/helper","sample.md","opencloud_stat",{"path":"sample.md"}),{"ok":True})
             command,request=invoke.call_args.args
             self.assertEqual(command,["/synthetic/helper","--allow-path","sample.md"])
             self.assertEqual(len(request.splitlines()),3)
+
+    def test_malformed_reply_fails_closed_and_sanitized(self):
+        from copy import deepcopy
+        good=self.valid_response()
+        cases=[]
+        for value in (None,[],True,42,"private diagnostic"):
+            cases.append([value,good[1]])
+            cases.append([good[0],value])
+            cases.append([good[0],{"jsonrpc":"2.0","id":2,"result":value}])
+        for changes in (
+            {"id":True},{"id":1.0},{"jsonrpc":"1.0"},{"error":{"message":"private diagnostic"}},
+        ):
+            bad=deepcopy(good);bad[0].update(changes);cases.append(bad)
+        for value in (None,[],True,42,"private diagnostic"):
+            bad=deepcopy(good);bad[0]["result"]["serverInfo"]=value;cases.append(bad)
+        for key,value in (("protocolVersion","wrong"),("capabilities",[])):
+            bad=deepcopy(good);bad[0]["result"][key]=value;cases.append(bad)
+        for value in (None,[],{},[None],[{}],[{"type":"image","text":"{}"}],
+                      [{"type":"text","text":None}],[{"type":"text","text":"{}"},{"type":"text","text":"{}"}]):
+            bad=deepcopy(good);bad[1]["result"]["content"]=value;cases.append(bad)
+        for value in (True,None,0,"false",[],{}):
+            bad=deepcopy(good);bad[1]["result"]["isError"]=value;cases.append(bad)
+        frames=["\n".join(map(json.dumps,x)) for x in cases]
+        for payload in ('{"ok":true,"ok":false}','{"ok":NaN}','{"ok":Infinity}','[]','null','"private diagnostic"'):
+            bad=deepcopy(good);bad[1]["result"]["content"][0]["text"]=payload
+            frames.append("\n".join(map(json.dumps,bad)))
+        frames.append(json.dumps(good[0]).replace('"id": 1','"id": 1, "id": 1')+"\n"+json.dumps(good[1]))
+        frames.append("\n".join(map(json.dumps,good+[good[1]])))
+        for i,frame in enumerate(frames):
+            with self.subTest(case=i),patch("documentor.cloud.helper_check",return_value="/synthetic/helper"),patch("documentor.cloud.exchange",return_value=frame) as invoke:
+                with self.assertRaisesRegex(DocumentError,"read back before retry") as error:
+                    cloud.call("/synthetic/helper","sample.md","opencloud_patch_text",{"path":"sample.md"},writable=True)
+                self.assertEqual(str(error.exception),"OpenCloud adapter failed or result uncertain; read back before retry")
+                self.assertEqual(invoke.call_count,1)
+
 if __name__=="__main__":unittest.main()

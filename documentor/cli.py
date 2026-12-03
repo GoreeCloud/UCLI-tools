@@ -4,23 +4,11 @@ import json
 import sys
 from . import __version__, formats, templates, cloud, modern
 from .formats import DocumentError
+from .jsonutil import strict_json
 from .workspace import Workspace
 
 MAX_REQUEST = 2 * 1024 * 1024
 ERRORS = (DocumentError, OSError, ValueError, TypeError, UnicodeError, RecursionError, OverflowError)
-
-
-def strict_json(data):
-    def pairs(values):
-        result = {}
-        for key, value in values:
-            if key in result:
-                raise ValueError("duplicate JSON key")
-            result[key] = value
-        return result
-    def invalid_constant(value):
-        raise ValueError("non-finite JSON number")
-    return json.loads(data, object_pairs_hook=pairs, parse_constant=invalid_constant)
 
 
 def input_file(path):
