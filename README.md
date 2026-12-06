@@ -22,7 +22,7 @@ Use only invented or non-sensitive service and scope labels, never a password, t
     python3 -B -m ucli credential name "Example Service" api-token "Read Only"
     python3 -B -m ucli credential name "Example Backup" recovery-passphrase -
 
-The command recommends a human-readable vault entry name without creating or accessing any vault entry. See [credential naming](docs/CREDENTIAL-NAMING.md) for purpose codes, independent recovery guidance and qualification boundaries. Mesh integration is required but not yet qualified.
+The command recommends a human-readable vault entry name without creating or accessing any vault entry. See [credential naming](docs/CREDENTIAL-NAMING.md) for purpose codes, independent recovery guidance and qualification boundaries. Mesh qualification is limited to fixed synthetic status/time projection; no remote label inputs, vault access or production authorization.
 
 ## Tests
 
@@ -30,7 +30,7 @@ The command recommends a human-readable vault entry name without creating or acc
 
 ## Planned architecture
 
-A stable command registry; per-domain modules; platform adapters; policy and operation-plan engine; rollback journal; opt-in private audit; versioned plugin permissions; structured output; API/MCP adapters through GoreeCloud Mesh. Integrate GoreeShield privacy, Wardveil security, GoreeCloud Identity authorization and shared GoreeCloud UI terminal accessibility. Reuse compatible existing Files, System Manager, Uninstaller, CLI Documentor and CLI-ADM interfaces instead of replacing them. Only the separately scoped ADM status and Documentor formats development Mesh contracts have been qualified; no production integration is claimed. See [roadmap](docs/ROADMAP.md).
+A stable command registry; per-domain modules; platform adapters; policy and operation-plan engine; rollback journal; opt-in private audit; versioned plugin permissions; structured output; API/MCP adapters through GoreeCloud Mesh. Integrate GoreeShield privacy, Wardveil security, GoreeCloud Identity authorization and shared GoreeCloud UI terminal accessibility. Reuse compatible existing Files, System Manager, Uninstaller, CLI Documentor and CLI-ADM interfaces instead of replacing them. The capability registry identifies individually qualified development Mesh contracts and their exact scopes; no production integration is claimed. See [roadmap](docs/ROADMAP.md).
 
 License: [MIT](LICENSE) for original UCLI source; separate third-party rights apply.
 

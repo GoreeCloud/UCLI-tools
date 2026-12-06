@@ -39,7 +39,7 @@ CAPABILITIES = (
     Capability("ucli.text.json-format", ("text", "json-format"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.wiki.audit", ("wiki", "audit"), ("root", "manifest"), "local-read", "supported-hosts", "development-qualified", "ucli.wiki.audit", "synthetic-status-only"),
     Capability("ucli.wiki.audit-opencloud", ("wiki", "audit-opencloud"), ("config",), "local-read", "linux-only"),
-    Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", scope="non-secret-label-only"),
+    Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", "development-qualified", "ucli.credential.name", "synthetic-status-only"),
     Capability("ucli.sandbox.status", ("sandbox", "status"), (), "local-compute", "linux-only", scope="local-isolation-probe"),
     Capability("ucli.sandbox.run", ("sandbox", "run"), ("command",), "local-execution", "linux-only", scope="reviewed-local-command-only"),
     Capability("ucli.sandbox.workspace", ("sandbox", "workspace"), ("root", "command"), "local-execution", "linux-only", scope="reviewed-local-read-only-copy"),
