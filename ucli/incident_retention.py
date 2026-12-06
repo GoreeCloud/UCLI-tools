@@ -65,7 +65,6 @@ def retain(source, destination, apply=False):
     """Preview or publish an exact copy; never overwrite or print record data."""
     if sys.platform != "linux":
         return _result(False, "unsupported-platform")
-    attempted = False
     try:
         with ExitStack() as stack:
             source_fd, source_name = _directory(source, stack)
@@ -80,31 +79,40 @@ def retain(source, destination, apply=False):
                 return _result(False, "destination-exists")
             if not apply:
                 return _result(True, "preview")
-            temporary = ".ucli-incident-" + secrets.token_hex(16)
-            fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                         0o600, dir_fd=dest_fd)
+            return _publish(dest_fd, dest_name, data)
+    except (OSError, ValueError, RecursionError, OverflowError):
+        return _result(False, "refused")
+
+
+def _publish(dest_fd, dest_name, data):
+    """Internal publisher of already validated private bytes."""
+    attempted = False
+    try:
+        temporary = ".ucli-incident-" + secrets.token_hex(16)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                     0o600, dir_fd=dest_fd)
+        try:
             try:
-                try:
-                    os.fchmod(fd, 0o600)
-                    with os.fdopen(fd, "wb", closefd=False) as stream:
-                        stream.write(data)
-                        stream.flush()
-                    os.fsync(fd)
-                finally:
-                    os.close(fd)
-                # Atomic no-replace publication within one directory/filesystem.
-                # Treat a lost response conservatively; never delete the final name.
-                attempted = True
-                try:
-                    os.link(temporary, dest_name, src_dir_fd=dest_fd, dst_dir_fd=dest_fd, follow_symlinks=False)
-                except FileExistsError:
-                    attempted = False
-                    return _result(False, "destination-exists")
+                os.fchmod(fd, 0o600)
+                with os.fdopen(fd, "wb", closefd=False) as stream:
+                    stream.write(data)
+                    stream.flush()
+                os.fsync(fd)
             finally:
-                os.unlink(temporary, dir_fd=dest_fd)
-            os.fsync(dest_fd)
-            if _read(dest_fd, dest_name) != data:
-                raise ValueError("readback mismatch")
-            return _result(True, "retained")
+                os.close(fd)
+            # Atomic no-replace publication within one directory/filesystem.
+            # Treat a lost response conservatively; never delete the final name.
+            attempted = True
+            try:
+                os.link(temporary, dest_name, src_dir_fd=dest_fd, dst_dir_fd=dest_fd, follow_symlinks=False)
+            except FileExistsError:
+                attempted = False
+                return _result(False, "destination-exists")
+        finally:
+            os.unlink(temporary, dir_fd=dest_fd)
+        os.fsync(dest_fd)
+        if _read(dest_fd, dest_name) != data:
+            raise ValueError("readback mismatch")
+        return _result(True, "retained")
     except (OSError, ValueError, RecursionError, OverflowError):
         return _result(False, "publication-uncertain" if attempted else "refused")

@@ -30,6 +30,8 @@ Use `python3 -B -m ucli incident validate PRIVATE_RECORD.json` to check a bounde
 
 On Linux, `incident retain SOURCE DESTINATION` previews exclusive private receipt retention; explicit `--apply` required to create a new file. See [retention safety and recovery](docs/INCIDENT-RETENTION.md).
 
+On Linux, `incident observe PRIVATE_DIR ucli.text.json-check INPUT --apply` runs a single supported local check and retains a minimal open failure record. Preview omits --apply. See [observation scope and limitations](docs/INCIDENT-OBSERVATION.md).
+
 ## Tests
 
     python3 -m unittest discover -s tests -v
