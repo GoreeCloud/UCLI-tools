@@ -45,7 +45,7 @@ CAPABILITIES = (
     Capability("ucli.crypto.discover", ("crypto", "discover"), (), "local-read", "linux-only"),
     Capability("ucli.crypto.runtime", ("crypto", "runtime"), (), "local-read", "supported-hosts"),
     Capability("ucli.fleet.verify", ("fleet", "verify"), ("root", "approval", "expected_sha256"), "local-read", "linux-amd64"),
-    Capability("ucli.fleet.selection", ("fleet", "selection"), ("workspace",), "local-read", "linux-amd64"),
+    Capability("ucli.fleet.selection", ("fleet", "selection"), ("workspace",), "local-read", "linux-amd64", "development-qualified", "ucli.fleet.selection", "synthetic-status-only"),
     Capability("ucli.fleet.select", ("fleet", "select"), ("workspace", "slot", "approval", "approval_sha256", "expected_state", "--apply"), "explicit-write", "linux-amd64"),
     Capability("ucli.fleet.rollback", ("fleet", "rollback"), ("workspace", "slot", "approval", "approval_sha256", "expected_state", "--apply"), "explicit-write", "linux-amd64"),
     Capability("ucli.fleet.activate", ("fleet", "activate"), ("workspace", "slot", "approval", "approval_sha256", "expected_state", "catalog_sha256", "--apply"), "explicit-write", "linux-amd64"),
