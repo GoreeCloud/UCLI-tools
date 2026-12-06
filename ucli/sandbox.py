@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from . import sandbox_workspace
 
 BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
@@ -102,7 +103,13 @@ def _stop(unit):
     except (OSError,subprocess.SubprocessError):
         return False
 
-def _argv(command):
+_WORKSPACE_GUARD = """import os,sys
+if os.getcwd() != '/workspace' or not os.statvfs('/workspace').f_flag & os.ST_RDONLY:
+    sys.exit('sandbox workspace policy verification failed')
+os.execv(sys.argv[1],sys.argv[1:])
+"""
+
+def _argv(command, snapshot_path=None):
     if command and command[0] == "--":
         command = command[1:]
     if not command or len(command) > 64:
@@ -124,12 +131,20 @@ def _argv(command):
         args += ["--ro-bind", "/usr/lib64", "/usr/lib64",
                  "--symlink", "usr/lib64", "/lib64"]
     args += ["--proc", "/proc", "--dev", "/dev", "--size", str(TMP_BYTES),
-             "--tmpfs", "/tmp", "--chdir", "/tmp", "--remount-ro", "/",
-             "/usr/bin/" + command[0], *command[1:]]
+             "--tmpfs", "/tmp"]
+    if snapshot_path is not None:
+        if not re.fullmatch(r"/tmp/ucli-sandbox-input-[A-Za-z0-9_]+/input",snapshot_path):
+            raise ValueError("invalid internal workspace snapshot")
+        args += ["--ro-bind", snapshot_path, "/workspace", "--chdir", "/workspace",
+                 "--remount-ro", "/", "/usr/bin/python3", "-I", "-B", "-c",
+                 _WORKSPACE_GUARD]
+    else:
+        args += ["--chdir", "/tmp", "--remount-ro", "/"]
+    args += ["/usr/bin/" + command[0], *command[1:]]
     return args
 
-def _execute(command):
-    argv = _argv(command)
+def _execute(command, snapshot_path=None):
+    argv = _argv(command, snapshot_path)
     if not _backend_ready():
         raise ValueError("sandbox unavailable: trusted system backend and user cgroup manager required")
     unit = "ucli-sandbox-" + uuid.uuid4().hex + ".service"
@@ -204,3 +219,14 @@ def run(command):
     if not status()["available"]:
         raise ValueError("sandbox isolation probe failed; execution denied")
     return _execute(command)
+
+
+def workspace(root, command):
+    """Run against a disposable copy; never mount the caller's live tree."""
+    _argv(command)
+    if not status()["available"]:
+        raise ValueError("sandbox isolation probe failed; execution denied")
+    with sandbox_workspace.snapshot(root) as (path, counts):
+        result = _execute(command, path)
+        result["workspace"] = {"mode": "read-only-copy", **counts}
+    return result

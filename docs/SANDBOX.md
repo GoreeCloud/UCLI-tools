@@ -10,7 +10,7 @@ Bubblewrap executable, not a new kernel sandbox implementation.
 Status performs a real fixed isolation probe. Run accepts only a system
 executable basename followed by bounded arguments. It fails closed on root,
 unsupported systems, absent/untrusted backend, or failed probe. No fallback,
-privilege escalation, auto-install, remote command bridge, host workspace,
+privilege escalation, auto-install, remote command bridge, direct host workspace mount,
 network sharing, persistent sandbox or credential injection. The profile
 exposes read-only distribution /usr/bin and /usr/lib (and /usr/lib64 if present),
 a private /proc and minimal /dev; a fresh 16 MiB /tmp is writable.
@@ -47,8 +47,36 @@ If cleanup is not confirmed, the command reports failure; inspect only the
 specific transient unit and allow the independent service runtime limit to
 take effect. Do not reset unrelated services or weaken host security.
 
+## Read-only curated workspace (development candidate)
+
+    ucli sandbox workspace /absolute/private/workspace -- cat example.txt
+
+Unlike ordinary run (no workspace), this command takes a bounded byte copy
+of a deliberately prepared non-secret source directory. It never mounts the
+live source. The directory must be absolute, caller-owned, owner-only,
+quiescent, and not home or root. Descriptor-relative traversal rejects
+symlink components, links, special files, hidden names, group/other-writable
+entries, foreign ownership and cross-device children; file metadata is
+checked before and after copying. Limits: 128 entries, 4 MiB aggregate
+regular-file bytes, depth 8, ASCII names up to 128 characters. Copy modes
+are private; executable bits and other metadata are not preserved. This is
+not an atomic snapshot, secret detector, or adversarial filesystem boundary.
+Same-device mounts and concurrent same-user activity are outside qualification.
+Select only reviewed non-sensitive fixtures; no family data, secrets, or live
+repository root. The snapshot is held in a private /tmp directory (which may
+be disk-backed); no secure erasure or crash-time cleanup is promised.
+
+The fixed internal copy path is mounted read-only at /workspace, with a fixed
+in-sandbox guard checking the read-only flag and working directory before
+executing the reviewed command. /tmp remains disposable writable storage.
+No writeback, artifact export, remote bridge, or persistent workspace.
+Normal context cleanup removes the copied tree, including on command failure.
+Return includes aggregate input counts only, not original paths. Output may
+contain explicitly read input, so do not pass confidential data.
+No weaker fallback. Same V3 cgroup/seccomp profile and resource limits apply.
+
 ## Mesh boundary
-Both commands are registered with required-unqualified Mesh state.
+All sandbox commands are registered with required-unqualified Mesh state.
 Proposed versioned integration: permission-gated health/status projection only
 (no argv, output, host path, environment, credential or remote execution).
 Identity authorization, GoreeShield minimization, Wardveil policy, schema
@@ -108,3 +136,12 @@ the payload and fail-closed admission when the syscall filter is removed
 from the transient unit. All previous resource and cleanup tests passed;
 no matching transient units remained. Syscall policy is a version-dependent
 denylist, not a complete allowlist or hostile-code qualification.
+
+
+### Workspace checkpoint — December 6, 2026
+Laptop first synthetic fixture was group-writable under the existing umask;
+snapshot admission correctly denied it. Set the fixture itself to mode 0600
+(no host policy change), repeated the read/write-denial test successfully.
+All 98 core tests passed, including 10 new workspace tests for bounds,
+link/special-file denial, private root, independent copy, cleanup, no
+fallback, read-only mount and no writeback.

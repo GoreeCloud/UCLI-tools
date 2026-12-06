@@ -50,6 +50,10 @@ def parser():
     run=sb.add_parser("run",help="run a reviewed system command in a disposable sandbox")
     run.add_argument("command",nargs=argparse.REMAINDER)
     run.set_defaults(fn=sandbox.run,params=("command",),mutates=False)
+    ws=sb.add_parser("workspace",help="run against a private curated read-only snapshot")
+    ws.add_argument("root")
+    ws.add_argument("command",nargs=argparse.REMAINDER)
+    ws.set_defaults(fn=sandbox.workspace,params=("root","command"),mutates=False)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -67,7 +71,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) or (args.fn is sandbox.status and not result["available"]) or (args.fn is sandbox.run and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) or (args.fn is sandbox.status and not result["available"]) or (args.fn in (sandbox.run, sandbox.workspace) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

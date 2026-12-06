@@ -42,6 +42,7 @@ CAPABILITIES = (
     Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", scope="non-secret-label-only"),
     Capability("ucli.sandbox.status", ("sandbox", "status"), (), "local-compute", "linux-only", scope="local-isolation-probe"),
     Capability("ucli.sandbox.run", ("sandbox", "run"), ("command",), "local-execution", "linux-only", scope="reviewed-local-command-only"),
+    Capability("ucli.sandbox.workspace", ("sandbox", "workspace"), ("root", "command"), "local-execution", "linux-only", scope="reviewed-local-read-only-copy"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
