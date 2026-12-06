@@ -65,7 +65,37 @@ The hash-bound inventory of the exact wheel, dependency filenames, SHA-256 hashe
 
 ## System qualification tools
 
-The hosted job recorded ReportLab 4.1.0-4, Poppler utilities 24.02.0-1ubuntu9.11 and LibreOffice Writer/Calc/Impress 4:24.2.7-0ubuntu0.24.04.7. DejaVu font files were staged from the signed distribution package for the PDF test. These are qualification tools and are not in the core wheel. The same hosted log confirms fonts-dejavu-core 2.37-8 was already installed. Complete copyright and embedded-font rights review remains pending. The authorized laptop has ReportLab 4.1.0-4, fonts-dejavu-core 2.37-8, and poppler-utils 24.02.0-1ubuntu9.11, with distinct distribution copyright files; local evidence does not establish that every CI dependency or embedded font has been cleared.
+The hosted job recorded ReportLab 4.1.0-4, Poppler utilities 24.02.0-1ubuntu9.11 and LibreOffice Writer/Calc/Impress 4:24.2.7-0ubuntu0.24.04.7. DejaVu font files were staged from the signed distribution package for the PDF test. These are qualification tools and are not in the core wheel. The same hosted log confirms fonts-dejavu-core 2.37-8 was already installed. The following system-tool copyright inventory and generated-font notice evidence narrow the remaining rights review. The authorized laptop has ReportLab 4.1.0-4, fonts-dejavu-core 2.37-8, and poppler-utils 24.02.0-1ubuntu9.11, with distinct distribution copyright files; local evidence does not establish that every CI dependency or embedded font has been cleared.
+
+## Exact system-tool distribution records
+
+Retained the installed distribution copyright records for ReportLab
+4.1.0-4, DejaVu 2.37-8 and Poppler utilities 24.02.0-1ubuntu9.11.
+Their versions match the recorded hosted qualification environment.
+The records include component-specific license terms; they are not
+uniformly permissive.
+
+The exact hosted LibreOffice version 4:24.2.7-0ubuntu0.24.04.7 was
+retrieved for Writer, Calc, Impress, core and common as five distribution
+packages without installing them. Package sizes, SHA-256 values against
+local APT metadata, package names and versions all matched. Each
+contains the identical 21,830-byte copyright record (SHA-256
+`b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974`).
+The record identifies MPL-2.0 as the primary source license and
+additional component terms including Apache, BSD, GPL, LGPL and
+Creative Commons licenses. It also refers to separately supplied full
+common-license texts. The host's installed Calc version differs;
+this is exact archive inspection, not another runtime qualification.
+
+See [system-tool-evidence.json](system-tool-evidence.json).
+The retained records are evidence of the applicable terms, not proof
+of every component's corresponding source or complete redistribution
+compliance. These external qualification tools are not shipped in the
+core wheel. Any combined installer or system image must be separately
+reviewed, including applicable source, notices, license texts and
+component obligations. Do not infer a distribution grant from output
+interoperability tests. No third-party packages or copyright records
+are republished by this checkpoint.
 
 ## Native binaries and generated PDF font evidence
 
@@ -158,6 +188,33 @@ and build manifest paths are inventoried in
 does not prove the precise wheel build inputs, statically linked
 component correspondence or complete distribution obligations. No
 third-party source archives are included in this repository or release.
+
+## Current protected-main artifact requalification
+
+The README distribution-boundary clarification changed the wheel METADATA
+and RECORD only. Independent comparison confirmed all 29 Python source
+members, MIT license and dependency declarations remained unchanged.
+The exact wheel SHA-256
+`23d7d2b52f10b8ec53658e5549810d09ea65a59852c7a86ca432128dc7a0a6a3`
+was retrieved from protected main 36a2458d5121fd141c828aed2f8026ccc06f1471,
+run 47674749440, artifact 15998401864, and its exact workflow provenance
+verified with Cosign. Offline installation, same-version replacement,
+byte-exact managed document restore, uninstall preservation and
+reinstall/readback passed in a disposable environment.
+
+All three selected optional runtime suites were rerun against this exact
+wheel: presentation 5/5, encrypted recovery 10/10, PDF 3/3. The retained
+hash-pinned dependency wheels were reused without upgrades. UCLI manifest
+verification passed on all 21 input files before and after execution.
+The PDF test used the previously qualified synthetic namespace font
+fixture, preserved the embedded license notice and font subsets, and
+reproduced the previous synthetic PDF digest exactly. No host package,
+permission or production document was changed.
+
+See [current-artifact-runtime.json](current-artifact-runtime.json) for the
+digest-bound test receipt. This does not qualify a future artifact with a
+different digest, waive owner release acceptance or establish complete
+third-party redistribution rights.
 
 ## Remaining acceptance gates
 

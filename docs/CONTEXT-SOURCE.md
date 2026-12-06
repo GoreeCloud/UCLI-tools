@@ -40,3 +40,49 @@ python3 -B -m unittest discover -s tests -p test_context_source.py -v
 python3 -B -m unittest discover -s tests -q
 ```
 No real config, approved manifest or private record is included.
+
+
+## Owner-local worker resource qualification — 2026-12-06
+
+Synthetic acceptance on the authorized Home Server Linux host, systemd
+255.4, unified cgroup v2, exact UCLI source `d42b2f770f79ca341b31a83528d31ed336233a8f`
+and AI context-admission source `1b806f739c207ce3122e95539d17f7ca2e5ffeab`.
+The actual synthetic helper acquired eight fixed records and passed the
+AI admission boundary inside a disposable systemd user service.
+Seven independent lifecycle acceptance outcomes:
+
+- Clean acquisition: result success, exit 0, peak 22,388,736 bytes.
+- Drift: result exit-code, exit 1, no admitted context.
+- Cancellation: helper and a child in its own session were confirmed in
+  the service cgroup; both ceased executing after stopping the unit.
+- Timeout: three-second fixture runtime, result timeout, both processes
+  ceased executing; no automatic retry.
+- Memory overload: a synthetic 160 MiB allocation exceeded the 128 MiB
+  cgroup limit, result oom-kill, peak exactly 134,217,728 bytes.
+- Recovery: fresh clean eight-record admission, result success, exit 0,
+  peak 21,880,832 bytes.
+- Cleanup: transient unit unloaded and private runtime directory removed.
+
+Tested service properties: Type=exec, RuntimeMaxSec=70s (3s for timeout
+fixture only), TimeoutStopSec=2s, MemoryMax=128M, MemorySwapMax=0,
+CPUQuota=50%, TasksMax=16, NoNewPrivileges=yes, LimitCORE=0,
+LimitFSIZE=2M, UMask=0077, KillMode=control-group, OOMPolicy=kill.
+Use a unique private RuntimeDirectory (0700), RuntimeDirectoryPreserve=no,
+TMPDIR directed to that directory, no desktop session variables, fixed
+reviewed Python worker and private bounded aggregate stdout/stderr.
+The qualification used RemainAfterExit=yes for terminal property
+inspection, then stopped/unloaded the exact disposable unit. No
+persistent unit or timer was installed. Private host evidence was
+retained; no private paths, process IDs, context bytes or real config
+are included here.
+
+This is an observed synthetic worker qualification, not a packaged
+launcher, production worker approval, fleet-wide isolation claim,
+network sandbox, or real helper provenance qualification. The test
+covers a session-detached descendant inside the cgroup, not a
+privileged adversary able to migrate between cgroups. RuntimeDirectory
+cleanup is not secure erasure. Before enabling a real acquisition,
+independently bind authorization, exact source/config, approved context
+manifest, helper provenance and network policy; verify the resource
+profile on that host. Fail closed on missing limits, never fall back
+to an unconstrained execution. No changes to the daily wiki monitor.
