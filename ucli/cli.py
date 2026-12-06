@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, fleet, selection, activation, launcher_rehearsal
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -49,6 +49,7 @@ def parser():
     add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
     add(q,"runtime","show Python TLS library metadata; no service or capability probe",crypto.runtime)
+    add(q,"discover","Linux-only isolated native algorithm listings; no live connection",crypto_native.discover)
     fl=group("fleet","local fleet verification and transactional selection")
     add(fl,"verify","compare staged bundle with independently approved manifest",fleet.verify,("root","approval","expected_sha256"))
     add(fl,"selection","inspect local selection state",selection.status,("workspace",))
