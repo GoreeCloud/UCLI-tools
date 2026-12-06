@@ -16,7 +16,7 @@ Recovery or vault-unlock credentials may require a protected independent recover
 
 ## Mesh acceptance boundary
 
-Capability ID: `ucli.credential.name`. Scope: local non-secret label computation. Registry state: required-unqualified. No remote execution, production authorization or automatic registration. A future scoped adapter may qualify fixed synthetic label inputs only, returning bounded synthetic status rather than real labels. It must use exact source pins, deny-first authorization, explicit input schema and output projection, malformed-input/denial/deadline/outage/recovery tests, and privacy, identity and cybersecurity review. No secret fields, environment lookup, vault access, arbitrary subprocess dispatch, or private label transmission. The local registry is not an operational Mesh connector.
+Capability ID: `ucli.credential.name`. Local scope: non-secret label computation. Mesh registry state: development-qualified **only for fixed synthetic status/time projection**, based on [Mesh PR #152](https://github.com/GoreeCloud/mesh/pull/152), protected merge da156e13b0f85640ec606d68aca5dde78932f689 and the exact pinned UCLI protected source 8cfe41d4b1fb17ee87b99a494a02512a3c1662fc. The actual-source smoke passed in PR and post-merge CI (47668716058 and 47668903480). Independent injected fixture grants, malformed receipt rejection, timeout, denial, outage and recovery were tested; actual production Identity, GoreeShield and Wardveil controls remain unqualified. No caller-selected service, purpose, scope, secret fields, vault access, arbitrary subprocess dispatch, private label transmission, remote execution or production authorization. The local registry is not an operational Mesh connector.
 
 ## Validation
 

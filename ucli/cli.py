@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, fleet, selection
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, fleet, selection, activation
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -50,6 +50,9 @@ def parser():
     add(fl,"selection","inspect local selection state",selection.status,("workspace",))
     add(fl,"select","preview or commit local release selection metadata",selection.select,("workspace","slot","approval","approval_sha256","expected_state"),True)
     add(fl,"rollback","preview or restore retained local release selection",selection.rollback,("workspace","slot","approval","approval_sha256","expected_state"),True)
+    add(fl,"activate","verify and smoke-test before committing release selection",activation.activate,("workspace","slot","approval","approval_sha256","expected_state","catalog_sha256"),True)
+    add(fl,"recover","verify and smoke-test previous release before restoring selection",activation.recover,("workspace","slot","approval","approval_sha256","expected_state","catalog_sha256"),True)
+    add(fl,"launch-check","execute fixed checks through verified selected release",activation.launch_check,("workspace","approval","expected_state","catalog_sha256"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))

@@ -118,7 +118,7 @@ def status(workspace):
         obj, digest = _read(fd)
         return _result(obj, digest)
 
-def _change(workspace, slot, approval, approval_sha256, expected_state, apply, rollback):
+def _change(workspace, slot, approval, approval_sha256, expected_state, apply, rollback, before_commit=None):
     if not _hex(slot, 40) or not _hex(approval_sha256, 64):
         raise ValueError("invalid release reference")
     if expected_state != "absent" and not _hex(expected_state, 64):
@@ -137,7 +137,11 @@ def _change(workspace, slot, approval, approval_sha256, expected_state, apply, r
                "previous": old["active"] if old else None}
         raw = _encode(new)
         new_digest = hashlib.sha256(raw).hexdigest()
+        health = None
         if apply:
+            if before_commit is not None:
+                health = before_commit(root, ref)
+                _verify_slot(root, ref, approval)
             _write(fd, raw)
             try:
                 actual, actual_digest = _read(fd)
@@ -145,7 +149,10 @@ def _change(workspace, slot, approval, approval_sha256, expected_state, apply, r
                 raise ValueError("selection readback uncertain; inspect state") from None
             if actual != new or actual_digest != new_digest:
                 raise ValueError("selection readback uncertain; inspect state")
-        return _result(new, new_digest, apply)
+        result = _result(new, new_digest, apply)
+        if before_commit is not None:
+            result["health"] = health
+        return result
 
 def select(workspace, slot, approval, approval_sha256, expected_state, apply=False):
     return _change(workspace, slot, approval, approval_sha256, expected_state, apply, False)

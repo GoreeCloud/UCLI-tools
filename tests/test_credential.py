@@ -52,8 +52,11 @@ class CredentialNamingTests(unittest.TestCase):
             self.assertEqual(main(["credential", "name", "Example", "password", "-"]), 0)
         self.assertEqual(json.loads(out.getvalue())["recommended_entry_name"], "Example — Password")
 
-    def test_mesh_unqualified(self):
+    def test_mesh_only_synthetic_status_qualified(self):
         row = registry.describe("ucli.credential.name")["capabilities"][0]
-        self.assertEqual(row["mesh"]["state"], "required-unqualified")
+        self.assertEqual(row["mesh"]["state"], "development-qualified")
+        self.assertEqual(row["mesh"]["contract"], "ucli.credential.name")
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["arguments"], ["service", "purpose", "scope"])
         self.assertFalse(row["mesh"]["production_authorized"])
         self.assertFalse(row["remote_execution_allowed"])

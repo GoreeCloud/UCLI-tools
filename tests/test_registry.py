@@ -48,7 +48,8 @@ class CapabilityRegistryTests(unittest.TestCase):
         qualified = [row for row in registry.catalog()["capabilities"] if row["mesh"]["state"] == "development-qualified"]
         self.assertEqual({row["id"]:row["scope"] for row in qualified}, {
             "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only",
-            "ucli.wiki.audit":"synthetic-status-only"})
+            "ucli.wiki.audit":"synthetic-status-only",
+            "ucli.credential.name":"synthetic-status-only"})
         self.assertEqual(len(registry.gaps()["capabilities"]) + len(qualified), len(registry.CAPABILITIES))
 
     def test_wiki_mesh_scope_cannot_imply_remote_execution(self):

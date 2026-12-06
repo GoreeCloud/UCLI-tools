@@ -65,3 +65,31 @@ guarantees. No launcher/runtime/permissions qualification or activation grant.
 The state digest and source references are local operational metadata; never
 publish automatically. All three commands require actual scoped Mesh
 qualification; writes must not be remotely callable.
+
+## Fixed-command activation and recovery qualification
+
+Linux AMD64, trusted pre-reviewed private release slots only. Candidate source
+must be independently trusted; never invoke the controller from the payload
+being checked. Explicit catalog SHA-256 must come from separately reviewed
+runtime evidence; it is not auto-generated from the candidate. Use a trusted
+local Python runtime and retained dependencies. All payload entries must be
+owner-private; native ADM must be executable. Existing active launchers are
+not modified. Commands:
+
+    python3 -B -m ucli fleet activate WORKSPACE COMMIT APPROVAL_JSON APPROVED_SHA256 EXPECTED_STATE CATALOG_SHA256 --apply
+    python3 -B -m ucli fleet launch-check WORKSPACE APPROVAL_JSON EXPECTED_STATE CATALOG_SHA256
+    python3 -B -m ucli fleet recover WORKSPACE PREVIOUS_COMMIT PREVIOUS_APPROVAL PREVIOUS_APPROVED_SHA256 EXPECTED_STATE PREVIOUS_CATALOG_SHA256 --apply
+
+Without --apply activate/recover only preview verification and selection.
+With --apply, five fixed smoke commands execute before committing metadata:
+core version, Documentor version/formats, ADM version, and capability list.
+Catalog hash must match independently supplied evidence. No arbitrary argv or
+remote execution. launch-check independently verifies the selected payload and
+executes the same fixed smoke commands; selection lock covers each operation.
+Failure before commit retains prior selection; uncertain commit readback must
+be reconciled before retry. No automatic rollback or production launcher switch.
+Private temporary HOME, sanitized environment, isolated Python, 15-second
+per-command timeout, 1 MiB per-file and zero core dump limits. Not a sandbox:
+trusted code only; no network isolation, hostile descendant guarantee, runtime
+provenance or signed release claim. No version-specific dependency acceptance
+or live service access is inferred. Mesh remains required-unqualified.
