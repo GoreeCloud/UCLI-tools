@@ -33,3 +33,7 @@ Module-specific version numbers, package names, release-signing identities and l
 ## Mandatory development policy
 
 New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Mesh connection qualification. See [mandatory capability-gap development and Mesh integration](docs/CAPABILITY-POLICY.md).
+
+## Capability discovery
+
+The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
