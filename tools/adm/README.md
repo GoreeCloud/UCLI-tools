@@ -2,7 +2,7 @@
 
 **Product ownership:** This is a module of Ultimate Command Line Tools (UCLI), not a standalone product. Existing executable names remain compatibility interfaces.
 
-**Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies in the native executable. A separate development-only SDK qualification module lives under qualification/mcp-sdk/.
+**Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. [MIT](LICENSE) licensed. No hosted control plane, third-party download engine or external Go module dependencies in the native executable. A separate development-only SDK qualification module lives under qualification/mcp-sdk/.
 
 ## Build
 
