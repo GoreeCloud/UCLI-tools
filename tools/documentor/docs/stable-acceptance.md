@@ -44,15 +44,24 @@ is created. Actions are pinned to verified upstream commits. GitHub public
 repository provenance is a signed Sigstore statement, not a guarantee of code
 safety or an independently trusted owner signing key.
 
-Before release, independently download the exact wheel and verify its
-attestation using a reviewed GitHub CLI with attestation support:
+For new UCLI builds, independently download the exact same-run wheel from
+GoreeCloud/UCLI-tools. Verify its SHA-256 using UCLI file hash and select
+the attestation bundle for the exact intended protected-main commit,
+artifact subject and CI invocation. Verify the selected Sigstore bundle
+using the reviewed Cosign verifier:
 
-    gh attestation verify WHEEL --repo GoreeCloud/cli-documentor --signer-workflow GoreeCloud/cli-documentor/.github/workflows/ci.yml --source-ref refs/heads/main
+    cosign verify-blob-attestation --bundle EXACT_BUNDLE.json --certificate-identity https://github.com/GoreeCloud/UCLI-tools/.github/workflows/documentor.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-github-workflow-sha EXACT_MAIN_COMMIT --type slsaprovenance1 EXACT_WHEEL
 
-Verify that the provenance source digest matches the intended protected main
-commit, inspect the wheel digest and install into an isolated venv. The
-current laptop gh 2.45.0 lacks the attestation command. Until actual generation
-and independent verification succeed, distribution acceptance remains pending.
+Use existing authenticated GitHub CLI for artifact retrieval and bundle
+discovery. This is the verified alternative to older gh installations
+without attestation support. Historical migrated releases must retain
+their original standalone workflow identities and source commits; never
+substitute the UCLI identity for historical provenance. Verify exact
+artifact contents and isolated installation before distribution. The
+licensing evidence in [qualification/LICENSING.md](../qualification/LICENSING.md)
+distinguishes the core wheel from separately distributed optional
+dependencies and system tools. No attestation or successful test waives
+the remaining release gates.
 See https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations
 
 ## Local scope and recovery qualification
