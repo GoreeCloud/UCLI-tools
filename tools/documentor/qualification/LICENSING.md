@@ -1,0 +1,75 @@
+# Documentor release licensing evidence
+
+Development qualification checkpoint — December 6, 2026. Tracks [UCLI issue #5](https://github.com/GoreeCloud/UCLI-tools/issues/5). This is an artifact inventory, not legal clearance or Stable authorization.
+
+## Exact current core wheel
+
+- Protected UCLI source: `87d2d544fb30db2cc9f899a995da52212d9c1393`.
+- CI run: [47662686390](https://github.com/GoreeCloud/UCLI-tools/actions/runs/47662686390); main-only provenance job succeeded.
+- Wheel: `goreecloud_cli_documentor-0.25.1-py3-none-any.whl`.
+- SHA-256: `8d7983ced4f3e0b9b6599289a2375922a222d90dda493bb0cfdaca5ae9136fc4`.
+- All 35 ZIP members and RECORD entries verified; 29 Python members byte-identical to the exact reviewed source. The six remaining entries are distribution metadata. MIT license bytes match the root and module LICENSE. No third-party dependency package or native library bundled.
+- No mandatory dependencies; optional extras: ReportLab PDF, python-pptx presentation, cryptography recovery. These are separately distributed and their selected environments still require review.
+- The artifact has six attestations for identical bytes. The unique attestation for the exact commit and run above passed Cosign SLSA v1 verification against the UCLI Documentor workflow identity and GitHub OIDC issuer. No historical identity was rewritten.
+
+## Exact qualification dependency wheels
+
+All 36 unique package/version/hash pins in the three Linux x86_64 Python 3.12 qualification locks matched their version-specific PyPI artifact hashes. The wheel archives were inspected without installation, extraction or execution. All contained identifiable notice files (44 total); six contain native binary members. A declared license is not evidence that every embedded component obligation has been satisfied.
+
+| Package | Version | Declared license | Notice files | Native binary members |
+|---|---|---|---:|---:|
+| annotated-types | 0.8.0 | MIT | 1 | 0 |
+| anyio | 4.16.0 | MIT | 1 | 0 |
+| attrs | 26.1.0 | MIT | 1 | 0 |
+| cffi | 2.1.1 | MIT-0 | 1 | 1 |
+| click | 8.5.1 | BSD-3-Clause | 1 | 0 |
+| cryptography | 51.0.0 | Apache-2.0 OR BSD-3-Clause | 3 | 1 |
+| et_xmlfile | 2.0.0 | MIT | 3 | 0 |
+| h11 | 0.16.0 | MIT | 1 | 0 |
+| httpcore2 | 2.17.0 | BSD-3-Clause | 1 | 0 |
+| httpx2 | 2.17.0 | BSD-3-Clause | 1 | 0 |
+| idna | 3.20 | BSD-3-Clause | 1 | 0 |
+| jsonschema | 4.26.0 | MIT | 1 | 0 |
+| jsonschema-specifications | 2025.9.1 | MIT | 1 | 0 |
+| lxml | 6.2.1 | BSD-3-Clause | 2 | 7 |
+| mcp | 2.3.0 | MIT | 1 | 0 |
+| mcp-types | 2.3.0 | MIT | 1 | 0 |
+| odfdo | 3.27.4 | Apache-2.0 | 2 | 0 |
+| openpyxl | 3.1.5 | MIT | 1 | 0 |
+| opentelemetry-api | 1.45.3 | Apache-2.0 | 1 | 0 |
+| pillow | 13.0.0 | MIT-CMU | 1 | 26 |
+| pycparser | 3.12 | BSD-3-Clause | 1 | 0 |
+| pydantic | 2.14.4 | MIT | 1 | 0 |
+| pydantic_core | 2.50.5 | MIT | 1 | 1 |
+| PyJWT | 2.15.1 | MIT | 2 | 0 |
+| python-docx | 1.2.0 | MIT | 1 | 0 |
+| python-multipart | 0.0.34 | Apache-2.0 | 1 | 0 |
+| python-pptx | 1.0.2 | MIT | 1 | 0 |
+| referencing | 0.37.0 | MIT | 1 | 0 |
+| rpds-py | 2026.9.1 | MIT | 1 | 1 |
+| sse-starlette | 3.7.1 | BSD-3-Clause | 2 | 0 |
+| starlette | 1.10.0 | BSD-3-Clause | 1 | 0 |
+| truststore | 0.10.5 | MIT | 1 | 0 |
+| typing-inspection | 0.4.5 | MIT | 1 | 0 |
+| typing_extensions | 4.16.0 | PSF-2.0 | 1 | 0 |
+| uvicorn | 0.55.0 | BSD-3-Clause | 1 | 0 |
+| xlsxwriter | 3.3.5 | BSD-2-Clause | 1 | 0 |
+
+Lock SHA-256 values:
+
+- office: `a02415dd178348e1f7def8281eca8f2473311bc69c9d1d4635a7d9e1410173ac`.
+- sdk: `01d86269883b2fb709525b9eec577b39e2fa7c0719807fe3d3435c6ffc576f9d`.
+- structured: `085c13c52961b8ba5ba47b9fd5e0d2d89b6956894669ba9bebd4be3b77437326`.
+
+The hash-bound inventory of the exact wheel, dependency filenames, SHA-256 hashes, notice member hashes and native member paths is in [licensing-evidence.json](licensing-evidence.json). The inventory records upstream metadata and file presence; it does not replace required license texts, notices or source offers.
+
+## System qualification tools
+
+The hosted job recorded ReportLab 4.1.0-4, Poppler utilities 24.02.0-1ubuntu9.11 and LibreOffice Writer/Calc/Impress 4:24.2.7-0ubuntu0.24.04.7. DejaVu font files were staged from the signed distribution package for the PDF test. These are qualification tools and are not in the core wheel. The exact CI font package version and complete package copyright inventory require further review. The authorized laptop has ReportLab 4.1.0-4, fonts-dejavu-core 2.37-8, and poppler-utils 24.02.0-1ubuntu9.11, with distinct distribution copyright files; local evidence does not establish that every CI dependency or embedded font has been cleared.
+
+## Remaining acceptance gates
+
+- Review native library and statically linked component obligations for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
+- Review exact optional PDF, presentation and recovery environments, system-tool and font terms, and generated-output font embedding. Do not assume a permissive package-level declaration covers all contents.
+- Confirm source and asset provenance, complete rights and notice disposition, artifact digest binding, and existing release acceptance requirements. Keep #5 open.
+- No new runtime dependency, feature, installation, release, signing or production change is introduced by this checkpoint.

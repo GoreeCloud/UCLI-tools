@@ -1,0 +1,1012 @@
+{
+  "core_wheel": {
+    "bundled_third_party_packages_or_native_libraries": 0,
+    "commit": "87d2d544fb30db2cc9f899a995da52212d9c1393",
+    "license": "MIT",
+    "license_matches_root_and_module": true,
+    "mandatory_dependencies": 0,
+    "member_count": 35,
+    "optional_dependencies": [
+      "reportlab <5,>=4.1 ; extra == 'pdf'",
+      "python-pptx <2,>=1.0.2 ; extra == 'presentation'",
+      "cryptography <52,>=43 ; extra == 'recovery'"
+    ],
+    "record_verified": true,
+    "sha256": "8d7983ced4f3e0b9b6599289a2375922a222d90dda493bb0cfdaca5ae9136fc4",
+    "source_members": 29,
+    "wheel": "goreecloud_cli_documentor-0.25.1-py3-none-any.whl"
+  },
+  "qualification": {
+    "failures": [],
+    "lock_sha256": {
+      "office": "a02415dd178348e1f7def8281eca8f2473311bc69c9d1d4635a7d9e1410173ac",
+      "sdk": "01d86269883b2fb709525b9eec577b39e2fa7c0719807fe3d3435c6ffc576f9d",
+      "structured": "085c13c52961b8ba5ba47b9fd5e0d2d89b6956894669ba9bebd4be3b77437326"
+    },
+    "packages": [
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "annotated_types-0.8.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "annotated-types",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1083,
+            "member": "annotated_types-0.8.0.dist-info/licenses/LICENSE",
+            "sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+        "version": "0.8.0",
+        "wheel_bytes": 13427
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "anyio-4.16.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "anyio",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1081,
+            "member": "anyio-4.16.0.dist-info/licenses/LICENSE",
+            "sha256": "5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026",
+        "version": "4.16.0",
+        "wheel_bytes": 134521
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "attrs-26.1.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "attrs",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1109,
+            "member": "attrs-26.1.0.dist-info/licenses/LICENSE",
+            "sha256": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309",
+        "version": "26.1.0",
+        "wheel_bytes": 67548
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT-0",
+        "license_field": "",
+        "name": "cffi",
+        "native_members": [
+          "_cffi_backend.cpython-312-x86_64-linux-gnu.so"
+        ],
+        "notice_members": [
+          {
+            "bytes": 1123,
+            "member": "cffi-2.1.1.dist-info/licenses/LICENSE",
+            "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf",
+        "version": "2.1.1",
+        "wheel_bytes": 221822
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "filename": "click-8.5.1-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "click",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1475,
+            "member": "click-8.5.1.dist-info/licenses/LICENSE.txt",
+            "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+        "version": "8.5.1",
+        "wheel_bytes": 126163
+      },
+      {
+        "declared_license_files": [
+          "LICENSE",
+          "LICENSE.APACHE",
+          "LICENSE.BSD"
+        ],
+        "filename": "cryptography-51.0.0-cp311-abi3-manylinux_2_34_x86_64.whl",
+        "license_classifiers": [],
+        "license_expression": "Apache-2.0 OR BSD-3-Clause",
+        "license_field": "",
+        "name": "cryptography",
+        "native_members": [
+          "cryptography/hazmat/bindings/_rust.abi3.so"
+        ],
+        "notice_members": [
+          {
+            "bytes": 197,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE",
+            "sha256": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb"
+          },
+          {
+            "bytes": 11360,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE.APACHE",
+            "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+          },
+          {
+            "bytes": 1532,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE.BSD",
+            "sha256": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "f757462a434cacd8ce84f669b6ff375bf4dcf15588bbba66fa8fd0ddb8b6483d",
+        "version": "51.0.0",
+        "wheel_bytes": 4923465
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "filename": "h11-0.16.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "h11",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1124,
+            "member": "h11-0.16.0.dist-info/licenses/LICENSE.txt",
+            "sha256": "37db5bb85926db28a427a25867f10b1232003aea1be69ccb851138adb8e6f361"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+        "version": "0.16.0",
+        "wheel_bytes": 37515
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "filename": "httpcore2-2.17.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "httpcore2",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1599,
+            "member": "httpcore2-2.17.0.dist-info/licenses/LICENSE.md",
+            "sha256": "c4df125c807b0613501e943a5c92496dd11d2c16604ce396097a8dde396304d9"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "72e3674317e5d6bdfc4ca5ea52e4b05302b0b185f95eecfb7dd9399230c51a6f",
+        "version": "2.17.0",
+        "wheel_bytes": 86100
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "filename": "httpx2-2.17.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: BSD License"
+        ],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "httpx2",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1589,
+            "member": "httpx2-2.17.0.dist-info/licenses/LICENSE.md",
+            "sha256": "7e7d6dbaf7fe160d39fd6e84fd02c33cab96bcbea34d36998d545bceb4a19c30"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "4345a932391496a082b65929f72260dbc9ce5cd2d21bcb28d00f0569935a6eb1",
+        "version": "2.17.0",
+        "wheel_bytes": 100259
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "filename": "idna-3.20-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "idna",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1541,
+            "member": "idna-3.20.dist-info/licenses/LICENSE.md",
+            "sha256": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c",
+        "version": "3.20",
+        "wheel_bytes": 69583
+      },
+      {
+        "declared_license_files": [
+          "COPYING"
+        ],
+        "filename": "jsonschema-4.26.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "jsonschema",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1057,
+            "member": "jsonschema-4.26.0.dist-info/licenses/COPYING",
+            "sha256": "4f92a015a13c4d1a040bef018aa13430b4f1bc73b41b16bb846c346766de7439"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce",
+        "version": "4.26.0",
+        "wheel_bytes": 90630
+      },
+      {
+        "declared_license_files": [
+          "COPYING"
+        ],
+        "filename": "jsonschema_specifications-2025.9.1-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "jsonschema-specifications",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1057,
+            "member": "jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING",
+            "sha256": "42dcd63495f87b4eb7c7757afa379bb55a53f94afd7a5f657d9adf57236e515c"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe",
+        "version": "2025.9.1",
+        "wheel_bytes": 18437
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "mcp-2.3.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "mcp",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1071,
+            "member": "mcp-2.3.0.dist-info/licenses/LICENSE",
+            "sha256": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "dd0c44c089d16453e8ae31a3877a0054d7a2314caaa81f5e0541b9b1734b2377",
+        "version": "2.3.0",
+        "wheel_bytes": 368664
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "mcp_types-2.3.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "mcp-types",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1071,
+            "member": "mcp_types-2.3.0.dist-info/licenses/LICENSE",
+            "sha256": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d",
+        "version": "2.3.0",
+        "wheel_bytes": 69108
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "opentelemetry_api-1.45.3-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "Apache-2.0",
+        "license_field": "",
+        "name": "opentelemetry-api",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 11357,
+            "member": "opentelemetry_api-1.45.3.dist-info/licenses/LICENSE",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "7b9fcabfdfda5167446caa86641f085915fc1eb7ea9cbd23038c861f6a3c02bf",
+        "version": "1.45.3",
+        "wheel_bytes": 60336
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "pycparser-3.12-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "pycparser",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1543,
+            "member": "pycparser-3.12.dist-info/licenses/LICENSE",
+            "sha256": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+        "version": "3.12",
+        "wheel_bytes": 62600
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "pydantic-2.14.4-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "pydantic",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1129,
+            "member": "pydantic-2.14.4.dist-info/licenses/LICENSE",
+            "sha256": "a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+        "version": "2.14.4",
+        "wheel_bytes": 494865
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "pydantic_core",
+        "native_members": [
+          "pydantic_core/_pydantic_core.cpython-312-x86_64-linux-gnu.so"
+        ],
+        "notice_members": [
+          {
+            "bytes": 1080,
+            "member": "pydantic_core-2.50.5.dist-info/licenses/LICENSE",
+            "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d",
+        "version": "2.50.5",
+        "wheel_bytes": 2264846
+      },
+      {
+        "declared_license_files": [
+          "LICENSE",
+          "AUTHORS.rst"
+        ],
+        "filename": "pyjwt-2.15.1-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "PyJWT",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 322,
+            "member": "pyjwt-2.15.1.dist-info/licenses/AUTHORS.rst",
+            "sha256": "925ce43461029eedbf558ec0b7cf7fc4b045def5120ebb97937c70814071cf07"
+          },
+          {
+            "bytes": 1085,
+            "member": "pyjwt-2.15.1.dist-info/licenses/LICENSE",
+            "sha256": "797a7a20231d4c433e9f1911db1731d06b5828b98f499819a034f7c0f56f5ce5"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193",
+        "version": "2.15.1",
+        "wheel_bytes": 33860
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "filename": "python_multipart-0.0.34-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: Apache Software License"
+        ],
+        "license_expression": "Apache-2.0",
+        "license_field": "",
+        "name": "python-multipart",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 11358,
+            "member": "python_multipart-0.0.34.dist-info/licenses/LICENSE.txt",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91",
+        "version": "0.0.34",
+        "wheel_bytes": 32585
+      },
+      {
+        "declared_license_files": [
+          "COPYING"
+        ],
+        "filename": "referencing-0.37.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "referencing",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1057,
+            "member": "referencing-0.37.0.dist-info/licenses/COPYING",
+            "sha256": "42dcd63495f87b4eb7c7757afa379bb55a53f94afd7a5f657d9adf57236e515c"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231",
+        "version": "0.37.0",
+        "wheel_bytes": 26766
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "rpds-py",
+        "native_members": [
+          "rpds/rpds.cpython-312-x86_64-linux-gnu.so"
+        ],
+        "notice_members": [
+          {
+            "bytes": 1057,
+            "member": "rpds_py-2026.9.1.dist-info/licenses/LICENSE",
+            "sha256": "314e4e91be3baa93c0fb4bccc9e4e97cd643eb839b065af921782c2175fe9909"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "addeda51556dac7c1a2f14cda62db8b621cd12afba3091d03a96c72932387eab",
+        "version": "2026.9.1",
+        "wheel_bytes": 371261
+      },
+      {
+        "declared_license_files": [
+          "LICENSE",
+          "AUTHORS"
+        ],
+        "filename": "sse_starlette-3.7.1-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "sse-starlette",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 395,
+            "member": "sse_starlette-3.7.1.dist-info/licenses/AUTHORS",
+            "sha256": "c2ff63d2ecf128bbda8ab1b2016830a5da124202fbb97168685bb9946aed3f1a"
+          },
+          {
+            "bytes": 1511,
+            "member": "sse_starlette-3.7.1.dist-info/licenses/LICENSE",
+            "sha256": "80af6bfccbebd2c14d4aab96695cab9950e177190cc80f5ef819e99996883e8e"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "c1bb3af0508c6c24cd4ab6257047654bbec01456a424bed36b36e8020cd7a37f",
+        "version": "3.7.1",
+        "wheel_bytes": 18969
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "filename": "starlette-1.10.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "starlette",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1518,
+            "member": "starlette-1.10.0.dist-info/licenses/LICENSE.md",
+            "sha256": "dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4",
+        "version": "1.10.0",
+        "wheel_bytes": 80571
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "truststore-0.10.5-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "truststore",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1086,
+            "member": "truststore-0.10.5.dist-info/licenses/LICENSE",
+            "sha256": "33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c",
+        "version": "0.10.5",
+        "wheel_bytes": 19017
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "PSF-2.0",
+        "license_field": "",
+        "name": "typing_extensions",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 13936,
+            "member": "typing_extensions-4.16.0.dist-info/licenses/LICENSE",
+            "sha256": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+          }
+        ],
+        "qualification_locks": [
+          "sdk",
+          "office",
+          "structured"
+        ],
+        "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+        "version": "4.16.0",
+        "wheel_bytes": 45571
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "typing_inspection-0.4.5-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT",
+        "license_field": "",
+        "name": "typing-inspection",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1090,
+            "member": "typing_inspection-0.4.5.dist-info/licenses/LICENSE",
+            "sha256": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+        "version": "0.4.5",
+        "wheel_bytes": 14874
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.md"
+        ],
+        "filename": "uvicorn-0.55.0-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-3-Clause",
+        "license_field": "",
+        "name": "uvicorn",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1526,
+            "member": "uvicorn-0.55.0.dist-info/licenses/LICENSE.md",
+            "sha256": "efe1acf3e62fb99c288b0ec73e5a773b7268ef4320fe757ea994214e4b63c371"
+          }
+        ],
+        "qualification_locks": [
+          "sdk"
+        ],
+        "sha256": "bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d",
+        "version": "0.55.0",
+        "wheel_bytes": 87457
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.txt",
+          "LICENSES.txt"
+        ],
+        "filename": "lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl",
+        "license_classifiers": [],
+        "license_expression": null,
+        "license_field": "BSD-3-Clause",
+        "name": "lxml",
+        "native_members": [
+          "lxml/_elementpath.cpython-312-x86_64-linux-gnu.so",
+          "lxml/builder.cpython-312-x86_64-linux-gnu.so",
+          "lxml/etree.cpython-312-x86_64-linux-gnu.so",
+          "lxml/objectify.cpython-312-x86_64-linux-gnu.so",
+          "lxml/sax.cpython-312-x86_64-linux-gnu.so",
+          "lxml/html/_difflib.cpython-312-x86_64-linux-gnu.so",
+          "lxml/html/diff.cpython-312-x86_64-linux-gnu.so"
+        ],
+        "notice_members": [
+          {
+            "bytes": 1507,
+            "member": "lxml-6.2.1.dist-info/licenses/LICENSE.txt",
+            "sha256": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855"
+          },
+          {
+            "bytes": 6221,
+            "member": "lxml-6.2.1.dist-info/licenses/LICENSES.txt",
+            "sha256": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c"
+          }
+        ],
+        "qualification_locks": [
+          "office",
+          "structured"
+        ],
+        "sha256": "0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8",
+        "version": "6.2.1",
+        "wheel_bytes": 5274593
+      },
+      {
+        "declared_license_files": [
+          "LICENSE",
+          "NOTICE.txt"
+        ],
+        "filename": "odfdo-3.27.4-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "Apache-2.0",
+        "license_field": "",
+        "name": "odfdo",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 11357,
+            "member": "odfdo-3.27.4.dist-info/licenses/LICENSE",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          },
+          {
+            "bytes": 433,
+            "member": "odfdo-3.27.4.dist-info/licenses/NOTICE.txt",
+            "sha256": "c8cffb980031ea97f87747e671663bf5713fa3638076e3175d0ea4c57258f455"
+          }
+        ],
+        "qualification_locks": [
+          "office"
+        ],
+        "sha256": "111e363260d81b6b2e96a591d16bc926018444301c2b66ef78a44b02c004936a",
+        "version": "3.27.4",
+        "wheel_bytes": 440975
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "python_docx-1.2.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "python-docx",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1104,
+            "member": "python_docx-1.2.0.dist-info/licenses/LICENSE",
+            "sha256": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
+          }
+        ],
+        "qualification_locks": [
+          "office"
+        ],
+        "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+        "version": "1.2.0",
+        "wheel_bytes": 252987
+      },
+      {
+        "declared_license_files": [
+          "LICENCE.python",
+          "LICENCE.rst",
+          "AUTHORS.txt"
+        ],
+        "filename": "et_xmlfile-2.0.0-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "et_xmlfile",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 82,
+            "member": "et_xmlfile-2.0.0.dist-info/AUTHORS.txt",
+            "sha256": "7f038029ea5463605dd2278d300099a381bce9e90dda83ccab2042346b6c8107"
+          },
+          {
+            "bytes": 14688,
+            "member": "et_xmlfile-2.0.0.dist-info/LICENCE.python",
+            "sha256": "4ccdaaebc0f44b83720ec0399bb7ab329adce067dd62f73c5535a2dc05628ab2"
+          },
+          {
+            "bytes": 1131,
+            "member": "et_xmlfile-2.0.0.dist-info/LICENCE.rst",
+            "sha256": "0c84bb42f5d367e5ebf9fc2dde35b16141df5ee0fdc189250858bc6c5560f69e"
+          }
+        ],
+        "qualification_locks": [
+          "structured"
+        ],
+        "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+        "version": "2.0.0",
+        "wheel_bytes": 18059
+      },
+      {
+        "declared_license_files": [
+          "LICENCE.rst"
+        ],
+        "filename": "openpyxl-3.1.5-py2.py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "openpyxl",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1131,
+            "member": "openpyxl-3.1.5.dist-info/LICENCE.rst",
+            "sha256": "0c84bb42f5d367e5ebf9fc2dde35b16141df5ee0fdc189250858bc6c5560f69e"
+          }
+        ],
+        "qualification_locks": [
+          "structured"
+        ],
+        "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+        "version": "3.1.5",
+        "wheel_bytes": 250910
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "license_classifiers": [],
+        "license_expression": "MIT-CMU",
+        "license_field": "",
+        "name": "pillow",
+        "native_members": [
+          "PIL/_avif.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_imaging.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_imagingcms.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_imagingft.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_imagingmath.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_imagingmorph.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_imagingtk.cpython-312-x86_64-linux-gnu.so",
+          "PIL/_webp.cpython-312-x86_64-linux-gnu.so",
+          "pillow.libs/libXau-154567c4.so.6.0.0",
+          "pillow.libs/libavif-c6062d5f.so.16.4.2",
+          "pillow.libs/libbrotlicommon-53534446.so.1.2.0",
+          "pillow.libs/libbrotlidec-7e5462ba.so.1.2.0",
+          "pillow.libs/libfreetype-57f805ba.so.6.20.6",
+          "pillow.libs/libharfbuzz-fb49c9fc.so.0.61450.0",
+          "pillow.libs/libjpeg-6dc8d115.so.62.4.0",
+          "pillow.libs/liblcms2-88eaba2f.so.2.0.19",
+          "pillow.libs/liblzma-de26b416.so.5.8.4",
+          "pillow.libs/libopenjp2-e530e1bf.so.2.5.4",
+          "pillow.libs/libpng16-1d1ba958.so.16.58.0",
+          "pillow.libs/libsharpyuv-0066295b.so.0.1.2",
+          "pillow.libs/libtiff-20b7e810.so.6.3.0",
+          "pillow.libs/libwebp-51b0b3f7.so.7.2.0",
+          "pillow.libs/libwebpdemux-9fe2abcc.so.2.0.17",
+          "pillow.libs/libwebpmux-8fb1c9f6.so.3.1.2",
+          "pillow.libs/libxcb-9065bb12.so.1.1.0",
+          "pillow.libs/libzstd-40ad5e7e.so.1.5.7"
+        ],
+        "notice_members": [
+          {
+            "bytes": 70307,
+            "member": "pillow-13.0.0.dist-info/licenses/LICENSE",
+            "sha256": "dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce"
+          }
+        ],
+        "qualification_locks": [
+          "structured"
+        ],
+        "sha256": "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",
+        "version": "13.0.0",
+        "wheel_bytes": 7144542
+      },
+      {
+        "declared_license_files": [
+          "LICENSE"
+        ],
+        "filename": "python_pptx-1.0.2-py3-none-any.whl",
+        "license_classifiers": [
+          "License :: OSI Approved :: MIT License"
+        ],
+        "license_expression": null,
+        "license_field": "MIT",
+        "name": "python-pptx",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1104,
+            "member": "python_pptx-1.0.2.dist-info/LICENSE",
+            "sha256": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
+          }
+        ],
+        "qualification_locks": [
+          "structured"
+        ],
+        "sha256": "160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba",
+        "version": "1.0.2",
+        "wheel_bytes": 472788
+      },
+      {
+        "declared_license_files": [
+          "LICENSE.txt"
+        ],
+        "filename": "xlsxwriter-3.3.5-py3-none-any.whl",
+        "license_classifiers": [],
+        "license_expression": "BSD-2-Clause",
+        "license_field": "",
+        "name": "xlsxwriter",
+        "native_members": [],
+        "notice_members": [
+          {
+            "bytes": 1349,
+            "member": "xlsxwriter-3.3.5.dist-info/licenses/LICENSE.txt",
+            "sha256": "79cd3a88b65ecd9996f4bbfb7f3adf0a75df366aa1d3bbb7fe150b9e43d5b4c7"
+          }
+        ],
+        "qualification_locks": [
+          "structured"
+        ],
+        "sha256": "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e",
+        "version": "3.3.5",
+        "wheel_bytes": 192819
+      }
+    ],
+    "scope": "Exact qualification wheels, inspected without extraction or execution; inventory only, not legal clearance",
+    "source_commit": "87d2d544fb30db2cc9f899a995da52212d9c1393"
+  },
+  "schema_version": 1
+}
