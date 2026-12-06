@@ -29,3 +29,7 @@ License: [MIT](LICENSE) for original UCLI source; separate third-party rights ap
 - [UCLI ADM](tools/adm/README.md) — advanced downloads, queues, verified resume and scoped MCP. Build in `tools/adm` with `GOPROXY=off go build -trimpath -o gc-adm .`, then run `python3 -m ucli adm version` from the repository root.
 
 Module-specific version numbers, package names, release-signing identities and legacy executable entry points are compatibility identifiers, not separate product ownership. No implicit installation, download, network access or command execution occurs on root help.
+
+## Mandatory development policy
+
+New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Mesh connection qualification. See [mandatory capability-gap development and Mesh integration](docs/CAPABILITY-POLICY.md).

@@ -12,3 +12,7 @@ Founder-directed product vision: hundreds of independently testable commands on 
 | G | policy engine, repair plans, rollback, plugins, dashboards | 35 |
 
 Targets are planning estimates, not implemented counts. Gate each command on platform capability, scope, bounded resource use, privacy, stable exit status, deterministic tests and documentation. Mutating operations require explicit plans, risk checks and authorization; no privileged daemon by default. Secure deletion cannot be guaranteed on SSDs, snapshots or copy-on-write filesystems. Use provider recovery and qualified native adapters rather than raw device mutation. Plugin execution must be disabled until trust and isolation are validated. No automatic cleanup or process termination based on heuristics. Release only after platform runtime tests, package/signature verification and applicable GoreeCloud acceptance.
+
+## Mandatory intake and release gate
+
+Proactively implement CLI-solvable gaps in UCLI with qualified Mesh connections under the [mandatory capability policy](CAPABILITY-POLICY.md). Missing integration dependencies remain explicit blockers.
