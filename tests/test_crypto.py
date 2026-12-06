@@ -81,4 +81,6 @@ class CryptoReferenceTests(unittest.TestCase):
             r = registry.describe("ucli.crypto."+name)["capabilities"][0]
             self.assertFalse(r["remote_execution_allowed"])
             self.assertFalse(r["mesh"]["production_authorized"])
-            self.assertEqual(r["mesh"]["state"], "required-unqualified")
+            self.assertEqual(r["mesh"]["state"], "development-qualified" if name == "classify" else "required-unqualified")
+            if name == "classify":
+                self.assertEqual(r["scope"], "synthetic-status-only")
