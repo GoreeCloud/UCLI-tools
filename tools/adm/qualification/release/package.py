@@ -35,6 +35,10 @@ def namespace(channel):
 
 
 def command(*args, cwd=ROOT, env=None):
+    # Historical standalone trees must be archived from repository root,
+    # not the current module subdirectory.
+    if args[:2] == ("git", "archive"):
+        cwd = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=cwd, env=env, text=True).strip())
     return subprocess.check_output(args, cwd=cwd, env=env)
 
 

@@ -88,7 +88,8 @@ def main():
         print("PASS reproducible wheel, complete RECORD hashes, offline clean installation, managed XLSX smoke test")
         # Test a real prior version, not a synthetic version-number substitution.
         baseline=p/"baseline";baseline.mkdir()
-        archive=subprocess.run(["git","archive","--format=tar",BASELINE],cwd=ROOT,capture_output=True,check=True,timeout=30).stdout
+        repo_root=Path(subprocess.check_output(["git","rev-parse","--show-toplevel"],cwd=ROOT,text=True).strip())
+        archive=subprocess.run(["git","archive","--format=tar",BASELINE],cwd=repo_root,capture_output=True,check=True,timeout=30).stdout
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             tar.extractall(baseline,filter="data")
         olddir=p/"baseline-wheel";olddir.mkdir()
