@@ -1,5 +1,5 @@
 # UCLI development roadmap
-Founder-directed product vision: hundreds of independently testable commands on Linux, Windows and macOS where feasible. Current alpha implements 24 core leaf commands (including capability discovery, recovery manifests, wiki audit, headless OpenCloud wiki audit, credential naming and incident lifecycle validation); no destructive functionality or package changes.
+Founder-directed product vision: hundreds of independently testable commands on Linux, Windows and macOS where feasible. Current alpha implements 37 core leaf commands (including capability discovery, recovery manifests, wiki audit, headless OpenCloud wiki audit, credential naming and incident lifecycle validation); no destructive functionality or package changes.
 
 | Phase | Scope | Planned utility target |
 |---|---|---:|
