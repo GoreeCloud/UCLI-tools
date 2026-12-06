@@ -33,6 +33,24 @@ def _trusted(path):
     except OSError:
         return False
 
+def _backend_version_admitted():
+    """Conservative upstream minimum; no implicit distro backport exception."""
+    if not _trusted(BACKEND):
+        return False
+    try:
+        # The root-owned executable is already admitted for this fixed
+        # read-only version query. No shell, inherited environment or input.
+        result = subprocess.run([BACKEND, "--version"], cwd="/",
+                                env={"PATH": "/usr/bin", "LANG": "C"},
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=2)
+        if result.returncode or len(result.stdout) > 128:
+            return False
+        match = re.fullmatch(rb"bubblewrap ([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\n", result.stdout)
+        return bool(match and tuple(map(int, match.groups())) >= (0, 12, 0))
+    except (OSError, subprocess.SubprocessError):
+        return False
+
 def _backend_ready():
     if sys.platform != "linux":
         return False
@@ -178,6 +196,8 @@ def _execute(command, snapshot_path=None, raw_stdout=False):
     argv = _argv(command, snapshot_path)
     if not _backend_ready():
         raise ValueError("sandbox unavailable: trusted system backend and user cgroup manager required")
+    if not _backend_version_admitted():
+        raise ValueError("sandbox backend security version not admitted; requires Bubblewrap 0.12.0 or newer")
     unit = "ucli-sandbox-" + uuid.uuid4().hex + ".service"
     with tempfile.TemporaryFile(dir="/tmp") as out, tempfile.TemporaryFile(dir="/tmp") as err:
         try:
@@ -233,6 +253,9 @@ def status():
               "aggregate_limits": False, "syscall_filter_verified": False, "hostile_code_qualified": False}
     if not _backend_ready():
         result["reason"] = "trusted system backend or user cgroup manager unavailable"
+        return result
+    if not _backend_version_admitted():
+        result["reason"] = "backend security version not admitted; requires Bubblewrap 0.12.0 or newer"
         return result
     try:
         probe = _execute(["python3", "-I", "-B", "-c", _PROBE])

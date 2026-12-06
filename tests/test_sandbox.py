@@ -29,6 +29,7 @@ class SandboxTests(unittest.TestCase):
 
     def test_failed_probe_denies_execution(self):
         with patch("ucli.sandbox._backend_ready", return_value=True), \
+             patch("ucli.sandbox._backend_version_admitted", return_value=True), \
              patch("ucli.sandbox._execute", return_value={"ok": False}) as execute:
             with self.assertRaises(ValueError):
                 sandbox.run(["true"])

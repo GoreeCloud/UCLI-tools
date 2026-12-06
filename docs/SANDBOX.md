@@ -348,3 +348,33 @@ The first staged whitespace check rejected an extra trailing blank line in
 sandbox_build.py. Removed only that trailing whitespace; repeated the check.
 Six focused build tests passed, including reproducible bytes, existing wheel
 integrity inspection and denied manifests, hooks, syntax and size.
+
+### Security blocker UCLI-SANDBOX-20261206-07 — Bubblewrap CVE-2026-87766
+
+Upstream GHSA-pxhw-h44j-8pfx (August 26, 2026) identifies versions
+before 0.12.0 as affected by a sandbox-setup filesystem vulnerability.
+Risk depends on the mount layout and attacker-controlled filesystem
+content. Existing reviewed fixed-layout tests are not a security-fix
+qualification. The laptop's 0.10.0-1~flatpak1~22.04.1 changelog dates
+to August 2024; no patch evidence or exact configured APT archive.
+Ubuntu reverted its initial security backport (USN-8779-2); do not
+automatically switch to its 0.9.0-1ubuntu0.3 candidate. Debian DSA-6472-1
+identifies VPS's 0.12.0-1~deb13u1 as fixed. Hold older backend admission
+and return the PR to draft before implementing the correction. No
+exploit testing, host package change, policy relaxation or compromise
+claim.
+
+References:
+- https://github.com/containers/bubblewrap/security/advisories/GHSA-pxhw-h44j-8pfx
+- https://ubuntu.com/security/CVE-2026-87766
+- https://ubuntu.com/security/notices/USN-8779-2
+- https://lists.debian.org/debian-security-announce/2026/msg00383.html
+
+Correction: status and every actual execution require a strict successful
+root-owned Bubblewrap version query at or above upstream 0.12.0. Unparseable,
+prerelease, unavailable and older outputs deny admission; no user override,
+automatic installation or implicit backport exception. Monitor remains a
+read-only systemd inventory, not execution authorization. The version floor
+is necessary for this disclosed vulnerability, not a general security or
+provenance guarantee. Future version advisories and exact host approval
+remain independent gates.
