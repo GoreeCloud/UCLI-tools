@@ -129,7 +129,11 @@ class HeadlessTests(unittest.TestCase):
             self.assertEqual(main(["wiki", "audit-opencloud", "private-config"]), 1)
         self.assertNotIn("private-config", out.getvalue())
         row = registry.describe("ucli.wiki.audit-opencloud")["capabilities"][0]
-        self.assertEqual(row["mesh"]["state"], "required-unqualified")
+        self.assertEqual(row["mesh"]["state"], "development-qualified")
+        self.assertEqual(row["mesh"]["contract"], "ucli.wiki.audit-opencloud")
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["arguments"], ["config"])
+        self.assertFalse(row["mesh"]["production_authorized"])
         self.assertFalse(row["remote_execution_allowed"])
 
 
