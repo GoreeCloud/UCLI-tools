@@ -20,6 +20,15 @@ authorization. The ADM status, Documentor formats, wiki audit synthetic
 status and credential naming synthetic status projection contracts are
 development-qualified, based on Mesh PRs #149, #150, #151 and #152 respectively.
 Crypto classification is also development-qualified **only for fixed synthetic status/time projection** via [Mesh PR #159](https://github.com/GoreeCloud/mesh/pull/159), protected merge 6fc2530b2a8420ab48e7ffcca88b2a23e6d579d7, all four post-merge workflows passed. The local purpose/algorithm arguments are not remote inputs. Native discovery, inventory and runtime remain required-unqualified.
+Fleet selection is development-qualified solely for fixed synthetic selection
+metadata and timestamp projection via [Mesh PR #158](https://github.com/GoreeCloud/mesh/pull/158), protected merge
+300d9165624f6eaa921dcdb083c541b37a859829, all four post-merge workflows passed.
+The contract pins protected UCLI 0d339df8ae9f7617443a73a918a9221034f9f4b7 and package tree
+13498832f70b80254755571e15d16af48a481f1e. An `ok` projection means two
+canonical distinct metadata references, not release, runtime, recovery or
+service health. The local workspace argument is never a remote input.
+All eight other fleet leaves remain required-unqualified; no live identity,
+transport, update, recovery, production authorization or remote execution.
 Credential naming is limited to fixed synthetic input and status/time projection;
 local service, purpose and scope argument names are not remote inputs. Wiki audit qualification is limited to
 synthetic status/time projection of a fixed owner-controlled snapshot; local
