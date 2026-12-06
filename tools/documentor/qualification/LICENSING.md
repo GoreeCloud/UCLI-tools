@@ -67,9 +67,28 @@ The hash-bound inventory of the exact wheel, dependency filenames, SHA-256 hashe
 
 The hosted job recorded ReportLab 4.1.0-4, Poppler utilities 24.02.0-1ubuntu9.11 and LibreOffice Writer/Calc/Impress 4:24.2.7-0ubuntu0.24.04.7. DejaVu font files were staged from the signed distribution package for the PDF test. These are qualification tools and are not in the core wheel. The same hosted log confirms fonts-dejavu-core 2.37-8 was already installed. Complete copyright and embedded-font rights review remains pending. The authorized laptop has ReportLab 4.1.0-4, fonts-dejavu-core 2.37-8, and poppler-utils 24.02.0-1ubuntu9.11, with distinct distribution copyright files; local evidence does not establish that every CI dependency or embedded font has been cleared.
 
+## Native binaries and generated PDF font evidence
+
+All six exact native qualification wheels were retained with their original nine identified notice files. Each wheel and notice digest was rechecked against the prior inventory. Static ELF dynamic-table inspection using readelf -dW covered all 37 native members without importing, loading or executing any retrieved binary.
+
+| Package | Native members |
+|---|---:|
+| cffi 2.1.1 | 1 |
+| cryptography 51.0.0 | 1 |
+| pydantic_core 2.50.5 | 1 |
+| rpds-py 2026.9.1 | 1 |
+| lxml 6.2.1 | 7 |
+| pillow 13.0.0 | 26 |
+
+The dynamic dependency inventory includes Pillow bundled shared libraries. Dynamic-table evidence cannot identify all statically linked components, establish complete source correspondence or waive third-party distribution obligations. No dependency wheel is bundled in the Documentor core wheel. Keep any future dependency redistribution blocked until applicable notices, source obligations and component provenance are reviewed.
+
+The authorized laptop uses fonts-dejavu-core 2.37-8, the exact package version recorded by the hosted qualification log. The renderer FONT_NOTICE matches the full upstream font copyright, trademark and permission notice in the installed distribution copyright file after whitespace normalization. A disposable multilingual PDF rendered from the unchanged source had embedded regular and bold DejaVu Sans subsets, Unicode mappings and the complete notice in the PDF Subject metadata, independently verified by pdffonts and pdfinfo. The temporary document was removed. This is specific generated-output notice evidence; it does not cover altered PDFs, other font packages, all system tools or general redistribution clearance.
+
+See [native-font-evidence.json](native-font-evidence.json) for exact wheel, ELF member, notice, font and synthetic PDF digests and the recorded dynamic dependencies.
+
 ## Remaining acceptance gates
 
-- Review native library and statically linked component obligations for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
-- Review exact optional PDF, presentation and recovery environments, system-tool and font terms, and generated-output font embedding. Do not assume a permissive package-level declaration covers all contents.
+- Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels and dynamic dependency inventories are preserved; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
+- Review exact optional PDF, presentation and recovery environments and complete system-tool rights review. The specific DejaVu 2.37-8 generated-output notice and embedding checks passed; other font or output changes require separate review. Do not assume a permissive package-level declaration covers all contents.
 - Confirm source and asset provenance, complete rights and notice disposition, artifact digest binding, and existing release acceptance requirements. Keep #5 open.
 - No new runtime dependency, feature, installation, release, signing or production change is introduced by this checkpoint.

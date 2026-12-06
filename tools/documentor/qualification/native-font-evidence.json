@@ -1,0 +1,586 @@
+{
+  "font": {
+    "copyright_sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
+    "font_package": "2.37-8",
+    "font_rows": [
+      "Helvetica                            Type 1            WinAnsi          no  no  no       2  0",
+      "AAAAAA+DejaVuSans-Bold               TrueType          WinAnsi          yes yes yes      7  0",
+      "AAAAAA+DejaVuSans                    TrueType          WinAnsi          yes yes yes     11  0"
+    ],
+    "fonts": {
+      "DejaVuSans-Bold.ttf": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895",
+      "DejaVuSans.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+    },
+    "pdf_subject_contains_full_notice": true,
+    "source_notice_matches_distribution": true,
+    "synthetic_pdf_sha256": "1d0815ee00137a71d3efd7a10e9b9b836ad2842d5c0793c17e593dbeeb3cc77b"
+  },
+  "native": {
+    "packages": [
+      {
+        "name": "cffi",
+        "native": [
+          {
+            "bytes": 348856,
+            "member": "_cffi_backend.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "sha256": "9bc1d08072255a5ec2db10fc75df1dd9e73097a75cd9150cfe875ebd6712f17c",
+            "soname": []
+          }
+        ],
+        "notice_members": [
+          {
+            "bytes": 1123,
+            "member": "cffi-2.1.1.dist-info/licenses/LICENSE",
+            "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+          }
+        ],
+        "version": "2.1.1",
+        "wheel": "cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "wheel_sha256": "c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf"
+      },
+      {
+        "name": "cryptography",
+        "native": [
+          {
+            "bytes": 14888952,
+            "member": "cryptography/hazmat/bindings/_rust.abi3.so",
+            "needed": [
+              "libgcc_s.so.1",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "sha256": "ea701b7fc9dc07e87f01282d305fc31903f603416914188ac902ce03bda7d6ed",
+            "soname": []
+          }
+        ],
+        "notice_members": [
+          {
+            "bytes": 197,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE",
+            "sha256": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb"
+          },
+          {
+            "bytes": 11360,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE.APACHE",
+            "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+          },
+          {
+            "bytes": 1532,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE.BSD",
+            "sha256": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+          }
+        ],
+        "version": "51.0.0",
+        "wheel": "cryptography-51.0.0-cp311-abi3-manylinux_2_34_x86_64.whl",
+        "wheel_sha256": "f757462a434cacd8ce84f669b6ff375bf4dcf15588bbba66fa8fd0ddb8b6483d"
+      },
+      {
+        "name": "pydantic_core",
+        "native": [
+          {
+            "bytes": 5040632,
+            "member": "pydantic_core/_pydantic_core.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libgcc_s.so.1",
+              "librt.so.1",
+              "libpthread.so.0",
+              "libdl.so.2",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "sha256": "5a4a3db332322933011ec4f09f465550a5688d0a57a96ddcfb9eef0818a9f9ed",
+            "soname": []
+          }
+        ],
+        "notice_members": [
+          {
+            "bytes": 1080,
+            "member": "pydantic_core-2.50.5.dist-info/licenses/LICENSE",
+            "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
+          }
+        ],
+        "version": "2.50.5",
+        "wheel": "pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "wheel_sha256": "470bbc2495367f60d3ca849a8039e4c164701d10637e7743f4427d92651bdb6d"
+      },
+      {
+        "name": "rpds-py",
+        "native": [
+          {
+            "bytes": 1039656,
+            "member": "rpds/rpds.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libgcc_s.so.1",
+              "libpthread.so.0",
+              "libc.so.6",
+              "ld-linux-x86-64.so.2"
+            ],
+            "sha256": "1e3c483ab69b4b0637cbcbf0a7e3989e350f8195388724ce4f7d8efe4b6fe05e",
+            "soname": []
+          }
+        ],
+        "notice_members": [
+          {
+            "bytes": 1057,
+            "member": "rpds_py-2026.9.1.dist-info/licenses/LICENSE",
+            "sha256": "314e4e91be3baa93c0fb4bccc9e4e97cd643eb839b065af921782c2175fe9909"
+          }
+        ],
+        "version": "2026.9.1",
+        "wheel": "rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "wheel_sha256": "addeda51556dac7c1a2f14cda62db8b621cd12afba3091d03a96c72932387eab"
+      },
+      {
+        "name": "lxml",
+        "native": [
+          {
+            "bytes": 233736,
+            "member": "lxml/_elementpath.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "2e46c133ed050df0875acac80ac8a2b0289a60744c3c3206d5f8b32fee0927e8",
+            "soname": []
+          },
+          {
+            "bytes": 125040,
+            "member": "lxml/builder.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "401d9a2a7cba31ab613428c7c08ebfeb55c65fee8d81c67ba6ea45fcfbfac975",
+            "soname": []
+          },
+          {
+            "bytes": 5363136,
+            "member": "lxml/etree.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "librt.so.1",
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "400c6db5e114391e1adec2c4f2f3e1fc7da0c7637a52817613dda92ea02e7f14",
+            "soname": []
+          },
+          {
+            "bytes": 2949592,
+            "member": "lxml/objectify.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "librt.so.1",
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "b343f54ac944863c9be0fac14441b693796dd78c62ba31095060c4da53ac5e75",
+            "soname": []
+          },
+          {
+            "bytes": 190392,
+            "member": "lxml/sax.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "a682529cd2353e8a8889aee1f433bd933f299dadeb74e2446ad65f9bd1548dbb",
+            "soname": []
+          },
+          {
+            "bytes": 578488,
+            "member": "lxml/html/_difflib.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "41e63f3206a8985fd38e7928bb9b053a24c0009ae63d1e51f88ce7f839fd3258",
+            "soname": []
+          },
+          {
+            "bytes": 373744,
+            "member": "lxml/html/diff.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "a113253613d58a2765efb195a71fe45f75aaf1a2db22381ef726ba0929433a4b",
+            "soname": []
+          }
+        ],
+        "notice_members": [
+          {
+            "bytes": 1507,
+            "member": "lxml-6.2.1.dist-info/licenses/LICENSE.txt",
+            "sha256": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855"
+          },
+          {
+            "bytes": 6221,
+            "member": "lxml-6.2.1.dist-info/licenses/LICENSES.txt",
+            "sha256": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c"
+          }
+        ],
+        "version": "6.2.1",
+        "wheel": "lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl",
+        "wheel_sha256": "0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8"
+      },
+      {
+        "name": "pillow",
+        "native": [
+          {
+            "bytes": 97889,
+            "member": "PIL/_avif.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libavif-c6062d5f.so.16.4.2",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "642ebac0cc9ac2e53a6abfb815f392832da737cac2b1f91ebcff7732081c1b65",
+            "soname": []
+          },
+          {
+            "bytes": 3482049,
+            "member": "PIL/_imaging.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libtiff-20b7e810.so.6.3.0",
+              "libjpeg-6dc8d115.so.62.4.0",
+              "libopenjp2-e530e1bf.so.2.5.4",
+              "libz.so.1",
+              "libxcb-9065bb12.so.1.1.0",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "d898ef14b7c4455374dd640484f463ecc7f4e88b8fb41503cd8d19edcd200bf6",
+            "soname": []
+          },
+          {
+            "bytes": 159633,
+            "member": "PIL/_imagingcms.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "liblcms2-88eaba2f.so.2.0.19",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "e04cff5147dd848945d2151f7102da62d01cb7ce0021dbc8255fc3047df25a7c",
+            "soname": []
+          },
+          {
+            "bytes": 345281,
+            "member": "PIL/_imagingft.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libfreetype-57f805ba.so.6.20.6",
+              "libharfbuzz-fb49c9fc.so.0.61450.0",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "ec9b3071a11d90e5fbe0509f4ffa984a0fde3c848683e5fa2189800a42c248a0",
+            "soname": []
+          },
+          {
+            "bytes": 142280,
+            "member": "PIL/_imagingmath.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "5bf62104099491a767ab62e72f7fb1f70024c4ad6734466fac4c904a45bebf02",
+            "soname": []
+          },
+          {
+            "bytes": 39400,
+            "member": "PIL/_imagingmorph.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "981baa3207a79f8bd46dff2bd80350f66950c4cd51d6769320b330fbb395f455",
+            "soname": []
+          },
+          {
+            "bytes": 47200,
+            "member": "PIL/_imagingtk.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "64ef97cc24e52c8752ba704821945139def64bdeb2d4cc8c0522f76e2ca4971c",
+            "soname": []
+          },
+          {
+            "bytes": 110617,
+            "member": "PIL/_webp.cpython-312-x86_64-linux-gnu.so",
+            "needed": [
+              "libwebp-51b0b3f7.so.7.2.0",
+              "libwebpmux-8fb1c9f6.so.3.1.2",
+              "libwebpdemux-9fe2abcc.so.2.0.17",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "101c37ad4308d511d1fb4fe9220d68a910ec64ec299f05739ed7aeca63fa4c02",
+            "soname": []
+          },
+          {
+            "bytes": 2100545,
+            "member": "pillow.libs/libXau-154567c4.so.6.0.0",
+            "needed": [
+              "libc.so.6"
+            ],
+            "sha256": "8b5a93469805d3550471766696d4755f05bc6ca0587f22c03037ca7d12545c8b",
+            "soname": [
+              "libXau-154567c4.so.6.0.0"
+            ]
+          },
+          {
+            "bytes": 4918457,
+            "member": "pillow.libs/libavif-c6062d5f.so.16.4.2",
+            "needed": [
+              "libdl.so.2",
+              "libstdc++.so.6",
+              "libm.so.6",
+              "libgcc_s.so.1",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "d12ec0b696860b292114b130ecac6082fc75c198c1b4fa57b26089e9b0a7eb6a",
+            "soname": [
+              "libavif-c6062d5f.so.16.4.2"
+            ]
+          },
+          {
+            "bytes": 146089,
+            "member": "pillow.libs/libbrotlicommon-53534446.so.1.2.0",
+            "needed": [
+              "libm.so.6",
+              "libc.so.6"
+            ],
+            "sha256": "72c1ab487e4bd44c906336747bf1926cbf5f164f9d05e0b4fd18b7d8d113b7fe",
+            "soname": [
+              "libbrotlicommon-53534446.so.1.2.0"
+            ]
+          },
+          {
+            "bytes": 68105,
+            "member": "pillow.libs/libbrotlidec-7e5462ba.so.1.2.0",
+            "needed": [
+              "libm.so.6",
+              "libbrotlicommon-53534446.so.1.2.0",
+              "libc.so.6"
+            ],
+            "sha256": "1b497acc3d8d8e1fc286088f0c288be7c0c54bf5a8fa94b12b23e54de205d48c",
+            "soname": [
+              "libbrotlidec-7e5462ba.so.1.2.0"
+            ]
+          },
+          {
+            "bytes": 1179825,
+            "member": "pillow.libs/libfreetype-57f805ba.so.6.20.6",
+            "needed": [
+              "libpng16-1d1ba958.so.16.58.0",
+              "libz.so.1",
+              "libm.so.6",
+              "libharfbuzz-fb49c9fc.so.0.61450.0",
+              "libbrotlidec-7e5462ba.so.1.2.0",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "5be086dea47fd1c3fadd431ee79fe0b5e5a0c6c38e78f1db55cf2dad17dea430",
+            "soname": [
+              "libfreetype-57f805ba.so.6.20.6"
+            ]
+          },
+          {
+            "bytes": 1529553,
+            "member": "pillow.libs/libharfbuzz-fb49c9fc.so.0.61450.0",
+            "needed": [
+              "libm.so.6",
+              "libfreetype-57f805ba.so.6.20.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "4a30b9e3a12a72691b70b14945f3e8adaa8c2bc191bd8b706aae6ed0f0fa9fc0",
+            "soname": [
+              "libharfbuzz-fb49c9fc.so.0.61450.0"
+            ]
+          },
+          {
+            "bytes": 859489,
+            "member": "pillow.libs/libjpeg-6dc8d115.so.62.4.0",
+            "needed": [
+              "libc.so.6"
+            ],
+            "sha256": "cc04bc42fd6296e81d24d13955fb95bd829624f6c74105eaf4a7fcf2ce42e048",
+            "soname": [
+              "libjpeg-6dc8d115.so.62.4.0"
+            ]
+          },
+          {
+            "bytes": 422689,
+            "member": "pillow.libs/liblcms2-88eaba2f.so.2.0.19",
+            "needed": [
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "4cf9f69016c7804bcb4fa56f5bbc55640cb1b7196ac7b93ba29ed9df9bd9ff4d",
+            "soname": [
+              "liblcms2-88eaba2f.so.2.0.19"
+            ]
+          },
+          {
+            "bytes": 202625,
+            "member": "pillow.libs/liblzma-de26b416.so.5.8.4",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "ab4d2f260d6777088cc4bd96ce4997a5199d20b94e146a764b02c37d42477ce9",
+            "soname": [
+              "liblzma-de26b416.so.5.8.4"
+            ]
+          },
+          {
+            "bytes": 476905,
+            "member": "pillow.libs/libopenjp2-e530e1bf.so.2.5.4",
+            "needed": [
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "eea7a2058e0f2084d41ba88c561bddc866bd38e74f76b5ca4fccb965e2fb1c24",
+            "soname": [
+              "libopenjp2-e530e1bf.so.2.5.4"
+            ]
+          },
+          {
+            "bytes": 226481,
+            "member": "pillow.libs/libpng16-1d1ba958.so.16.58.0",
+            "needed": [
+              "libz.so.1",
+              "libm.so.6",
+              "libc.so.6"
+            ],
+            "sha256": "38d5a01026f61afba1bb94698846722840067fc87b2ee9003fe8dcccf1bc155f",
+            "soname": [
+              "libpng16-1d1ba958.so.16.58.0"
+            ]
+          },
+          {
+            "bytes": 47841,
+            "member": "pillow.libs/libsharpyuv-0066295b.so.0.1.2",
+            "needed": [
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "8abd5c39ee3b26330288b2e833d4d9b5d4b5ed4c881649057354df17326b6996",
+            "soname": [
+              "libsharpyuv-0066295b.so.0.1.2"
+            ]
+          },
+          {
+            "bytes": 617449,
+            "member": "pillow.libs/libtiff-20b7e810.so.6.3.0",
+            "needed": [
+              "libzstd-40ad5e7e.so.1.5.7",
+              "liblzma-de26b416.so.5.8.4",
+              "libjpeg-6dc8d115.so.62.4.0",
+              "libz.so.1",
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "729883f61144533eb3215d405e4daad528a68f89e9a1fccf51e9862819f30020",
+            "soname": [
+              "libtiff-20b7e810.so.6.3.0"
+            ]
+          },
+          {
+            "bytes": 745233,
+            "member": "pillow.libs/libwebp-51b0b3f7.so.7.2.0",
+            "needed": [
+              "libsharpyuv-0066295b.so.0.1.2",
+              "libm.so.6",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "6a97159a7c36acacb112618eb74720c97bbab4ecc499a8bfeb495dd726285259",
+            "soname": [
+              "libwebp-51b0b3f7.so.7.2.0"
+            ]
+          },
+          {
+            "bytes": 35985,
+            "member": "pillow.libs/libwebpdemux-9fe2abcc.so.2.0.17",
+            "needed": [
+              "libwebp-51b0b3f7.so.7.2.0",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "5d728787db553c48c74dccd93d2763ec88234850a5f2f821df11483c8d28d2a7",
+            "soname": [
+              "libwebpdemux-9fe2abcc.so.2.0.17"
+            ]
+          },
+          {
+            "bytes": 65921,
+            "member": "pillow.libs/libwebpmux-8fb1c9f6.so.3.1.2",
+            "needed": [
+              "libm.so.6",
+              "libwebp-51b0b3f7.so.7.2.0",
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "6bdb41f738f088e7420374d67a4a6523cc4786f340d355d2bf4f124dcf3d5820",
+            "soname": [
+              "libwebpmux-8fb1c9f6.so.3.1.2"
+            ]
+          },
+          {
+            "bytes": 228569,
+            "member": "pillow.libs/libxcb-9065bb12.so.1.1.0",
+            "needed": [
+              "libXau-154567c4.so.6.0.0",
+              "libc.so.6"
+            ],
+            "sha256": "f3707868b0b2e78dbdac0994d2977b0ec4303c9c6250f03576b1bd93c42cad63",
+            "soname": [
+              "libxcb-9065bb12.so.1.1.0"
+            ]
+          },
+          {
+            "bytes": 815025,
+            "member": "pillow.libs/libzstd-40ad5e7e.so.1.5.7",
+            "needed": [
+              "libpthread.so.0",
+              "libc.so.6"
+            ],
+            "sha256": "95a5af7845018639470635243c36b428f90af32b728804af6d951e7fcb08bbea",
+            "soname": [
+              "libzstd-40ad5e7e.so.1.5.7"
+            ]
+          }
+        ],
+        "notice_members": [
+          {
+            "bytes": 70307,
+            "member": "pillow-13.0.0.dist-info/licenses/LICENSE",
+            "sha256": "dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce"
+          }
+        ],
+        "version": "13.0.0",
+        "wheel": "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "wheel_sha256": "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca"
+      }
+    ],
+    "schema_version": 1,
+    "scope": "Exact native qualification wheels; static ELF dynamic-table inventory only; no code execution or distribution clearance",
+    "source_commit": "87d2d544fb30db2cc9f899a995da52212d9c1393"
+  },
+  "schema_version": 1
+}
