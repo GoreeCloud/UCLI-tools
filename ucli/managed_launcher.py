@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import activation, manifest, selection, runtime_guard
+from . import activation, manifest, selection, runtime_guard, native_guard
 
 LIMIT = 65536
 BOOT = ("import runpy,sys;sys.path.insert(0,sys.argv.pop(1));"
@@ -31,7 +31,8 @@ def _runtime():
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return {"entrypoint": str(executable), "sha256": digest,
             "version": list(sys.version_info[:3]), "prefix": sys.prefix,
-            "import_tree": runtime_guard.fingerprint()}
+            "import_tree": runtime_guard.fingerprint(),
+            "native_mappings": native_guard.fingerprint()}
 
 
 def _policy(path, digest):
@@ -42,7 +43,7 @@ def _policy(path, digest):
         raise ValueError("launcher policy digest mismatch")
     obj = json.loads(raw.decode("utf-8"), object_pairs_hook=manifest.unique_pairs)
     if (not isinstance(obj, dict) or set(obj) != {"schema_version", "runtime", "releases"}
-            or type(obj["schema_version"]) is not int or obj["schema_version"] != 2
+            or type(obj["schema_version"]) is not int or obj["schema_version"] != 3
             or obj["runtime"] != _runtime()):
         raise ValueError("launcher runtime or policy mismatch")
     releases = obj["releases"]
@@ -58,6 +59,7 @@ def _policy(path, digest):
 
 def launch(workspace, policy, policy_sha256, args):
     """Exec the reviewed selected release as the invoking owner, holding the lock."""
+    native_guard.reject_injection_environment()
     if not args:
         args = ["--help"]
     with selection._locked(workspace) as (root, fd):

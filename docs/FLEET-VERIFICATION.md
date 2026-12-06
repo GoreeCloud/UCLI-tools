@@ -103,9 +103,9 @@ callable capability or a command dispatched by the selected UCLI itself.
     python3 -I -B -c 'import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module("ucli.managed_launcher",run_name="__main__")' TRUSTED_CONTROLLER WORKSPACE POLICY POLICY_SHA256 -- --version
 
 The owner supplies a separately approved private JSON policy and its exact
-SHA-256. Schema 2 contains only schema_version, runtime and releases. runtime
+SHA-256. Schema 3 contains only schema_version, runtime and releases. runtime
 contains entrypoint (absolute sys.executable), sha256 (resolved interpreter
-bytes), version (three integers), prefix (sys.prefix), and import_tree (see below). releases maps up to 64
+bytes), version (three integers), prefix (sys.prefix), import_tree and native_mappings (see below). releases maps up to 64
 exact commit IDs to approval_sha256 and catalog_sha256. Keep approved manifest
 files private at WORKSPACE/approvals/COMMIT.json, outside release slots.
 Policy is device-specific; never copy credentials or runtime assumptions.
@@ -146,3 +146,22 @@ refusal; inspect and review a new policy before use. The check occurs after
 Python startup and is not native ELF/shared library, dynamic loader,
 transitive native dependency, hostile-host or complete runtime attestation.
 No new package installation. No live launcher deployment.
+
+
+## Fixed native mapping pin (policy schema 3)
+
+Schema 3 requires native_mappings in the runtime object, superseding schema 2.
+The fixed subprocess uses isolated Python, a minimal environment and fixed
+stdlib imports (compression, hashing, TLS, SQLite, ctypes and decimal).
+It inventories actual regular-file mappings from /proc/self/maps, including
+interpreter, system loader, loaded shared libraries, standard extensions and
+mapped locale data. Restrict to canonical root-owned non-group/world-writable
+system paths, verify device/inode against mapping, bound map bytes (1 MiB),
+256 files and existing runtime hash budget, hash exact bytes/mode/owner, then
+check identities again. Unexpected or deleted mappings fail closed. No ldd of
+untrusted files, no candidate imports, no package installation. The managed
+launcher refuses LD_* and selected loader/import override environment variables.
+This is an observed fixed-workload fingerprint after Python startup, not a
+complete ELF dependency closure, package signature check, protection against
+pre-start injection, or coverage of arbitrary optional modules loaded later.
+Keep independent per-host approval, never automatically replace baseline.

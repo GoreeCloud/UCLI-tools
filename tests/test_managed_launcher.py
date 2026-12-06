@@ -17,6 +17,10 @@ class LauncherTests(unittest.TestCase):
         test_selection.SelectionTests.setUp(self)
         p=patch("ucli.runtime_guard.fingerprint",return_value={"sha256":"fixture"})
         p.start();self.addCleanup(p.stop)
+        p=patch("ucli.native_guard.fingerprint",return_value={"sha256":"fixture"})
+        p.start();self.addCleanup(p.stop)
+        p=patch("ucli.native_guard.reject_injection_environment")
+        p.start();self.addCleanup(p.stop)
 
     def policy(self, slots=None):
         allowed = self.root / "approvals"
@@ -28,7 +32,7 @@ class LauncherTests(unittest.TestCase):
         entries = {slot: {"approval_sha256": self.refs[slot][1], "catalog_sha256": "c"*64}
                    for slot in (slots or [self.a, self.b])}
         p = self.root / "policy.json"
-        raw = json.dumps({"schema_version":2,"runtime":ml._runtime(),"releases":entries}).encode()
+        raw = json.dumps({"schema_version":3,"runtime":ml._runtime(),"releases":entries}).encode()
         p.write_bytes(raw)
         p.chmod(0o600)
         return p, hashlib.sha256(raw).hexdigest()
