@@ -60,14 +60,18 @@ def snapshot(root):
             h = hashlib.sha256()
             size = 0
             with open_regular(path, before) as stream:
-                if identity(os.fstat(stream.fileno())) != identity(before):
+                opened = os.fstat(stream.fileno())
+                # Windows path and descriptor stat calls can expose different
+                # timestamp values. Compare identity and size across APIs;
+                # compare timestamps only within the same stat API.
+                if not os.path.samestat(opened,before) or opened.st_size != before.st_size:
                     raise ValueError("file changed before hashing")
                 while chunk := stream.read(min(65536, BYTE_LIMIT-total-size+1)):
                     size += len(chunk)
                     if total + size > BYTE_LIMIT:
                         raise ValueError("manifest exceeds 256 MiB aggregate hashing budget")
                     h.update(chunk)
-                if identity(os.fstat(stream.fileno())) != identity(before):
+                if identity(os.fstat(stream.fileno())) != identity(opened):
                     raise ValueError("file changed during hashing")
             if size != before.st_size or identity(path.lstat()) != identity(before):
                 raise ValueError("file changed during hashing")
@@ -77,7 +81,9 @@ def snapshot(root):
         raise ValueError("root changed during hashing")
     result = {"schema_version":SCHEMA,"kind":"regular-file-sha256-manifest",
               "files":sorted(rows,key=lambda row:row["path"])}
-    if len(json.dumps(result,ensure_ascii=True,indent=2).encode("ascii")) + 1 > MAX:
+    encoded = json.dumps(result,ensure_ascii=True,indent=2)
+    # Reserve CRLF expansion as well as the final line ending.
+    if len(encoded) + encoded.count("\n") + 2 > MAX:
         raise ValueError("manifest exceeds 4 MiB output limit")
     return result
 
