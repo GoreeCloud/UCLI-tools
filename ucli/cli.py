@@ -63,6 +63,7 @@ def parser():
     exp.add_argument("destination")
     exp.add_argument("command",nargs=argparse.REMAINDER)
     exp.set_defaults(fn=sandbox.export,params=("root","destination","command"),mutates=True)
+    add(sb,"monitor","observe aggregate local sandbox lifecycle counts without executing or repairing",sandbox.monitor)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -80,7 +81,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) or (args.fn is sandbox.status and not result["available"]) or (args.fn in (sandbox.run, sandbox.workspace, sandbox.python_check, sandbox.python_test, sandbox.wheel_check, sandbox.export) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) or (args.fn is sandbox.status and not result["available"]) or (args.fn in (sandbox.run, sandbox.workspace, sandbox.python_check, sandbox.python_test, sandbox.wheel_check, sandbox.export, sandbox.monitor) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

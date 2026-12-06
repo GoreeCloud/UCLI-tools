@@ -153,6 +153,30 @@ content safety or an execution attestation. Treat exported bytes as inert
 untrusted data, never automatically open, install or execute them. No
 credentials, personal/family data, remote transfer or wider artifact formats.
 
+## Local lifecycle observation
+
+    ucli sandbox monitor
+
+One-shot, read-only observation of the trusted owner user manager. No
+sandbox probe, payload execution, journal query, stop/reset, automatic
+repair, scheduler or persistent receipt. Fixed systemctl list-units query
+restricted to the sandbox service naming prefix; exact UUID-shaped names,
+loaded records and recognized lifecycle states required. JSON is parsed
+with duplicate-field and duplicate-unit rejection; timeout 3 s, read limit
+64 KiB and at most 128 records. Manager descriptions are received in an
+anonymous temporary file but not retained or returned. Output only gives
+aggregate counts (active, transitioning, inactive, failed), observed,
+idle and ok. Failed observations or failed service records return exit 1;
+active or transitional services are not automatically failures. Idle is
+a point-in-time absence of matching listed services, not proof of
+historical cleanup, cgroup emptiness or protection from other processes.
+A manager outage, malformed response or unknown state is not reported
+as idle. No automatic cancellation, stale-age classification or recovery
+deletion. Use status separately for live isolation admission. A monitoring
+schedule, receipt retention and broader recovery need separate qualification.
+No remote execution, host paths, argv, names, descriptions or output
+contents exposed in the response. Mesh integration remains unqualified.
+
 ## Mesh boundary
 All sandbox commands are registered with required-unqualified Mesh state.
 Proposed versioned integration: permission-gated health/status projection only
@@ -248,3 +272,9 @@ empty/failed/capped output, byte-preserving live capture and private mode,
 explicit CLI apply. Original source remained unchanged. No matching transient
 sandbox units remained. Export is a local explicit-write capability, with
 Mesh required-unqualified and no remote execution.
+
+
+### Local lifecycle checkpoint — December 6, 2026
+Initial fixed JSON query verified on systemd 255 and 257. Laptop live
+synthetic bounded sleep was observed active and then idle after confirmed
+cleanup. No persistent service installed or unrelated service changed.

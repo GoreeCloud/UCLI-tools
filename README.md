@@ -60,3 +60,5 @@ For bounded reviewed Python fixtures, `ucli sandbox python-check ROOT` checks sy
 For reviewed small pure-Python wheels, `ucli sandbox wheel-check ROOT` checks a restricted offline wheel format and SHA-256 RECORD consistency without installing or importing it. This is not provenance or malware verification.
 
 Reviewed bounded stdout bytes can be exported using `ucli sandbox export --apply ROOT /absolute/private/output/result.bin -- cat fixture.bin`; omit --apply for preview. No live destination mount, overwrite or automatic execution of exported data.
+
+Use `ucli sandbox monitor` for a one-shot aggregate local lifecycle snapshot, without running a payload or performing repairs.

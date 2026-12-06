@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from . import sandbox_workspace, sandbox_wheel, sandbox_export
+from . import sandbox_workspace, sandbox_wheel, sandbox_export, sandbox_lifecycle
 
 BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
@@ -302,3 +302,17 @@ def export(root, destination, command, apply=False):
         if not result["stdout"]:
             return {"ok":False,"created":False,"reason":"empty artifact"}
         return {"ok":True,**sandbox_export.publish(fd,name,result["stdout"])}
+
+
+def monitor():
+    """One-shot local lifecycle counts, never a health probe or repair."""
+    result = {"kind":"sandbox-lifecycle-snapshot-v1","observed":False,
+              "ok":False,"scope":"local-aggregate-only","automatic_repair":False}
+    if not _backend_ready():
+        return {**result,"reason":"sandbox manager unavailable"}
+    try:
+        counts = sandbox_lifecycle.observe(SYSTEMCTL,_manager_env())
+    except (OSError,ValueError,subprocess.SubprocessError):
+        return {**result,"reason":"lifecycle observation unavailable or invalid"}
+    return {**result,"observed":True,"ok":counts["failed"]==0,
+            "counts":counts,"idle":sum(counts.values())==0}
