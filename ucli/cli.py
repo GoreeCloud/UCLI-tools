@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, evidence
+from . import __version__, files, system, text, registry, manifest, wiki, evidence, github_evidence
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -41,6 +41,8 @@ def parser():
     add(t,"json-check","validate JSON syntax",text.json_check,("path",))
     add(t,"json-format","format JSON to stdout",text.json_format,("path",))
     add(t,"evidence-check","validate an offline CI evidence record",evidence.check,("path","expected_commit","required_checks"))
+    e=group("engineering","explicit owner-local authenticated CI evidence observation")
+    add(e,"collect-ci","observe fixed UCLI protected PR checks through existing GitHub CLI",github_evidence.github_collect,("pr","head","base","core_run","adm_run","documentor_run"))
     w=group("wiki","bounded read-only documentation integrity audit")
     add(w,"audit","verify a private Markdown snapshot against an approved manifest",wiki.audit,("root","manifest"))
     c=group("capability","public capability inventory and Mesh qualification gaps")

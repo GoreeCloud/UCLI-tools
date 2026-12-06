@@ -25,12 +25,15 @@ def _matches(pattern, value):
 
 def check(path, expected_commit, required_checks):
     """Check exact source binding and required named successes supplied by reviewer."""
-    if not _matches(_SHA, expected_commit) or len(required_checks) > 10100:
+    return validate_record(read(path), expected_commit, required_checks)
+
+def validate_record(raw, expected_commit, required_checks):
+    """Pure validation for bounded local inputs; never attests provider identity."""
+    if type(raw) is not str or type(required_checks) is not str or not _matches(_SHA, expected_commit) or len(required_checks) > 10100:
         _reject()
     required = required_checks.split(",")
     if not 1 <= len(required) <= MAX_CHECKS or any(not _matches(_NAME, n) for n in required) or len(set(required)) != len(required):
         _reject()
-    raw = read(path)
     if len(raw) > MAX_CHARS:
         _reject()
     try:

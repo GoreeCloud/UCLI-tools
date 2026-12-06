@@ -1,7 +1,7 @@
 # Ultimate Command Line Tools (UCLI)
 **One command. Many capabilities.**
 
-Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
+Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, implicit network calls, privilege elevation or background services. The explicit engineering CI collector is an opt-in owner-local authenticated read. Development source, not an official release.
 
 ## Run from source
 
