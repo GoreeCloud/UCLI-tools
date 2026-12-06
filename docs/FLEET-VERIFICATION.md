@@ -183,3 +183,19 @@ signature or hostile same-UID/racing filesystem guarantee.
 
 No automatic policy creation, installation, network or remote authority.
 Use a trusted quiescent workspace and separately accepted bootstrap bytes.
+
+
+## Launcher migration rehearsal
+
+`ucli fleet rehearse-switch WORKSPACE OLD_SHA NEW_SHA [--apply]` and
+`ucli fleet rehearse-rollback WORKSPACE OLD_SHA NEW_SHA [--apply]`.
+Only canonical private direct children of ~/.local/state named
+ucli-launcher-rehearsal-* are allowed. Stage single-link mode-0700 copies
+named ucli and ucli-managed-preview, with independent exact digests.
+Preview by default. Switch creates a no-clobber durable ucli-last-good
+copy, then atomically replaces only the fixture ucli; rollback checks the
+exact retained copy and atomically restores it, retaining all copies.
+No execution, installed bin changes, remote access, automatic retry or
+permission changes. Existing backup is a reconciliation fence; inspect
+after errors. Cooperating directory lock, bounded file sizes, fsync and
+readback; not a hostile same-UID or physical power-loss guarantee.
