@@ -1,0 +1,83 @@
+{
+  "core_wheel_sha256": "8d7983ced4f3e0b9b6599289a2375922a222d90dda493bb0cfdaca5ae9136fc4",
+  "fixture_pins": [
+    {
+      "active_requires": [
+        "pillow>=9.0.0",
+        "chardet"
+      ],
+      "filename": "reportlab-4.1.0-py3-none-any.whl",
+      "license": "BSD license (see license.txt for details), Copyright (c) 2000-2022, ReportLab Inc.",
+      "name": "reportlab",
+      "notice_members": [
+        {
+          "bytes": 1707,
+          "member": "reportlab-4.1.0.dist-info/LICENSE",
+          "sha256": "a02a6aeb5dde4c4194494bc0b10d5ed62a32628ccd2882c363fdb9a7874ab2b8"
+        }
+      ],
+      "sha256": "28a40d5000afbd8ccae15a47f7abe2841768461354bede1a9d42841132997c98",
+      "version": "4.1.0"
+    },
+    {
+      "active_requires": [],
+      "filename": "chardet-5.2.0-py3-none-any.whl",
+      "license": "LGPL",
+      "name": "chardet",
+      "notice_members": [
+        {
+          "bytes": 26530,
+          "member": "chardet-5.2.0.dist-info/LICENSE",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        }
+      ],
+      "sha256": "e1cf59446890a00105fe7b7912492ea04b6e6f06d4b742b2c788469e34c82970",
+      "version": "5.2.0"
+    },
+    {
+      "active_requires": [],
+      "filename": "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "license": "MIT-CMU",
+      "name": "pillow",
+      "notice_members": [
+        {
+          "bytes": 70307,
+          "member": "pillow-13.0.0.dist-info/licenses/LICENSE",
+          "sha256": "dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce"
+        }
+      ],
+      "sha256": "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",
+      "version": "13.0.0"
+    }
+  ],
+  "font_fixture_sha256": {
+    "DejaVuSans-Bold.ttf": "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895",
+    "DejaVuSans.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+  },
+  "installed_distributions": {
+    "chardet": "5.2.0",
+    "goreecloud-cli-documentor": "0.25.1",
+    "pillow": "13.0.0",
+    "pip": "24.0",
+    "reportlab": "4.1.0"
+  },
+  "isolation": "Network-isolated disposable bubblewrap namespace and venv, namespace UID 0 mapped to unprivileged host UID only, read-only exact artifact inputs and verified font fixture; host permissions unchanged. Font trust checks themselves unchanged.",
+  "limitations": "Selected PDF tests only, synthetic namespace font staging is not additional host trust qualification; new pins are test fixtures only, not changed dependency declarations or distribution clearance.",
+  "log_sha256": "fc1126a35d93c9270a06bdf755f45dc9bfa675ae1d4e8324be20f05f2b788b89",
+  "pdf": {
+    "embedded_regular_bold": true,
+    "notice_verified": true,
+    "sha256": "1d0815ee00137a71d3efd7a10e9b9b836ad2842d5c0793c17e593dbeeb3cc77b"
+  },
+  "pip_check": "passed",
+  "schema_version": 1,
+  "source_commit": "87d2d544fb30db2cc9f899a995da52212d9c1393",
+  "target": "CPython 3.12.3 Linux x86_64",
+  "temporary_environment_removed": true,
+  "tests": {
+    "errors": 0,
+    "failures": 0,
+    "skips": 0,
+    "tests": 3
+  }
+}
