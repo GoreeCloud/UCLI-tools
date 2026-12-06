@@ -19,6 +19,7 @@ requires Mesh integration; none grants remote execution or production
 authorization. The ADM status, Documentor formats, wiki audit synthetic
 status and credential naming synthetic status projection contracts are
 development-qualified, based on Mesh PRs #149, #150, #151 and #152 respectively.
+Crypto classification is also development-qualified **only for fixed synthetic status/time projection** via [Mesh PR #159](https://github.com/GoreeCloud/mesh/pull/159), protected merge 6fc2530b2a8420ab48e7ffcca88b2a23e6d579d7, all four post-merge workflows passed. The local purpose/algorithm arguments are not remote inputs. Native discovery, inventory and runtime remain required-unqualified.
 Credential naming is limited to fixed synthetic input and status/time projection;
 local service, purpose and scope argument names are not remote inputs. Wiki audit qualification is limited to
 synthetic status/time projection of a fixed owner-controlled snapshot; local
