@@ -13,7 +13,10 @@ from ucli import managed_launcher as ml, selection
 
 @unittest.skipUnless(sys.platform == "linux" and platform.machine().lower() in ("x86_64","amd64"), "Linux AMD64 only")
 class LauncherTests(unittest.TestCase):
-    setUp = test_selection.SelectionTests.setUp
+    def setUp(self):
+        test_selection.SelectionTests.setUp(self)
+        p=patch("ucli.runtime_guard.fingerprint",return_value={"sha256":"fixture"})
+        p.start();self.addCleanup(p.stop)
 
     def policy(self, slots=None):
         allowed = self.root / "approvals"
@@ -25,7 +28,7 @@ class LauncherTests(unittest.TestCase):
         entries = {slot: {"approval_sha256": self.refs[slot][1], "catalog_sha256": "c"*64}
                    for slot in (slots or [self.a, self.b])}
         p = self.root / "policy.json"
-        raw = json.dumps({"schema_version":1,"runtime":ml._runtime(),"releases":entries}).encode()
+        raw = json.dumps({"schema_version":2,"runtime":ml._runtime(),"releases":entries}).encode()
         p.write_bytes(raw)
         p.chmod(0o600)
         return p, hashlib.sha256(raw).hexdigest()

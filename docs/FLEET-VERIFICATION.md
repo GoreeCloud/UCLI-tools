@@ -103,9 +103,9 @@ callable capability or a command dispatched by the selected UCLI itself.
     python3 -I -B -c 'import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module("ucli.managed_launcher",run_name="__main__")' TRUSTED_CONTROLLER WORKSPACE POLICY POLICY_SHA256 -- --version
 
 The owner supplies a separately approved private JSON policy and its exact
-SHA-256. Schema 1 contains only schema_version, runtime and releases. runtime
+SHA-256. Schema 2 contains only schema_version, runtime and releases. runtime
 contains entrypoint (absolute sys.executable), sha256 (resolved interpreter
-bytes), version (three integers), prefix (sys.prefix). releases maps up to 64
+bytes), version (three integers), prefix (sys.prefix), and import_tree (see below). releases maps up to 64
 exact commit IDs to approval_sha256 and catalog_sha256. Keep approved manifest
 files private at WORKSPACE/approvals/COMMIT.json, outside release slots.
 Policy is device-specific; never copy credentials or runtime assumptions.
@@ -127,3 +127,22 @@ inherits the invoking owner's environment and current directory; fixed probes
 use disposable state. This is not a sandbox, hostile same-UID defense or
 complete supply-chain attestation. The launcher does not change installed
 launchers. Use trusted quiescent workspaces and independently qualified code.
+
+
+## Runtime import-tree pin (policy schema 2)
+
+Schema 2 supersedes schema 1; do not auto-migrate or reuse its digest. The
+runtime object now includes import_tree: SHA-256, entry count, hashed bytes,
+and ordered standard import paths. On qualified Debian-style Python layouts,
+fingerprint stdlib, zip path, system/venv site-package roots and venv
+pyvenv.cfg, including absent roots, file modes and owners, symlink identity and
+approved regular target bytes. Reject unsafe modes, unexpected import paths,
+external links, changed files/directories and bounded-budget overflow
+(20,000 entries, 512 MiB). Symlink directories are not supported. The actual
+controller root is excluded and must be independently pinned. Record candidate
+evidence from independently trusted isolated runtime; no self-approval or
+automatic re-baseline. Host OS/package updates and bytecode changes can cause
+refusal; inspect and review a new policy before use. The check occurs after
+Python startup and is not native ELF/shared library, dynamic loader,
+transitive native dependency, hostile-host or complete runtime attestation.
+No new package installation. No live launcher deployment.

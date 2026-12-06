@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import activation, manifest, selection
+from . import activation, manifest, selection, runtime_guard
 
 LIMIT = 65536
 BOOT = ("import runpy,sys;sys.path.insert(0,sys.argv.pop(1));"
@@ -30,7 +30,8 @@ def _runtime():
     with resolved.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return {"entrypoint": str(executable), "sha256": digest,
-            "version": list(sys.version_info[:3]), "prefix": sys.prefix}
+            "version": list(sys.version_info[:3]), "prefix": sys.prefix,
+            "import_tree": runtime_guard.fingerprint()}
 
 
 def _policy(path, digest):
@@ -41,7 +42,7 @@ def _policy(path, digest):
         raise ValueError("launcher policy digest mismatch")
     obj = json.loads(raw.decode("utf-8"), object_pairs_hook=manifest.unique_pairs)
     if (not isinstance(obj, dict) or set(obj) != {"schema_version", "runtime", "releases"}
-            or type(obj["schema_version"]) is not int or obj["schema_version"] != 1
+            or type(obj["schema_version"]) is not int or obj["schema_version"] != 2
             or obj["runtime"] != _runtime()):
         raise ValueError("launcher runtime or policy mismatch")
     releases = obj["releases"]
