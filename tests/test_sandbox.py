@@ -95,3 +95,33 @@ class SandboxTests(unittest.TestCase):
             result = sandbox._execute(["true"])
         self.assertFalse(result["ok"])
         self.assertFalse(result["cleanup_confirmed"])
+
+    def test_syscall_policy_is_fixed(self):
+        args = sandbox._service_argv("ucli-sandbox-test.service", sandbox._argv(["true"]))
+        self.assertIn("--property=SystemCallArchitectures=native",args)
+        self.assertIn("--property=SystemCallErrorNumber=EACCES",args)
+        policy = next(x for x in args if x.startswith("--property=SystemCallFilter="))
+        for item in ("~@debug", "@raw-io", "@reboot", "@swap", "@module",
+                     "@clock", "@obsolete", "bpf", "userfaultfd", "keyctl",
+                     "add_key", "request_key", "personality"):
+            self.assertIn(item,policy.split("=",2)[-1].split())
+
+    def test_live_missing_syscall_filter_fails_closed(self):
+        if not sandbox.status()["available"]:
+            self.skipTest("system isolation unavailable")
+        properties = tuple(p for p in sandbox._PROPERTIES
+                           if not p.startswith("SystemCall"))
+        with patch("ucli.sandbox._PROPERTIES",properties):
+            result = sandbox._execute(["true"])
+        self.assertFalse(result["ok"], result)
+        self.assertTrue(result["cleanup_confirmed"],result)
+        self.assertIn("syscall policy verification failed",result["stderr"])
+
+    def test_live_syscall_filter_inside_payload(self):
+        status = sandbox.status()
+        if not status["available"]:
+            self.skipTest("system isolation unavailable")
+        self.assertTrue(status["syscall_filter_verified"])
+        result = sandbox.run(["python3","-I","-B","-c",
+             "import ctypes,errno; c=ctypes.CDLL(None,use_errno=True); assert c.personality(0xffffffff)==-1; assert ctypes.get_errno()==errno.EACCES"])
+        self.assertTrue(result["ok"],result)

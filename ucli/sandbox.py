@@ -15,7 +15,7 @@ BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
 WALL_SECONDS = 10
 TMP_BYTES = 16 * 1024 * 1024
-PROFILE = "offline-ephemeral-v2"
+PROFILE = "offline-ephemeral-v3"
 SYSTEMD_RUN = "/usr/bin/systemd-run"
 SYSTEMCTL = "/usr/bin/systemctl"
 
@@ -41,7 +41,7 @@ def _backend_ready():
 # Runs inside the transient service BEFORE invoking the sandbox. Never runs
 # caller-supplied code on the host. Refuse if any requested controller is absent
 # or the effective leaf limit is weaker than the fixed policy.
-_GUARD = """import os,sys,pathlib
+_GUARD = """import os,sys,pathlib,ctypes,errno
 try:
     line = next(x for x in pathlib.Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::/'))
     path = pathlib.Path('/sys/fs/cgroup') / line[4:]
@@ -51,10 +51,16 @@ try:
     if not (0 < limit('memory.max') <= 134217728 and limit('memory.swap.max') == 0
             and 0 < limit('pids.max') <= 32 and 0 < quota*2 <= period):
         raise ValueError()
-    if 'NoNewPrivs:\t1' not in pathlib.Path('/proc/self/status').read_text():
+    status = pathlib.Path('/proc/self/status').read_text()
+    if 'NoNewPrivs:\t1' not in status or 'Seccomp:\t2' not in status:
+        raise ValueError()
+    # A normally harmless personality query must be denied by the filter.
+    libc = ctypes.CDLL(None, use_errno=True)
+    ctypes.set_errno(0)
+    if libc.personality(0xffffffff) != -1 or ctypes.get_errno() != errno.EACCES:
         raise ValueError()
 except (OSError, ValueError, StopIteration):
-    sys.exit('sandbox cgroup policy verification failed')
+    sys.exit('sandbox cgroup or syscall policy verification failed')
 os.execv(sys.argv[1],sys.argv[1:])
 """
 
@@ -64,6 +70,8 @@ _PROPERTIES = (
     "KillMode=control-group", "SendSIGKILL=yes", "OOMPolicy=kill",
     "NoNewPrivileges=yes", "LimitCORE=0", "LimitCPU=5",
     "LimitAS=512M", "LimitFSIZE=65536", "LimitNOFILE=64",
+    "SystemCallArchitectures=native", "SystemCallErrorNumber=EACCES",
+    "SystemCallFilter=~@debug @raw-io @reboot @swap @module @clock @obsolete bpf userfaultfd keyctl add_key request_key personality",
 )
 
 def _manager_env():
@@ -156,31 +164,36 @@ def _execute(command):
                 "ok": proc.returncode == 0 and not timed_out
                       and cleanup_confirmed and not (stdout_limit or stderr_limit)}
 
-_PROBE = """import os,socket
+_PROBE = """import os,socket,ctypes,errno
 assert os.getcwd() == '/tmp'
 assert not any(os.path.exists(p) for p in ('/home','/root','/etc','/run','/usr/local'))
 assert set(n for _,n in socket.if_nameindex()) == {'lo'}
 assert os.statvfs('/usr/bin').f_flag & os.ST_RDONLY
 assert os.statvfs('/').f_flag & os.ST_RDONLY
 assert set(os.environ) <= {'PATH','HOME','LANG','PWD','LC_CTYPE'}
+assert 'Seccomp:\t2' in open('/proc/self/status').read()
+libc = ctypes.CDLL(None, use_errno=True)
+ctypes.set_errno(0)
+assert libc.personality(0xffffffff) == -1 and ctypes.get_errno() == errno.EACCES
 with open('/tmp/probe','x') as f: f.write('synthetic')
-print('ucli-sandbox-probe-v2')
+print('ucli-sandbox-probe-v3')
 """
 
 def status():
     result = {"profile": PROFILE, "backend": "bubblewrap", "available": False,
               "network_policy": "isolated", "host_workspace": False,
               "remote_execution": False, "scope": "reviewed-local-commands",
-              "aggregate_limits": False, "hostile_code_qualified": False}
+              "aggregate_limits": False, "syscall_filter_verified": False, "hostile_code_qualified": False}
     if not _backend_ready():
         result["reason"] = "trusted system backend or user cgroup manager unavailable"
         return result
     try:
         probe = _execute(["python3", "-I", "-B", "-c", _PROBE])
-        result["available"] = probe["ok"] and probe["stdout"] == "ucli-sandbox-probe-v2\n"
+        result["available"] = probe["ok"] and probe["stdout"] == "ucli-sandbox-probe-v3\n"
     except (OSError, ValueError):
         pass
     result["aggregate_limits"] = result["available"]
+    result["syscall_filter_verified"] = result["available"]
     if not result["available"]:
         result["reason"] = "isolation probe failed; no fallback"
     return result
