@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki
+from . import __version__, files, system, text, registry, manifest, wiki, credential
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -42,6 +42,8 @@ def parser():
     add(t,"json-format","format JSON to stdout",text.json_format,("path",))
     w=group("wiki","bounded read-only documentation integrity audit")
     add(w,"audit","verify a private Markdown snapshot against an approved manifest",wiki.audit,("root","manifest"))
+    cr=group("credential","local non-secret credential label recommendations; never enter secret values")
+    add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
