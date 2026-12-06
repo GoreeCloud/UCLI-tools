@@ -62,6 +62,10 @@ The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists comma
 
 Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli crypto inventory`, `ucli crypto classify key-establishment X25519MLKEM768`, `ucli crypto runtime`. These do not probe deployed security or establish compliance. Use only public algorithm identifiers. See [scope and Mesh qualification gates](docs/CRYPTO-READINESS.md).
 
+## Fleet verification, selection and managed launcher
+
+See [development fleet lifecycle](docs/FLEET-VERIFICATION.md). Owner-local; no production launcher replacement or remote execution.
+
 ## GitHub identity verification (Linux development candidate)
 
 `ucli github doctor` inspects only the approved local executable metadata. `ucli github verify` is an explicit, owner-local, identity-only network probe for a fine-grained PAT, not persistent authentication. See [security scope and qualification gates](docs/GITHUB-IDENTITY.md). Do not use real credentials in CI, remote terminals, development fixtures or unqualified deployments.
