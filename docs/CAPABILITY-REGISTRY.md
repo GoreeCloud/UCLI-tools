@@ -16,12 +16,16 @@ a claim that no other work remains. Metadata is independent of installed state.
 
 The inventory is deliberately not a tool-execution manifest. Every entry
 requires Mesh integration; none grants remote execution or production
-authorization. ADM status, Documentor formats, local wiki audit and separate
-headless OpenCloud wiki audit contracts are development-qualified, based on
-Mesh PRs #149, #150, #151 and #153 respectively. Both wiki qualifications are
-synthetic status/time projections only. Headless qualification uses actual
-protected UCLI source with a disposable synthetic helper, not live remote
-execution. Local argument names, including config, are not remote inputs. Module and core command surfaces are
+authorization. The ADM status, Documentor formats, local wiki audit, credential
+naming and separate headless OpenCloud wiki audit contracts are
+development-qualified, based on Mesh PRs #149, #150, #151, #152 and #153
+respectively.
+Credential naming is limited to fixed synthetic input and status/time projection;
+local service, purpose and scope argument names are not remote inputs. Both
+wiki qualifications are synthetic status/time projections only. Local wiki
+audit uses a fixed owner-controlled synthetic snapshot; headless qualification
+uses actual protected UCLI source with a disposable synthetic helper. Local
+argument names, including config, are not remote inputs. Module and core command surfaces are
 not collectively qualified. Other core and discovery commands remain
 required-unqualified until actual scoped Mesh checks pass. No arbitrary
 command dispatch, credentials, filesystem paths, environment inspection,
