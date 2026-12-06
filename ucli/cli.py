@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, evidence
+from . import __version__, files, system, text, registry, manifest, evidence
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -26,6 +26,8 @@ def parser():
     add(f,"duplicates","group potential duplicates by size and SHA-256",files.duplicates,("root",))
     add(f,"compare","compare two files by SHA-256 and size",files.compare,("left","right"))
     add(f,"copy","preview or create a new copy; never overwrite",files.copy,("source","destination"),True)
+    add(f,"manifest","emit a bounded regular-file SHA-256 tree manifest",manifest.snapshot,("root",))
+    add(f,"verify-manifest","compare a tree with an existing manifest",manifest.verify,("root","manifest_path"))
     s=group("system","local platform and resource inspection")
     add(s,"info","show OS and CPU count",system.info)
     add(s,"disk","show filesystem capacity",system.disk,("path",))
@@ -56,7 +58,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 0
+        return 1 if args.fn is manifest.verify and not result["matches"] else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

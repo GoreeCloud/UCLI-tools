@@ -27,6 +27,8 @@ CAPABILITIES = (
     Capability("ucli.file.duplicates", ("file", "duplicates"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.compare", ("file", "compare"), ("left", "right"), "local-read", "supported-hosts"),
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
+    Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
+    Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
     Capability("ucli.system.info", ("system", "info"), (), "local-read", "supported-hosts"),
     Capability("ucli.system.disk", ("system", "disk"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.system.memory", ("system", "memory"), (), "local-read", "linux-only"),
