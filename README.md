@@ -57,6 +57,21 @@ New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Me
 
 The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
 
+## Native Linux sandbox (development candidate)
+
+Run `ucli sandbox status` or `ucli sandbox run -- true`. Uses system Bubblewrap and a verified systemd user cgroup v2 service; fails closed when unavailable. Reviewed local code only, no host workspace or remote execution. See [sandbox](docs/SANDBOX.md) for limits and qualification.
+
+For reviewed non-secret curated inputs, use `ucli sandbox workspace /absolute/private/workspace -- cat example.txt`; the source is copied, never mounted directly. See the sandbox limits before use.
+
+For bounded reviewed Python fixtures, `ucli sandbox python-check ROOT` checks syntax without imports and `ucli sandbox python-test ROOT` runs offline standard-library unit tests. See docs/SANDBOX.md for limitations.
+
+For reviewed small pure-Python wheels, `ucli sandbox wheel-check ROOT` checks a restricted offline wheel format and SHA-256 RECORD consistency without installing or importing it. This is not provenance or malware verification.
+
+Reviewed bounded stdout bytes can be exported using `ucli sandbox export --apply ROOT /absolute/private/output/result.bin -- cat fixture.bin`; omit --apply for preview. No live destination mount, overwrite or automatic execution of exported data.
+
+Use `ucli sandbox monitor` for a one-shot aggregate local lifecycle snapshot, without running a payload or performing repairs.
+
+For tiny reviewed dependency-free flat Python fixtures, `ucli sandbox wheel-build ROOT DESTINATION --apply` generates a deterministic bounded wheel without importing source or running build hooks. Omit --apply to preview; independently inspect with wheel-check.
 
 ## Crypto readiness foundation (development candidate)
 

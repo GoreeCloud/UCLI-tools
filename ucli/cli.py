@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, sandbox, crypto
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -45,6 +45,26 @@ def parser():
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
+    sb=group("sandbox","local offline ephemeral Linux isolation (reviewed commands only)")
+    add(sb,"status","probe the native sandbox backend and isolation",sandbox.status)
+    run=sb.add_parser("run",help="run a reviewed system command in a disposable sandbox")
+    run.add_argument("command",nargs=argparse.REMAINDER)
+    run.set_defaults(fn=sandbox.run,params=("command",),mutates=False)
+    ws=sb.add_parser("workspace",help="run against a private curated read-only snapshot")
+    ws.add_argument("root")
+    ws.add_argument("command",nargs=argparse.REMAINDER)
+    ws.set_defaults(fn=sandbox.workspace,params=("root","command"),mutates=False)
+    add(sb,"python-check","compile reviewed Python source in the read-only sandbox (no imports)",sandbox.python_check,("root",))
+    add(sb,"python-test","compile and run reviewed offline Python unittest fixtures",sandbox.python_test,("root",))
+    add(sb,"wheel-check","inspect one reviewed pure-Python wheel offline without installing",sandbox.wheel_check,("root",))
+    exp=sb.add_parser("export",help="preview or explicitly export reviewed stdout bytes into a new private .bin file")
+    exp.add_argument("--apply",action="store_true",help="run and create new file; never overwrite; place before ROOT")
+    exp.add_argument("root")
+    exp.add_argument("destination")
+    exp.add_argument("command",nargs=argparse.REMAINDER)
+    exp.set_defaults(fn=sandbox.export,params=("root","destination","command"),mutates=True)
+    add(sb,"monitor","observe aggregate local sandbox lifecycle counts without executing or repairing",sandbox.monitor)
+    add(sb,"wheel-build","preview or build a small dependency-free reviewed Python wheel",sandbox.wheel_build,("root","destination"),True)
     q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
     add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
@@ -66,7 +86,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) or (args.fn is sandbox.status and not result["available"]) or (args.fn in (sandbox.run, sandbox.workspace, sandbox.python_check, sandbox.python_test, sandbox.wheel_check, sandbox.export, sandbox.monitor, sandbox.wheel_build) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
