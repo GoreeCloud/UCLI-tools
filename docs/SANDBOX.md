@@ -285,3 +285,20 @@ os.getuid was invoked after mocking backend readiness. Corrected only the
 mock fixtures to supply a synthetic manager environment; no platform gate
 was relaxed. Live Linux tests still use the actual environment. Reconciled
 main bb2de2f (Documentor source provenance) without overwriting its changes.
+
+### Abrupt-client recovery and literal argument qualification — December 6, 2026
+Synthetic Linux recovery tests verify literal percent and dollar specifiers,
+empty arguments, quotes, tabs and newlines round-trip unchanged. An owned
+test caller launches a uniquely named transient service with a fixed
+30-second synthetic sleep; after observing its active cgroup populated=1,
+the test kills only the caller. The independent 12-second service runtime
+ceiling must drain that cgroup (absent or populated=0) and terminate the
+service before the bounded observation deadline. Exact-unit teardown occurs
+only after the recovery assertion. No production service is targeted.
+This verifies one abrupt-caller-exit case, not host crashes, orphaned private
+workspace snapshots, every cancellation path or general hostile workload
+recovery. No automatic recovery action or new persistent monitor is added.
+
+The main-branch reconciliation at 36a2458 preserves the UCLI package tree
+829cc9b54705ad80ed405eb5930081f6ca201a05 pinned by draft Mesh PR #155.
+The new coverage is test-only; no new runtime privileges or package changes.
