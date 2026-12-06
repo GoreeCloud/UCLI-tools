@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from pathlib import Path
 from . import sandbox_workspace, sandbox_wheel, sandbox_export, sandbox_lifecycle
 
 BACKEND = "/usr/bin/bwrap"
@@ -45,6 +46,10 @@ def _backend_ready():
 _GUARD = """import os,sys,pathlib,ctypes,errno
 try:
     line = next(x for x in pathlib.Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::/'))
+    uid = os.getuid()
+    expected = '0::/user.slice/user-%d.slice/user@%d.service/app.slice/%s' % (uid,uid,sys.argv[1])
+    if line != expected:
+        raise ValueError()
     path = pathlib.Path('/sys/fs/cgroup') / line[4:]
     def limit(name):
         return int((path/name).read_text().strip())
@@ -62,7 +67,7 @@ try:
         raise ValueError()
 except (OSError, ValueError, StopIteration):
     sys.exit('sandbox cgroup or syscall policy verification failed')
-os.execv(sys.argv[1],sys.argv[1:])
+os.execv(sys.argv[2],sys.argv[2:])
 """
 
 _PROPERTIES = (
@@ -83,11 +88,37 @@ def _manager_env():
 def _service_argv(unit, argv):
     return [SYSTEMD_RUN, "--user", "--wait", "--pipe", "--quiet", "--collect",
             "--expand-environment=no", "--service-type=exec",
-            "--working-directory=/", "--unit="+unit,
+            "--working-directory=/", "--slice=app.slice", "--unit="+unit,
             *["--property="+p for p in _PROPERTIES],
-            "--", "/usr/bin/python3", "-I", "-B", "-c", _GUARD, *argv]
+            "--", "/usr/bin/python3", "-I", "-B", "-c", _GUARD, unit, *argv]
+
+def _cgroup_path(unit):
+    if not re.fullmatch(r"ucli-sandbox-[0-9a-f]{32}\.service",unit):
+        raise ValueError("invalid sandbox unit identity")
+    uid = os.getuid()
+    return Path("/sys/fs/cgroup/user.slice/user-%d.slice/user@%d.service/app.slice" % (uid,uid))/unit
+
+def _cgroup_drained(unit):
+    # The fixed service guard independently verifies this exact kernel path
+    # before any reviewed payload runs. The UUID is never caller supplied.
+    try:
+        path = _cgroup_path(unit)
+        try:
+            rows = (path/"cgroup.events").read_text().splitlines()
+        except FileNotFoundError:
+            # A missing events file alone is not proof of a removed cgroup.
+            try:
+                path.stat()
+            except FileNotFoundError:
+                return True
+            return False
+        return [row for row in rows if row.startswith("populated ")] == ["populated 0"]
+    except (OSError,ValueError):
+        return False
 
 def _stop(unit):
+    if not re.fullmatch(r"ucli-sandbox-[0-9a-f]{32}\.service",unit):
+        return False
     try:
         r = subprocess.run([SYSTEMCTL,"--user","stop",unit], env=_manager_env(),
                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -99,7 +130,7 @@ def _stop(unit):
                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=2)
         values = set(r.stdout.splitlines())
         return r.returncode == 0 and (b"LoadState=not-found" in values or
-                                       b"ActiveState=inactive" in values)
+                                       b"ActiveState=inactive" in values) and _cgroup_drained(unit)
     except (OSError,subprocess.SubprocessError):
         return False
 

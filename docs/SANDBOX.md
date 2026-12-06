@@ -302,3 +302,18 @@ recovery. No automatic recovery action or new persistent monitor is added.
 The main-branch reconciliation at 36a2458 preserves the UCLI package tree
 829cc9b54705ad80ed405eb5930081f6ca201a05 pinned by draft Mesh PR #155.
 The new coverage is test-only; no new runtime privileges or package changes.
+
+
+### Independent kernel cleanup admission — December 6, 2026
+The transient service explicitly uses the existing owner app.slice.
+Before any reviewed payload executes, the fixed guard compares its
+actual kernel cgroup path to the exact generated UUID service under the
+standard user.slice/user-UID.slice/user@UID.service/app.slice hierarchy.
+Unsupported layouts fail closed. After stop, require BOTH manager
+inactive/not-found state and the corresponding kernel cgroup removed or
+cgroup.events populated 0. A missing events file while its directory
+exists, malformed populated field or inaccessible evidence is non-success.
+Only the generated UUID-shaped unit may be stopped; no arbitrary service
+control. No changes to controller limits or user manager configuration.
+This strengthens normal cleanup checks, not host-crash or snapshot
+recovery. Same trusted owner/systemd/kernel assumptions apply.
