@@ -54,3 +54,5 @@ The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists comma
 Run `ucli sandbox status` or `ucli sandbox run -- true`. Uses system Bubblewrap and a verified systemd user cgroup v2 service; fails closed when unavailable. Reviewed local code only, no host workspace or remote execution. See [sandbox](docs/SANDBOX.md) for limits and qualification.
 
 For reviewed non-secret curated inputs, use `ucli sandbox workspace /absolute/private/workspace -- cat example.txt`; the source is copied, never mounted directly. See the sandbox limits before use.
+
+For bounded reviewed Python fixtures, `ucli sandbox python-check ROOT` checks syntax without imports and `ucli sandbox python-test ROOT` runs offline standard-library unit tests. See docs/SANDBOX.md for limitations.

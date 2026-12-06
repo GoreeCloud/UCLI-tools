@@ -230,3 +230,43 @@ def workspace(root, command):
         result = _execute(command, path)
         result["workspace"] = {"mode": "read-only-copy", **counts}
     return result
+
+
+# Fixed development workloads. No build hooks, installers, network or
+# caller-selected runner/options. Compilation never imports source modules.
+_PYTHON_CHECK = """import pathlib,sys
+root = pathlib.Path('/workspace')
+files = sorted(root.rglob('*.py'))
+if not files:
+    sys.exit('no Python source files in curated workspace')
+for path in files:
+    compile(path.read_bytes(), str(path.relative_to(root)), 'exec', dont_inherit=True)
+print('Python syntax checked: %d files' % len(files))
+"""
+
+_PYTHON_TEST = _PYTHON_CHECK + """
+import unittest
+tests = root / 'tests'
+if not tests.is_dir():
+    sys.exit('curated workspace requires a tests directory')
+# Explicitly admit only reviewed copied workspace code to the isolated
+# interpreter; -I/-S exclude ambient paths and distribution site hooks.
+sys.path.insert(0, str(root))
+suite = unittest.defaultTestLoader.discover(str(tests), pattern='test_*.py')
+if suite.countTestCases() == 0:
+    sys.exit('no unit tests discovered')
+result = unittest.TextTestRunner(verbosity=1).run(suite)
+if not result.wasSuccessful() or result.testsRun == len(result.skipped):
+    sys.exit(1)
+"""
+
+def _python_profile(root, name, payload):
+    result = workspace(root, ["python3", "-I", "-B", "-S", "-c", payload])
+    result["development_profile"] = name
+    return result
+
+def python_check(root):
+    return _python_profile(root, "python-syntax-v1", _PYTHON_CHECK)
+
+def python_test(root):
+    return _python_profile(root, "python-unittest-v1", _PYTHON_TEST)

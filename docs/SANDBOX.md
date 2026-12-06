@@ -75,6 +75,29 @@ Return includes aggregate input counts only, not original paths. Output may
 contain explicitly read input, so do not pass confidential data.
 No weaker fallback. Same V3 cgroup/seccomp profile and resource limits apply.
 
+## Fixed offline Python development profiles
+
+    ucli sandbox python-check /absolute/private/workspace
+    ucli sandbox python-test /absolute/private/workspace
+
+Both use the existing curated workspace copy and V3 containment, with
+the same 4 MiB/128-entry/depth-8 bounds, 128 MiB memory, 32 tasks, 50%
+single-CPU quota and 10 s client wall ceiling. No new backend or wider
+privileges. The fixed interpreter invocation is python3 -I -B -S.
+python-check compiles every copied .py file without importing it; an empty
+collection or syntax failure is non-success. python-test compiles first,
+then discovers test_*.py under the copied tests directory with standard
+library unittest. The copied source root is explicitly admitted to
+sys.path for reviewed test imports. Missing/empty or all-skipped suites
+and failed tests return non-success. Output remains capped and local;
+JSON adds development_profile (python-syntax-v1 or python-unittest-v1).
+Tests themselves execute code: use only reviewed, non-secret fixtures.
+Results are not tamper-proof attestations of untrusted tests. Do not
+pass secrets or family data. No package download, installation, build
+hooks, dependency resolution, artifact export, or source writeback.
+This is a small Python development/test profile, not a general package
+build or multi-language testing environment.
+
 ## Mesh boundary
 All sandbox commands are registered with required-unqualified Mesh state.
 Proposed versioned integration: permission-gated health/status projection only
@@ -145,3 +168,13 @@ snapshot admission correctly denied it. Set the fixture itself to mode 0600
 All 98 core tests passed, including 10 new workspace tests for bounds,
 link/special-file denial, private root, independent copy, cleanup, no
 fallback, read-only mount and no writeback.
+
+
+### Fixed Python profiles checkpoint — December 6, 2026
+Reconciled the registry conflict with main b664db5, retaining the
+upstream synthetic-only credential naming qualification and sandbox
+records. All 104 laptop core tests passed; six new profile tests cover
+fixed invocation, CLI failure, compile without imports, invalid/empty
+source, successful and failing isolated tests, zero/all-skipped denial,
+read-only source, no network and no bytecode writeback. All eight
+registry tests passed after reconciliation. No live source changed.
