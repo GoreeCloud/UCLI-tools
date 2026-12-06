@@ -1,5 +1,7 @@
 """Actual subprocess tests using a fictional, disposable helper only."""
+import contextlib
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -50,7 +52,7 @@ if mode=="oversize": raw=b"x"*(512*1024+1)
 out=pathlib.Path(sys.argv[7])
 assert not out.exists()
 out.write_bytes(raw)
-print(json.dumps({"etag":"fixture","file_id":"fixture","size":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}))
+print(json.dumps({"etag":"fixture","file_id":"fixture","size":len(raw),"sha256":"0"*64 if mode=="bad-meta" else hashlib.sha256(raw).hexdigest()}))
 '''.replace("NAMES", repr(context_source.RECORDS))
         self.helper.write_text(self.script)
         self.helper.chmod(0o700)
@@ -78,8 +80,12 @@ print(json.dumps({"etag":"fixture","file_id":"fixture","size":len(raw),"sha256":
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
 
     def test_actual_fixed_order_and_no_content_on_stdout(self):
-        with patch.dict(os.environ, {"DISPLAY": "fictional", "DBUS_SESSION_BUS_ADDRESS": "fictional"}):
+        stdout = io.StringIO()
+        with (patch.dict(os.environ, {"DISPLAY": "fictional", "DBUS_SESSION_BUS_ADDRESS": "fictional"}),
+              contextlib.redirect_stdout(stdout)):
             result = self.acquire()
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertNotIn("Synthetic", repr(result))
         self.assertEqual(tuple(result), context_source.RECORDS)
         self.assertEqual(result["Directive.md"], b"Synthetic Directive.md")
         self.assertEqual(self.calls()[0], ["--version"])
@@ -123,7 +129,7 @@ print(json.dumps({"etag":"fixture","file_id":"fixture","size":len(raw),"sha256":
         self.assertEqual(self.calls(), [])
 
     def test_drift_outage_oversize_and_recovery(self):
-        for mode in ("drift", "outage", "oversize"):
+        for mode in ("drift", "outage", "oversize", "bad-meta"):
             self.log.unlink(missing_ok=True)
             self.mode.write_text(mode)
             with self.assertRaisesRegex(context_source.AcquisitionRefused,

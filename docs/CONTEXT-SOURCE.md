@@ -14,7 +14,7 @@ pass the scheduled monitor config to this component.
 After config/manifest validation, version-check the pinned helper and issue
 only fixed snapshot reads. Each returned file and metadata receipt is
 validated before the next read. No link following, listings, writes, retry,
-partial result or previous-success cache. The immutable mapping is private
+partial result or previous-success cache. The immutable mapping has a redacted representation but is private
 in-process content; do not log, serialize to external systems or expose via
 Mesh. An AI owner-side adapter may convert it to a private dict for the
 separate AI context-admission component; verify exact cross-repository

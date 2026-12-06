@@ -4,6 +4,8 @@ Not a CLI, HTTP endpoint, Mesh grant or runtime loader. The caller must
 independently approve the exact config digest and source scope. Use only in
 a synchronous, single-threaded Linux worker with external resource controls.
 """
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 import hmac
 from pathlib import Path
 import subprocess
@@ -33,6 +35,20 @@ PER_READ = 10
 
 class AcquisitionRefused(ValueError):
     """Sanitized refusal, without record bytes, paths or credentials."""
+
+
+@dataclass(frozen=True, slots=True)
+class ContextSnapshot(Mapping):
+    _records: Mapping = field(repr=False)
+
+    def __getitem__(self, key):
+        return self._records[key]
+
+    def __iter__(self):
+        return iter(self._records)
+
+    def __len__(self):
+        return len(self._records)
 
 
 def refuse():
@@ -106,7 +122,7 @@ def acquire_context(config_path, approved_config_sha256, *, approved=False):
                 remaining -= len(raw)
         if time.monotonic() >= deadline:
             raise refuse()
-        return MappingProxyType(records)
+        return ContextSnapshot(MappingProxyType(records))
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, RecursionError,
             subprocess.SubprocessError):
         raise refuse() from None
