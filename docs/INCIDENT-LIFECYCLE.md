@@ -81,6 +81,8 @@ For optional local-only private record retention see [incident retention](INCIDE
 
 For opt-in automatic failure observation see [incident observation](INCIDENT-OBSERVATION.md).
 
+For non-overwriting follow-up snapshots see [incident extension](INCIDENT-EXTENSION.md).
+
 ## Mesh boundary and release gates
 
 The capability registry declares `ucli.incident.validate` as local-read and

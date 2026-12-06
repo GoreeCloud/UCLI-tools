@@ -32,6 +32,8 @@ On Linux, `incident retain SOURCE DESTINATION` previews exclusive private receip
 
 On Linux, `incident observe PRIVATE_DIR ucli.text.json-check INPUT --apply` runs a single supported local check and retains a minimal open failure record. Preview omits --apply. See [observation scope and limitations](docs/INCIDENT-OBSERVATION.md).
 
+On Linux, `incident extend PRIOR.json EVENT.json NEXT.json --apply` publishes a new validated follow-up snapshot without overwriting prior records; see [incident extension](docs/INCIDENT-EXTENSION.md).
+
 ## Tests
 
     python3 -m unittest discover -s tests -v
