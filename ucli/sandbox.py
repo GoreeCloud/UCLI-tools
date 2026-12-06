@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from . import sandbox_workspace
+from . import sandbox_workspace, sandbox_wheel
 
 BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
@@ -270,3 +270,8 @@ def python_check(root):
 
 def python_test(root):
     return _python_profile(root, "python-unittest-v1", _PYTHON_TEST)
+
+
+def wheel_check(root):
+    """Inspect a single reviewed pure-Python wheel without importing or installing."""
+    return _python_profile(root, "python-wheel-integrity-v1", sandbox_wheel.WHEEL_CHECK)

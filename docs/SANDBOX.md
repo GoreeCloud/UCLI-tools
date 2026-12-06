@@ -98,6 +98,32 @@ hooks, dependency resolution, artifact export, or source writeback.
 This is a small Python development/test profile, not a general package
 build or multi-language testing environment.
 
+## Offline wheel integrity inspection
+
+    ucli sandbox wheel-check /absolute/private/workspace
+
+Select a private curated directory containing exactly one reviewed small
+wheel, no other files. This intentionally narrow profile accepts simple
+distribution-version-py3-none-any.whl, Wheel-Version 1.0, purelib true,
+matching METADATA name/version and a complete SHA-256 RECORD. Based on
+the PyPA wheel format specification:
+https://packaging.python.org/en/latest/specifications/binary-distribution-format/
+This is a conservative subset, not a general wheel compatibility validator.
+No build, install, import, extraction, dependency resolution or network.
+The fixed standard-library inspector runs entirely in the existing V3
+read-only workspace sandbox. Outer input limit remains 4 MiB; ZIP limit
+256 members, 1 MiB per member, 8 MiB total expanded, bounded ASCII paths.
+Reject unsafe/ambiguous names, case collisions, file/directory collisions,
+symlinks, special entries, encryption, unsupported compression, .data,
+.pth and selected binary extensions, signatures and unsupported tags.
+Verify every member against its declared SHA-256 and byte count; RECORD
+itself must have empty hash and size. Return aggregate counts, no member
+contents or names on rejection. A matching RECORD is internal consistency,
+not publisher authentication, malware detection, license verification or
+proof of package safety. The purelib declaration does not prove the package
+contains no executable code. Independently verify provenance before use.
+No change to existing resource limits or reviewed-input requirement.
+
 ## Mesh boundary
 All sandbox commands are registered with required-unqualified Mesh state.
 Proposed versioned integration: permission-gated health/status projection only
@@ -178,3 +204,9 @@ fixed invocation, CLI failure, compile without imports, invalid/empty
 source, successful and failing isolated tests, zero/all-skipped denial,
 read-only source, no network and no bytecode writeback. All eight
 registry tests passed after reconciliation. No live source changed.
+
+
+### Wheel integrity checkpoint — December 6, 2026
+All seven targeted laptop tests passed: fixed invocation, valid synthetic
+wheel not imported, corrupt hash/missing RECORD entry, unsafe paths and
+extensions, link/case collision, expansion bound and unsupported metadata.

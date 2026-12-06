@@ -45,6 +45,7 @@ CAPABILITIES = (
     Capability("ucli.sandbox.workspace", ("sandbox", "workspace"), ("root", "command"), "local-execution", "linux-only", scope="reviewed-local-read-only-copy"),
     Capability("ucli.sandbox.python-check", ("sandbox", "python-check"), ("root",), "local-compute", "linux-only", scope="reviewed-local-python-syntax"),
     Capability("ucli.sandbox.python-test", ("sandbox", "python-test"), ("root",), "local-execution", "linux-only", scope="reviewed-local-python-unittest"),
+    Capability("ucli.sandbox.wheel-check", ("sandbox", "wheel-check"), ("root",), "local-compute", "linux-only", scope="reviewed-local-wheel-integrity"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
