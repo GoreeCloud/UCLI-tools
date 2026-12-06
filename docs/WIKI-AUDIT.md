@@ -23,10 +23,14 @@ shell dispatch, permissions or credential access. Not hardened against
 concurrent hostile directory replacement; do not use on untrusted mutable
 trees. Do not place private manifests or documents in a public repository.
 
-Mesh connection requirement: the capability registry advertises
-`ucli.wiki.audit` as required-unqualified. A future scoped owner-local
-adapter must bind its root and manifest to operator-approved configuration,
-reject caller-supplied paths, return only a bounded validated aggregate
-receipt, enforce Identity authorization and privacy/security policy, and
-test denial, timeout, malformed results and recovery. No automatic tool
-registration, network listener, deployment, or remote execution is enabled.
+Mesh development qualification: [Mesh PR #151](https://github.com/GoreeCloud/mesh/pull/151)
+merged at `247f7c9bbd9549b0c96af12d3a9f377ff52f12a4`. Its exact
+protected UCLI source pin passed synthetic clean, drift, recovery, denial,
+and malformed-receipt checks. The capability registry marks only the
+synthetic status/time projection development-qualified. The caller cannot
+select paths or manifests; local CLI argument names do not authorize remote
+execution. Injected fixture grants are not live Identity, GoreeShield or
+Wardveil policy. A production adapter still requires operator-bound immutable
+configuration, actual policy enforcement, bounded asynchronous transport,
+freshness, outage and recovery qualification. No automatic tool registration,
+network listener, deployment, scheduler or remote execution is enabled.
