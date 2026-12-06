@@ -108,7 +108,7 @@ def copy(src,dst,apply=False):
         return {"status":"preview","source":str(p),"destination":str(target),"bytes":s.st_size}
     # Exclusive create: no overwrite or automatic permission replication.
     with open_regular(p,s) as source:
-        fd = os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        fd = os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,"O_BINARY",0),0o600)
         try:
             with os.fdopen(fd,"wb") as out:
                 total = 0

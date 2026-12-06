@@ -14,7 +14,7 @@ class Tools(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.a=self.root/"a.txt"
-        self.a.write_text("hello world\n",encoding="utf-8")
+        self.a.write_bytes(b"hello world\n")
     def test_stat(self):
         self.assertEqual(files.inspect(self.a)["kind"],"file")
     def test_hash(self):
@@ -23,6 +23,11 @@ class Tools(unittest.TestCase):
         self.assertEqual(files.find(self.root,"*.txt"),[str(self.a)])
     def test_usage(self):
         self.assertEqual(files.usage(self.root)["logical_bytes"],12)
+    def test_crlf_storage_and_copy(self):
+        self.a.write_bytes(b"a\r\nb\r\n")
+        self.assertEqual(files.usage(self.root)["logical_bytes"],6)
+        b=self.root/"b"; files.copy(self.a,b,True)
+        self.assertEqual(b.read_bytes(),b"a\r\nb\r\n")
     def test_duplicates(self):
         b=self.root/"b"; b.write_bytes(self.a.read_bytes())
         self.assertEqual(len(files.duplicates(self.root)),1)
