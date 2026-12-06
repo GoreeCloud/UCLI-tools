@@ -93,3 +93,37 @@ per-command timeout, 1 MiB per-file and zero core dump limits. Not a sandbox:
 trusted code only; no network isolation, hostile descendant guarantee, runtime
 provenance or signed release claim. No version-specific dependency acceptance
 or live service access is inferred. Mesh remains required-unqualified.
+
+## Independent managed launcher (development candidate)
+
+Run the controller from independently reviewed source, not from its selected
+release. It is a local executable entrypoint, deliberately not a remotely
+callable capability or a command dispatched by the selected UCLI itself.
+
+    python3 -I -B -c 'import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module("ucli.managed_launcher",run_name="__main__")' TRUSTED_CONTROLLER WORKSPACE POLICY POLICY_SHA256 -- --version
+
+The owner supplies a separately approved private JSON policy and its exact
+SHA-256. Schema 1 contains only schema_version, runtime and releases. runtime
+contains entrypoint (absolute sys.executable), sha256 (resolved interpreter
+bytes), version (three integers), prefix (sys.prefix). releases maps up to 64
+exact commit IDs to approval_sha256 and catalog_sha256. Keep approved manifest
+files private at WORKSPACE/approvals/COMMIT.json, outside release slots.
+Policy is device-specific; never copy credentials or runtime assumptions.
+Neither selection metadata nor a payload-generated digest is authorization.
+Pin policy in the independently trusted wrapper; no mutable default, no
+automatic acceptance of main, no fallback. The existing protected installation
+must remain recoverable until qualification and review. Runtime pin covers
+interpreter bytes, entrypoint, Python version and prefix only, not its shared
+libraries, stdlib or dependency closure; still requires separate review.
+
+Every invocation verifies the selected release against the independent policy,
+private modes, payload approval and five fixed executable health checks, then
+reverifies bytes and permissions before literal argv exec. The cooperating
+workspace lock remains open across exec for the duration of the CLI process;
+a concurrent selection attempt fails closed. A local ordinary CLI failure is
+returned unchanged and never triggers rollback. No shell evaluation, remote
+entrypoint, privilege escalation, auto-recovery or scheduler. Normal CLI
+inherits the invoking owner's environment and current directory; fixed probes
+use disposable state. This is not a sandbox, hostile same-UID defense or
+complete supply-chain attestation. The launcher does not change installed
+launchers. Use trusted quiescent workspaces and independently qualified code.
