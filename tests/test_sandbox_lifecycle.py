@@ -17,7 +17,7 @@ class LifecycleTests(unittest.TestCase):
     def test_counts_and_minimization(self):
         data=json.dumps([row(i,s) for i,s in enumerate(("active","activating","inactive","failed"))])
         self.assertEqual(lifecycle.summarize(data),{"active":1,"transitioning":1,"inactive":1,"failed":1})
-        with patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",return_value=lifecycle.summarize(data)):
+        with patch.object(sandbox,"_manager_env",return_value={}),patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",return_value=lifecycle.summarize(data)):
             r=sandbox.monitor()
         self.assertTrue(r["observed"])
         self.assertFalse(r["ok"])
@@ -38,18 +38,18 @@ class LifecycleTests(unittest.TestCase):
                 lifecycle.summarize(data)
 
     def test_idle_and_unavailable(self):
-        with patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",return_value=lifecycle.summarize("[]")):
+        with patch.object(sandbox,"_manager_env",return_value={}),patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",return_value=lifecycle.summarize("[]")):
             self.assertTrue(sandbox.monitor()["idle"])
         with patch.object(sandbox,"_backend_ready",return_value=False),patch.object(lifecycle,"observe") as observe:
             self.assertFalse(sandbox.monitor()["observed"])
             observe.assert_not_called()
-        with patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",side_effect=subprocess.TimeoutExpired("private",3)):
+        with patch.object(sandbox,"_manager_env",return_value={}),patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",side_effect=subprocess.TimeoutExpired("private",3)):
             r=sandbox.monitor()
             self.assertFalse(r["ok"])
             self.assertNotIn("private",json.dumps(r))
 
     def test_monitor_does_not_execute_or_stop(self):
-        with patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",return_value=lifecycle.summarize("[]")),patch.object(sandbox,"_execute") as execute,patch.object(sandbox,"_stop") as stop:
+        with patch.object(sandbox,"_manager_env",return_value={}),patch.object(sandbox,"_backend_ready",return_value=True),patch.object(lifecycle,"observe",return_value=lifecycle.summarize("[]")),patch.object(sandbox,"_execute") as execute,patch.object(sandbox,"_stop") as stop:
             self.assertTrue(sandbox.monitor()["ok"])
             execute.assert_not_called()
             stop.assert_not_called()

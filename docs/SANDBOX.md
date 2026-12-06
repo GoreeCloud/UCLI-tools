@@ -278,3 +278,10 @@ Mesh required-unqualified and no remote execution.
 Initial fixed JSON query verified on systemd 255 and 257. Laptop live
 synthetic bounded sleep was observed active and then idle after confirmed
 cleanup. No persistent service installed or unrelated service changed.
+
+### Incident UCLI-SANDBOX-20261206-06 — Windows mocked lifecycle test
+Hosted Windows CI on 3a70fe5 failed three mocked tests because Linux-only
+os.getuid was invoked after mocking backend readiness. Corrected only the
+mock fixtures to supply a synthetic manager environment; no platform gate
+was relaxed. Live Linux tests still use the actual environment. Reconciled
+main bb2de2f (Documentor source provenance) without overwriting its changes.
