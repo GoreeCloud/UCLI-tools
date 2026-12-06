@@ -79,6 +79,12 @@ Synthetic minimal open example (no real operational data):
 
 For optional local-only private record retention see [incident retention](INCIDENT-RETENTION.md).
 
+For opt-in automatic failure observation see [incident observation](INCIDENT-OBSERVATION.md).
+
+For non-overwriting follow-up snapshots see [incident extension](INCIDENT-EXTENSION.md).
+
+For independently anchored snapshot verification see [incident lineage](INCIDENT-LINEAGE.md).
+
 ## Mesh boundary and release gates
 
 The capability registry declares `ucli.incident.validate` as local-read and

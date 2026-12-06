@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, incident, incident_retention
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, incident, incident_retention, incident_observation, incident_extension, incident_lineage
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -63,6 +63,9 @@ def parser():
     i=group("incident","private incident record validation")
     add(i,"validate","validate a bounded incident record without echoing contents",incident.validate,("path",))
     add(i,"retain","preview or exclusively retain a private validated incident record (Linux only)",incident_retention.retain,("source","destination"),True)
+    add(i,"observe","preview or explicitly observe one supported local read-only check and retain failures (Linux only)",incident_observation.observe,("directory","operation","operand"),True)
+    add(i,"extend","preview or exclusively publish a validated incident follow-up snapshot (Linux only)",incident_extension.extend,("source","event","destination"),True)
+    add(i,"verify-lineage","verify private incident snapshots against an independent manifest digest (Linux only)",incident_lineage.verify,("manifest","expected_sha256"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -80,7 +83,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn is incident_retention.retain and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn in (incident_retention.retain, incident_observation.observe, incident_extension.extend, incident_lineage.verify) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
