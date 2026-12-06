@@ -1,7 +1,7 @@
 """Local-only Linux sandbox candidate using the system Bubblewrap backend.
 
-Not a malware detonation environment: shared kernel, per-process limits,
-no aggregate cgroup enforcement. Only reviewed commands may be submitted.
+Not a malware detonation environment: shared kernel and trusted system runtime.
+Only reviewed commands may be submitted.
 """
 import os
 import re
@@ -9,23 +9,89 @@ import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 
 BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
 WALL_SECONDS = 10
 TMP_BYTES = 16 * 1024 * 1024
-PROFILE = "offline-ephemeral-v1"
+PROFILE = "offline-ephemeral-v2"
+SYSTEMD_RUN = "/usr/bin/systemd-run"
+SYSTEMCTL = "/usr/bin/systemctl"
 
-def _backend_ready():
+def _trusted(path):
     if sys.platform != "linux" or os.geteuid() == 0:
         return False
     try:
-        info = os.stat(BACKEND, follow_symlinks=False)
+        info = os.stat(path, follow_symlinks=False)
         return (stat.S_ISREG(info.st_mode) and info.st_uid == 0
                 and not info.st_mode & (stat.S_IWGRP | stat.S_IWOTH |
                                          stat.S_ISUID | stat.S_ISGID)
-                and os.access(BACKEND, os.X_OK))
+                and os.access(path, os.X_OK))
     except OSError:
+        return False
+
+def _backend_ready():
+    if sys.platform != "linux":
+        return False
+    return (all(_trusted(p) for p in (BACKEND, SYSTEMD_RUN, SYSTEMCTL)) and
+            os.path.exists("/sys/fs/cgroup/cgroup.controllers") and
+            os.path.exists("/run/user/%d/bus" % os.getuid()))
+
+# Runs inside the transient service BEFORE invoking the sandbox. Never runs
+# caller-supplied code on the host. Refuse if any requested controller is absent
+# or the effective leaf limit is weaker than the fixed policy.
+_GUARD = """import os,sys,pathlib
+try:
+    line = next(x for x in pathlib.Path('/proc/self/cgroup').read_text().splitlines() if x.startswith('0::/'))
+    path = pathlib.Path('/sys/fs/cgroup') / line[4:]
+    def limit(name):
+        return int((path/name).read_text().strip())
+    quota,period = map(int,(path/'cpu.max').read_text().split())
+    if not (0 < limit('memory.max') <= 134217728 and limit('memory.swap.max') == 0
+            and 0 < limit('pids.max') <= 32 and 0 < quota*2 <= period):
+        raise ValueError()
+    if 'NoNewPrivs:\t1' not in pathlib.Path('/proc/self/status').read_text():
+        raise ValueError()
+except (OSError, ValueError, StopIteration):
+    sys.exit('sandbox cgroup policy verification failed')
+os.execv(sys.argv[1],sys.argv[1:])
+"""
+
+_PROPERTIES = (
+    "MemoryMax=128M", "MemorySwapMax=0", "TasksMax=32", "CPUQuota=50%",
+    "RuntimeMaxSec=12s", "TimeoutStartSec=5s", "TimeoutStopSec=1s",
+    "KillMode=control-group", "SendSIGKILL=yes", "OOMPolicy=kill",
+    "NoNewPrivileges=yes", "LimitCORE=0", "LimitCPU=5",
+    "LimitAS=512M", "LimitFSIZE=65536", "LimitNOFILE=64",
+)
+
+def _manager_env():
+    runtime = "/run/user/%d" % os.getuid()
+    return {"PATH": "/usr/bin", "LANG": "C", "XDG_RUNTIME_DIR": runtime,
+            "DBUS_SESSION_BUS_ADDRESS": "unix:path=" + runtime + "/bus"}
+
+def _service_argv(unit, argv):
+    return [SYSTEMD_RUN, "--user", "--wait", "--pipe", "--quiet", "--collect",
+            "--expand-environment=no", "--service-type=exec",
+            "--working-directory=/", "--unit="+unit,
+            *["--property="+p for p in _PROPERTIES],
+            "--", "/usr/bin/python3", "-I", "-B", "-c", _GUARD, *argv]
+
+def _stop(unit):
+    try:
+        r = subprocess.run([SYSTEMCTL,"--user","stop",unit], env=_manager_env(),
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=4)
+        # Independently read state after the synchronous stop request. A
+        # collected transient service may no longer exist.
+        r = subprocess.run([SYSTEMCTL,"--user","show","--property=ActiveState",
+                            "--property=LoadState",unit],env=_manager_env(),stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=2)
+        values = set(r.stdout.splitlines())
+        return r.returncode == 0 and (b"LoadState=not-found" in values or
+                                       b"ActiveState=inactive" in values)
+    except (OSError,subprocess.SubprocessError):
         return False
 
 def _argv(command):
@@ -54,42 +120,29 @@ def _argv(command):
              "/usr/bin/" + command[0], *command[1:]]
     return args
 
-def _limits():
-    import resource
-    for key, limit in ((resource.RLIMIT_CORE, 0),
-                       (resource.RLIMIT_CPU, 5),
-                       (resource.RLIMIT_AS, 512 * 1024 * 1024),
-                       (resource.RLIMIT_FSIZE, OUTPUT_LIMIT),
-                       (resource.RLIMIT_NOFILE, 64),
-                       (resource.RLIMIT_NPROC, 2048)):
-        _, hard = resource.getrlimit(key)
-        target = limit if hard == resource.RLIM_INFINITY else min(limit, hard)
-        resource.setrlimit(key, (target, target))
-
 def _execute(command):
     argv = _argv(command)
     if not _backend_ready():
-        raise ValueError("sandbox unavailable: requires non-root Linux and trusted system Bubblewrap")
-    # This entry point is a single-threaded local CLI. Do not invoke in a
-    # threaded service: preexec_fn is not thread-safe.
+        raise ValueError("sandbox unavailable: trusted system backend and user cgroup manager required")
+    unit = "ucli-sandbox-" + uuid.uuid4().hex + ".service"
     with tempfile.TemporaryFile(dir="/tmp") as out, tempfile.TemporaryFile(dir="/tmp") as err:
         try:
-            proc = subprocess.Popen(argv, cwd="/", env={"PATH": "/usr/bin", "LANG": "C"},
-                                    stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                                    close_fds=True, preexec_fn=_limits)
+            proc = subprocess.Popen(_service_argv(unit, argv), cwd="/",
+                                    env=_manager_env(), stdin=subprocess.DEVNULL,
+                                    stdout=out, stderr=err, close_fds=True)
         except (OSError, subprocess.SubprocessError):
             raise ValueError("sandbox startup failed; no unsandboxed fallback") from None
         timed_out = False
+        cleanup_confirmed = False
         try:
             proc.wait(timeout=WALL_SECONDS)
         except subprocess.TimeoutExpired:
             timed_out = True
-            proc.kill()
-            proc.wait()
         finally:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+            cleanup_confirmed = _stop(unit)
         def capture(stream):
             stream.seek(0)
             data = stream.read(OUTPUT_LIMIT)
@@ -97,10 +150,11 @@ def _execute(command):
         stdout, stdout_limit = capture(out)
         stderr, stderr_limit = capture(err)
         return {"profile": PROFILE, "exit_code": proc.returncode,
-                "timed_out": timed_out, "stdout": stdout, "stderr": stderr,
+                "timed_out": timed_out, "cleanup_confirmed": cleanup_confirmed,
+                "stdout": stdout, "stderr": stderr,
                 "output_limit_reached": stdout_limit or stderr_limit,
                 "ok": proc.returncode == 0 and not timed_out
-                      and not (stdout_limit or stderr_limit)}
+                      and cleanup_confirmed and not (stdout_limit or stderr_limit)}
 
 _PROBE = """import os,socket
 assert os.getcwd() == '/tmp'
@@ -110,7 +164,7 @@ assert os.statvfs('/usr/bin').f_flag & os.ST_RDONLY
 assert os.statvfs('/').f_flag & os.ST_RDONLY
 assert set(os.environ) <= {'PATH','HOME','LANG','PWD','LC_CTYPE'}
 with open('/tmp/probe','x') as f: f.write('synthetic')
-print('ucli-sandbox-probe-v1')
+print('ucli-sandbox-probe-v2')
 """
 
 def status():
@@ -119,13 +173,14 @@ def status():
               "remote_execution": False, "scope": "reviewed-local-commands",
               "aggregate_limits": False, "hostile_code_qualified": False}
     if not _backend_ready():
-        result["reason"] = "trusted system backend unavailable or root/unsupported host"
+        result["reason"] = "trusted system backend or user cgroup manager unavailable"
         return result
     try:
         probe = _execute(["python3", "-I", "-B", "-c", _PROBE])
-        result["available"] = probe["ok"] and probe["stdout"] == "ucli-sandbox-probe-v1\n"
+        result["available"] = probe["ok"] and probe["stdout"] == "ucli-sandbox-probe-v2\n"
     except (OSError, ValueError):
         pass
+    result["aggregate_limits"] = result["available"]
     if not result["available"]:
         result["reason"] = "isolation probe failed; no fallback"
     return result

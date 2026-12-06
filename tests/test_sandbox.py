@@ -61,3 +61,37 @@ class SandboxTests(unittest.TestCase):
             result = sandbox._execute(["sleep", "3"])
         self.assertTrue(result["timed_out"])
         self.assertFalse(result["ok"])
+
+    def test_transient_unit_policy(self):
+        argv = sandbox._service_argv("ucli-sandbox-test.service", sandbox._argv(["true", "$HOME"]))
+        for policy in ("MemoryMax=128M", "MemorySwapMax=0", "TasksMax=32",
+                       "CPUQuota=50%", "KillMode=control-group", "NoNewPrivileges=yes",
+                       "RuntimeMaxSec=12s", "LimitCORE=0"):
+            self.assertIn("--property="+policy, argv)
+        self.assertIn("--expand-environment=no", argv)
+        self.assertEqual(argv[-1], "$HOME")
+        self.assertNotIn("--scope", argv)
+
+    def test_live_literal_arguments_and_descendant_cleanup(self):
+        if not sandbox.status()["available"]:
+            self.skipTest("system isolation unavailable")
+        result = sandbox.run(["python3", "-I", "-B", "-c",
+                              "import sys; print(sys.argv[1])", "$HOME"])
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["stdout"], "$HOME\n")
+        # Small bounded synthetic child; no stress/fork bomb.
+        with patch("ucli.sandbox.WALL_SECONDS", 1.0):
+            result = sandbox._execute(["python3", "-I", "-B", "-c",
+                  "import subprocess,time; subprocess.Popen(['sleep','5'],start_new_session=True); print('child-started',flush=True); time.sleep(5)"])
+        self.assertTrue(result["timed_out"], result)
+        self.assertIn("child-started",result["stdout"])
+        self.assertTrue(result["cleanup_confirmed"],result)
+        self.assertFalse(result["ok"])
+
+    def test_cleanup_failure_not_success(self):
+        if not sandbox.status()["available"]:
+            self.skipTest("system isolation unavailable")
+        with patch("ucli.sandbox._stop", return_value=False):
+            result = sandbox._execute(["true"])
+        self.assertFalse(result["ok"])
+        self.assertFalse(result["cleanup_confirmed"])
