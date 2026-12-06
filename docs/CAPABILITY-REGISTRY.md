@@ -16,9 +16,11 @@ a claim that no other work remains. Metadata is independent of installed state.
 
 The inventory is deliberately not a tool-execution manifest. Every entry
 requires Mesh integration; none grants remote execution or production
-authorization. The ADM status, Documentor formats and wiki audit synthetic
-status projection contracts are development-qualified, based on Mesh PRs
-#149, #150 and #151 respectively. Wiki audit qualification is limited to
+authorization. The ADM status, Documentor formats, wiki audit synthetic
+status and credential naming synthetic status projection contracts are
+development-qualified, based on Mesh PRs #149, #150, #151 and #152 respectively.
+Credential naming is limited to fixed synthetic input and status/time projection;
+local service, purpose and scope argument names are not remote inputs. Wiki audit qualification is limited to
 synthetic status/time projection of a fixed owner-controlled snapshot; local
 argument names are not remote inputs. Module and core command surfaces are
 not collectively qualified. Other core and discovery commands remain

@@ -1,0 +1,49 @@
+{
+  "core_wheel_sha256": "8d7983ced4f3e0b9b6599289a2375922a222d90dda493bb0cfdaca5ae9136fc4",
+  "limits": "Selected presentation and encrypted history/rekey suites only; no PyPI PDF extra qualification, legal clearance, Mesh connection or release authorization.",
+  "results": [
+    {
+      "distributions": {
+        "goreecloud-cli-documentor": "0.25.1",
+        "lxml": "6.2.1",
+        "pillow": "13.0.0",
+        "pip": "24.0",
+        "python-pptx": "1.0.2",
+        "typing-extensions": "4.16.0",
+        "xlsxwriter": "3.3.5"
+      },
+      "extra": "presentation",
+      "log_sha256": "abbc30631d2635e73fbf04bdb88a128380cdfd6dbd2ec97d409c24805cf21bfb",
+      "pip_check": "passed",
+      "tests": {
+        "errors": 0,
+        "failures": 0,
+        "skips": 0,
+        "tests": 5
+      }
+    },
+    {
+      "distributions": {
+        "cffi": "2.1.1",
+        "cryptography": "51.0.0",
+        "goreecloud-cli-documentor": "0.25.1",
+        "pip": "24.0",
+        "pycparser": "3.12"
+      },
+      "extra": "recovery",
+      "log_sha256": "3d2a816cb988efad72a9636a717c64ef7a3b563389bce4b873037af9c024baa8",
+      "pip_check": "passed",
+      "tests": {
+        "errors": 0,
+        "failures": 0,
+        "skips": 0,
+        "tests": 10
+      }
+    }
+  ],
+  "schema_version": 1,
+  "source_commit": "87d2d544fb30db2cc9f899a995da52212d9c1393",
+  "target": "CPython 3.12.3 Linux x86_64",
+  "temporary_environments_removed": true,
+  "test_isolation": "Disposable venvs in bubblewrap 0.10.0, network namespace with loopback only, cleared environment, read-only /usr and verified artifact inputs, private scratch only, offline no-index hash-pinned wheel installation"
+}
