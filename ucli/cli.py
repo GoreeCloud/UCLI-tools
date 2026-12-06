@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, github
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, github
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -52,6 +52,7 @@ def parser():
     add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
     add(q,"runtime","show Python TLS library metadata; no service or capability probe",crypto.runtime)
+    add(q,"discover","Linux-only isolated native algorithm listings; no live connection",crypto_native.discover)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
