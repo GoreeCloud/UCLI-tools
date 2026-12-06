@@ -129,9 +129,39 @@ test fixtures, not changes to runtime dependency declarations. The
 laptop's default cryptography 41.0.7 remains below the declared minimum
 43; do not silently upgrade host packages.
 
+## Source provenance and distribution boundary
+
+All 29 packaged Python source blobs in the reviewed UCLI tree match the
+preserved original Documentor v0.25.1 release exactly. The scoped module
+tree contained 76 regular UTF-8 files and no tracked native binaries or
+font assets. The historical release has 27 commits with the GoreeCloud
+author label; this is supporting history, not independent proof of
+copyright ownership. See [source-rights-boundary.json](source-rights-boundary.json).
+
+The exact core wheel includes the MIT license and the original DejaVu
+font notice in the PDF renderer, but no bundled third-party dependency
+wheel, native library or font binary. Optional dependencies are separate
+distributions. The isolated PDF fixture uses chardet 5.2.0: its wheel
+declares LGPL and contains the LGPL 2.1 license text. Do not extend the
+core MIT grant to that dependency or infer redistribution clearance
+from successful execution. Any proposed combined installer or dependency
+bundle requires a separate reviewed inventory, applicable notices,
+component/source correspondence and redistribution disposition before
+distribution. System tools and fonts remain separately installed.
+
+Seven exact version-specific upstream source distributions (six native
+dependency packages and chardet) were obtained from official PyPI
+metadata, SHA-256 checked and inspected as bounded archives without
+extracting or executing their contents. Fourteen source notice members
+and build manifest paths are inventoried in
+[sdist-inventory.json](sdist-inventory.json). Source archive availability
+does not prove the precise wheel build inputs, statically linked
+component correspondence or complete distribution obligations. No
+third-party source archives are included in this repository or release.
+
 ## Remaining acceptance gates
 
-- Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels and dynamic dependency inventories are preserved; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
+- Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels, dynamic dependency inventories and version-specific source archives are preserved; exact binary-to-source correspondence and all applicable obligations remain review-dependent.
 - Complete system-tool and native component rights review. All three selected optional runtime suites passed in isolated pinned Linux environments; other platforms and broader acceptance remain separate gates. The specific DejaVu 2.37-8 generated-output notice and embedding checks passed; other font or output changes require separate review. Do not assume a permissive package-level declaration covers all contents.
 - Confirm source and asset provenance, complete rights and notice disposition, artifact digest binding, and existing release acceptance requirements. Keep #5 open.
 - No new runtime dependency, feature, installation, release, signing or production change is introduced by this checkpoint.

@@ -1,0 +1,200 @@
+{
+  "failures": [],
+  "packages": [
+    {
+      "archive_members": 264,
+      "build_manifest_paths": [
+        "cffi-2.1.1/pyproject.toml",
+        "cffi-2.1.1/setup.cfg",
+        "cffi-2.1.1/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/distutils_module/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/distutils_package_1/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/distutils_package_2/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/infrastructure/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/setuptools_module/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/setuptools_package_1/setup.py",
+        "cffi-2.1.1/testing/cffi0/snippets/setuptools_package_2/setup.py",
+        "cffi-2.1.1/testing/cffi1/cffi_gen_src_examples/common/pyproject.toml",
+        "cffi-2.1.1/testing/cffi1/cffi_gen_src_examples/exec_python_example/pyproject.toml",
+        "cffi-2.1.1/testing/cffi1/cffi_gen_src_examples/read_sources_example/pyproject.toml"
+      ],
+      "bytes": 530807,
+      "filename": "cffi-2.1.1.tar.gz",
+      "name": "cffi",
+      "notice_members": [
+        {
+          "bytes": 1123,
+          "member": "cffi-2.1.1/LICENSE",
+          "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+        }
+      ],
+      "sha256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be",
+      "version": "2.1.1"
+    },
+    {
+      "archive_members": 487,
+      "build_manifest_paths": [
+        "cryptography-51.0.0/Cargo.lock",
+        "cryptography-51.0.0/Cargo.toml",
+        "cryptography-51.0.0/docs/development/custom-vectors/aes-192-gcm-siv/verify-aes192gcmsiv/Cargo.toml",
+        "cryptography-51.0.0/pyproject.toml",
+        "cryptography-51.0.0/src/rust/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-cffi/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-crypto/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-keepalive/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-key-parsing/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-openssl/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-x509/Cargo.toml",
+        "cryptography-51.0.0/src/rust/cryptography-x509-verification/Cargo.toml"
+      ],
+      "bytes": 908851,
+      "filename": "cryptography-51.0.0.tar.gz",
+      "name": "cryptography",
+      "notice_members": [
+        {
+          "bytes": 197,
+          "member": "cryptography-51.0.0/LICENSE",
+          "sha256": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb"
+        },
+        {
+          "bytes": 11360,
+          "member": "cryptography-51.0.0/LICENSE.APACHE",
+          "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+        },
+        {
+          "bytes": 1532,
+          "member": "cryptography-51.0.0/LICENSE.BSD",
+          "sha256": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+        }
+      ],
+      "sha256": "e0de4d4939458eb3e8efac86b398959959930babc6931572792f9ba8e5c5d47d",
+      "version": "51.0.0"
+    },
+    {
+      "archive_members": 285,
+      "build_manifest_paths": [
+        "pydantic_core-2.50.5/Cargo.lock",
+        "pydantic_core-2.50.5/Cargo.toml",
+        "pydantic_core-2.50.5/pyproject.toml"
+      ],
+      "bytes": 523285,
+      "filename": "pydantic_core-2.50.5.tar.gz",
+      "name": "pydantic_core",
+      "notice_members": [
+        {
+          "bytes": 1080,
+          "member": "pydantic_core-2.50.5/LICENSE",
+          "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
+        }
+      ],
+      "sha256": "1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d",
+      "version": "2.50.5"
+    },
+    {
+      "archive_members": 30,
+      "build_manifest_paths": [
+        "rpds_py-2026.9.1/Cargo.lock",
+        "rpds_py-2026.9.1/Cargo.toml",
+        "rpds_py-2026.9.1/pyproject.toml"
+      ],
+      "bytes": 63948,
+      "filename": "rpds_py-2026.9.1.tar.gz",
+      "name": "rpds-py",
+      "notice_members": [
+        {
+          "bytes": 1057,
+          "member": "rpds_py-2026.9.1/LICENSE",
+          "sha256": "314e4e91be3baa93c0fb4bccc9e4e97cd643eb839b065af921782c2175fe9909"
+        }
+      ],
+      "sha256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+      "version": "2026.9.1"
+    },
+    {
+      "archive_members": 511,
+      "build_manifest_paths": [
+        "lxml-6.2.1/pyproject.toml",
+        "lxml-6.2.1/setup.cfg",
+        "lxml-6.2.1/setup.py"
+      ],
+      "bytes": 4483231,
+      "filename": "lxml-6.2.1.tar.gz",
+      "name": "lxml",
+      "notice_members": [
+        {
+          "bytes": 1507,
+          "member": "lxml-6.2.1/LICENSE.txt",
+          "sha256": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855"
+        }
+      ],
+      "sha256": "6cb01e7459e7a99d0e446ef323ec4e2c50549407d606756d1ed5f3e0dc82b8c6",
+      "version": "6.2.1"
+    },
+    {
+      "archive_members": 1782,
+      "build_manifest_paths": [
+        "pillow-13.0.0/pyproject.toml",
+        "pillow-13.0.0/setup.cfg",
+        "pillow-13.0.0/setup.py"
+      ],
+      "bytes": 47058631,
+      "filename": "pillow-13.0.0.tar.gz",
+      "name": "pillow",
+      "notice_members": [
+        {
+          "bytes": 1457,
+          "member": "pillow-13.0.0/LICENSE",
+          "sha256": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b"
+        },
+        {
+          "bytes": 4950,
+          "member": "pillow-13.0.0/Tests/fonts/DejaVuSans/LICENSE.txt",
+          "sha256": "ba4aee7ef5b2ebc285e76df2497953d8a6e7480bc249f4e0a55f1199a3396622"
+        },
+        {
+          "bytes": 1676,
+          "member": "pillow-13.0.0/Tests/fonts/LICENSE.txt",
+          "sha256": "b79f6f6a2fc060b2e0a6e7a6946c446ae199bec07b92a3df1295975e25c4d96b"
+        },
+        {
+          "bytes": 1160,
+          "member": "pillow-13.0.0/Tests/icc/LICENSE.txt",
+          "sha256": "09e62757edb34e284bc11c54e3429b438d9db37f46c9cb36bd57b1b25ae36184"
+        },
+        {
+          "bytes": 1475,
+          "member": "pillow-13.0.0/docs/COPYING",
+          "sha256": "d44ce2bbf81806be0eb34ec0ecb0cb013ccd56a94057daf214fb7381adde8f0c"
+        },
+        {
+          "bytes": 1180,
+          "member": "pillow-13.0.0/src/thirdparty/raqm/COPYING",
+          "sha256": "f6baa5c872ed0c35cde377735f930d97a23e08065d87cf34d766b3aad5beed1e"
+        }
+      ],
+      "sha256": "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510",
+      "version": "13.0.0"
+    },
+    {
+      "archive_members": 560,
+      "build_manifest_paths": [
+        "chardet-5.2.0/pyproject.toml",
+        "chardet-5.2.0/setup.cfg"
+      ],
+      "bytes": 2069618,
+      "filename": "chardet-5.2.0.tar.gz",
+      "name": "chardet",
+      "notice_members": [
+        {
+          "bytes": 26530,
+          "member": "chardet-5.2.0/LICENSE",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        }
+      ],
+      "sha256": "1b3b6ff479a8c414bc3fa2c0852995695c4a026dcd6d0633b2dd092ca39c1cf7",
+      "version": "5.2.0"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Official version-specific source archives, hash verified and inspected without extracting or executing source. Not proof of exact wheel build correspondence or legal clearance."
+}

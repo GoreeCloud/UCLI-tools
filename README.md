@@ -47,6 +47,14 @@ License: [MIT](LICENSE) for original UCLI source; separate third-party rights ap
 
 Module-specific version numbers, package names, release-signing identities and legacy executable entry points are compatibility identifiers, not separate product ownership. No implicit installation, download, network access or command execution occurs on root help.
 
+## UCLI-first operations
+
+Use UCLI tools every chance possible during authorized GoreeCloud work.
+Discover and verify suitable capabilities before selecting alternatives;
+record necessary fallbacks and develop reusable gaps within UCLI.
+See [mandatory UCLI-first tool selection](docs/CAPABILITY-POLICY.md#mandatory-ucli-first-tool-selection).
+Local development use never implies production or remote authorization.
+
 ## Mandatory development policy
 
 New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Mesh connection qualification. See [mandatory capability-gap development and Mesh integration](docs/CAPABILITY-POLICY.md).

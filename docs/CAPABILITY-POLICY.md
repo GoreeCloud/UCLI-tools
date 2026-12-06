@@ -6,6 +6,27 @@ Whenever authorized GoreeCloud work identifies a missing feature or tool that ca
 
 Every new utility requires a scoped connection with [GoreeCloud Mesh](https://github.com/GoreeCloud/mesh). Define versioned capability discovery, inputs/outputs, permission and risk classification, data handling, health/failure behavior and an appropriate API, MCP or other approved adapter. Apply GoreeCloud Identity, GoreeShield, Wardveil and applicable GoreeCloud UI requirements. Deny by default, enforce authorization at both boundaries, minimize data, preserve offline operation when appropriate and never automatically expose services.
 
+## Mandatory UCLI-first tool selection
+
+Founder directive — December 6, 2026: **Use UCLI tools every chance possible.**
+
+During authorized GoreeCloud work, prefer a verified, suitable UCLI command
+or module before an ad hoc script or direct alternative. Inspect the
+installed version, relevant registry entry, command help, host, scope,
+permissions, risk, resource limits and qualification. Use UCLI for safe
+validation and readback as well as the primary operation.
+
+If a capability is missing, unsupported, stale, blocked or unqualified
+for the intended scope, use an approved native CLI/API or guarded service
+interface only as necessary. Record the specific reason, alternative,
+verified outcome and any reusable capability gap in the canonical CLI
+registry. Follow the failure/remediation and mandatory capability-gap
+development policies. Preserve explicit owner requirements, specialist
+interfaces and authoritative storage access; do not force UCLI where
+incorrect or unsafe. Local development use does not authorize remote
+execution, production use or bypassing Mesh qualification, security,
+approval, fleet deployment, sandbox or release gates.
+
 ## Required acceptance checklist
 
 - Verify the gap, existing capabilities, ownership and requirements before implementation.
