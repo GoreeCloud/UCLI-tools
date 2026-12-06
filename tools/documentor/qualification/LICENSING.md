@@ -65,7 +65,37 @@ The hash-bound inventory of the exact wheel, dependency filenames, SHA-256 hashe
 
 ## System qualification tools
 
-The hosted job recorded ReportLab 4.1.0-4, Poppler utilities 24.02.0-1ubuntu9.11 and LibreOffice Writer/Calc/Impress 4:24.2.7-0ubuntu0.24.04.7. DejaVu font files were staged from the signed distribution package for the PDF test. These are qualification tools and are not in the core wheel. The same hosted log confirms fonts-dejavu-core 2.37-8 was already installed. Complete copyright and embedded-font rights review remains pending. The authorized laptop has ReportLab 4.1.0-4, fonts-dejavu-core 2.37-8, and poppler-utils 24.02.0-1ubuntu9.11, with distinct distribution copyright files; local evidence does not establish that every CI dependency or embedded font has been cleared.
+The hosted job recorded ReportLab 4.1.0-4, Poppler utilities 24.02.0-1ubuntu9.11 and LibreOffice Writer/Calc/Impress 4:24.2.7-0ubuntu0.24.04.7. DejaVu font files were staged from the signed distribution package for the PDF test. These are qualification tools and are not in the core wheel. The same hosted log confirms fonts-dejavu-core 2.37-8 was already installed. The following system-tool copyright inventory and generated-font notice evidence narrow the remaining rights review. The authorized laptop has ReportLab 4.1.0-4, fonts-dejavu-core 2.37-8, and poppler-utils 24.02.0-1ubuntu9.11, with distinct distribution copyright files; local evidence does not establish that every CI dependency or embedded font has been cleared.
+
+## Exact system-tool distribution records
+
+Retained the installed distribution copyright records for ReportLab
+4.1.0-4, DejaVu 2.37-8 and Poppler utilities 24.02.0-1ubuntu9.11.
+Their versions match the recorded hosted qualification environment.
+The records include component-specific license terms; they are not
+uniformly permissive.
+
+The exact hosted LibreOffice version 4:24.2.7-0ubuntu0.24.04.7 was
+retrieved for Writer, Calc, Impress, core and common as five distribution
+packages without installing them. Package sizes, SHA-256 values against
+local APT metadata, package names and versions all matched. Each
+contains the identical 21,830-byte copyright record (SHA-256
+`b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974`).
+The record identifies MPL-2.0 as the primary source license and
+additional component terms including Apache, BSD, GPL, LGPL and
+Creative Commons licenses. It also refers to separately supplied full
+common-license texts. The host's installed Calc version differs;
+this is exact archive inspection, not another runtime qualification.
+
+See [system-tool-evidence.json](system-tool-evidence.json).
+The retained records are evidence of the applicable terms, not proof
+of every component's corresponding source or complete redistribution
+compliance. These external qualification tools are not shipped in the
+core wheel. Any combined installer or system image must be separately
+reviewed, including applicable source, notices, license texts and
+component obligations. Do not infer a distribution grant from output
+interoperability tests. No third-party packages or copyright records
+are republished by this checkpoint.
 
 ## Native binaries and generated PDF font evidence
 
