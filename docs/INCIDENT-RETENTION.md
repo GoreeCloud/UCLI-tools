@@ -36,3 +36,24 @@ The existing synthetic validation-only adapter does not grant write access.
 Future Mesh write qualification requires a distinct scoped approval-bound
 operation, private data handling, replay/collision/uncertain-write recovery,
 and deny-first tests. Retention remains local and opt-in until accepted.
+
+## Verified process-interruption recovery rehearsal
+
+Linux synthetic tests kill the child process after four real filesystem
+operations: temporary file fsync, final hard-link publication, temporary
+name unlink, and directory fsync. The parent observes SIGKILL, independently
+checks exact bytes, file type, ownership, permissions, link count and
+incident schema, and verifies that an existing final name cannot be replaced.
+
+| Observed state after interruption | Safe operator handling |
+| --- | --- |
+| Final absent; one private staging file | Verify operation stopped, source and stage match, stage is single-link and owner-only; preserve evidence, then only explicitly authorized cleanup/retry. |
+| Final present; staging alias is same inode | Verify exact source/final bytes, permissions, both names and link count; preserve final. Only explicitly authorized removal of that exact staging alias, then directory fsync and recheck. |
+| Final present; no staging alias | Compare source and final privately, validate record, verify owner/mode/link count; retain the existing final, do not retry. Sync directory where applicable. |
+| Missing, mismatched, unexpected or uncertain evidence | Stop and investigate; no automatic cleanup, repair or retry. |
+
+Do not infer publication from a lost CLI receipt. A valid record alone does
+not establish that it matches the intended source. These are process-kill
+tests on a disposable local filesystem, not abrupt host/power-loss, malicious
+concurrency, remote filesystem or backup-recovery qualification. No recovery
+command automatically removes a staging file.
