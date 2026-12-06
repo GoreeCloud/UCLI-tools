@@ -37,6 +37,10 @@ def observe(directory, operation, operand, apply=False):
         return _result(False, "unsupported-platform")
     if operation not in OPERATIONS:
         return _result(False, "unsupported-operation")
+    check_exit = None
+    outcome = None
+    reference = None
+    publication_started = False
     try:
         with ExitStack() as stack:
             fd, _ = incident_retention._directory(Path(directory) / "unused", stack)
@@ -50,8 +54,9 @@ def observe(directory, operation, operand, apply=False):
             except (OSError, ValueError, RecursionError, OverflowError):
                 # No argv values, raw errors, hashes, contents, host identity,
                 # environment, subprocess output or caller-provided labels.
-                pass
+                check_exit = 1
             else:
+                check_exit = 0
                 return _result(True, "check-passed", check_exit=0)
             reference = "UCLI-OBS-" + secrets.token_hex(16).upper()
             model = {
@@ -71,11 +76,25 @@ def observe(directory, operation, operand, apply=False):
             # subprocess exit code. The observation is an open incident.
             incident.check(model)
             data = (json.dumps(model, ensure_ascii=True, indent=2) + "\n").encode("ascii")
+            publication_started = True
             result = incident_retention._publish(fd, reference + ".json", data)
             if result["ok"]:
-                return _result(False, "failure-recorded", check_exit=1, reference=reference)
-            if result["status"] == "publication-uncertain":
+                outcome = _result(False, "failure-recorded", check_exit=1, reference=reference)
+            elif result["status"] == "publication-uncertain":
+                outcome = _result(False, "failure-recording-uncertain", check_exit=1, reference=reference)
+            elif result["status"] == "staging-uncertain":
+                outcome = _result(False, "failure-staging-uncertain", check_exit=1)
+            else:
+                outcome = _result(False, "failure-not-recorded", check_exit=1)
+            return outcome
+    except (OSError, ValueError, RecursionError, OverflowError):
+        # Distinguish refusal before execution from a check that already ran.
+        if check_exit == 0:
+            return _result(False, "check-passed-cleanup-uncertain", check_exit=0)
+        if check_exit == 1:
+            if outcome is not None and outcome["status"] != "failure-recorded":
+                return outcome
+            if publication_started:
                 return _result(False, "failure-recording-uncertain", check_exit=1, reference=reference)
             return _result(False, "failure-not-recorded", check_exit=1)
-    except (OSError, ValueError, RecursionError, OverflowError):
         return _result(False, "refused")

@@ -26,7 +26,7 @@ authorized linked incident for new work. A fix cannot be recorded as
 verified until prior diagnosis, remediation and passing validation meet
 the existing schema. Timestamps must be chronological. Enforce the 64
 event and 64 KiB output bounds. Exit 0 for preview/retained, exit 1 for
-refused/destination-exists/publication-uncertain/unsupported-platform.
+refused/destination-exists/publication-uncertain/staging-uncertain/unsupported-platform.
 If interrupted or uncertain, preserve the destination and inspect
 privately against the intended predecessor and event before retry.
 See INCIDENT-RETENTION.md for recovery. There is no automatic cleanup.
@@ -38,3 +38,5 @@ verified predecessor and preserve it. No hidden event collection or
 secret scanner. Registry ucli.incident.extend, explicit-write,
 linux-only, required-unqualified. Mesh validator grants cannot
 authorize writes; separate approval/recovery qualification required.
+
+A staging-uncertain result means cleanup failed before confirmed final publication; a private staging name may remain, and an existing destination may belong to another operation. Publication-uncertain includes directory-close errors after otherwise successful publication. Preserve all evidence and reconcile privately; neither status permits blind retry or automatic deletion.

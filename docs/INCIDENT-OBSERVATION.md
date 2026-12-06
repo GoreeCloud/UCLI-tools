@@ -29,7 +29,8 @@ review retention and evidence manually. No automatic deletion.
 
 Exit 0: preview/check-passed. Exit 1: failure-recorded (the check failed
 even though recording succeeded), failure-not-recorded,
-failure-recording-uncertain, refused, directory-budget, unsupported-operation
+failure-recording-uncertain, failure-staging-uncertain,
+check-passed-cleanup-uncertain, refused, directory-budget, unsupported-operation
 or unsupported-platform. A generated reference is returned for successful
 or uncertain publication; reconcile the exact final name before retry.
 Do not infer a raw subprocess exit code: check_exit is normalized by this
@@ -42,3 +43,5 @@ required-unqualified; no remote execution or production authorization.
 Existing Mesh validator grants do not authorize this command. Separate
 approval-bound Mesh qualification remains required. No unattended
 collection or retention-policy changes are authorized.
+
+Once a supported check has completed, recording/setup failures preserve its normalized check_exit. Random/record construction failure after a failed check reports failure-not-recorded. A possible final publication reports failure-recording-uncertain with generated reference; a failed staging cleanup before publication reports failure-staging-uncertain without final reference. A successful check followed by directory-close failure reports check-passed-cleanup-uncertain (exit 1, check_exit 0). Review evidence privately; never blindly retry or delete. The directory-entry budget is quiescent and may temporarily include one additional staging alias during publication.

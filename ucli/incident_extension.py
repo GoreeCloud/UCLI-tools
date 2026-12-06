@@ -12,6 +12,7 @@ def extend(source, event, destination, apply=False):
     """Validate a predecessor and one supplied event; publish a new snapshot."""
     if sys.platform != "linux":
         return retention._result(False, "unsupported-platform")
+    outcome = None
     try:
         with ExitStack() as stack:
             sfd, sname = retention._directory(source, stack)
@@ -37,6 +38,7 @@ def extend(source, event, destination, apply=False):
                 return retention._result(False, "destination-exists")
             if not apply:
                 return retention._result(True, "preview")
-            return retention._publish(dfd, dname, data)
+            outcome = retention._publish(dfd, dname, data)
+            return outcome
     except (OSError, ValueError, RecursionError, OverflowError):
-        return retention._result(False, "refused")
+        return retention._after_close_failure(outcome)
