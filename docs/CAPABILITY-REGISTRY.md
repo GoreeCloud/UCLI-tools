@@ -16,10 +16,13 @@ a claim that no other work remains. Metadata is independent of installed state.
 
 The inventory is deliberately not a tool-execution manifest. Every entry
 requires Mesh integration; none grants remote execution or production
-authorization. Only the ADM status and Documentor formats fixture contracts
-are marked development-qualified, based on Mesh PRs #149 and #150. Module
-command surfaces are not collectively qualified. Core and discovery commands
-remain required-unqualified until actual scoped Mesh checks pass. No arbitrary
+authorization. The ADM status, Documentor formats and wiki audit synthetic
+status projection contracts are development-qualified, based on Mesh PRs
+#149, #150 and #151 respectively. Wiki audit qualification is limited to
+synthetic status/time projection of a fixed owner-controlled snapshot; local
+argument names are not remote inputs. Module and core command surfaces are
+not collectively qualified. Other core and discovery commands remain
+required-unqualified until actual scoped Mesh checks pass. No arbitrary
 command dispatch, credentials, filesystem paths, environment inspection,
 network access, or automatic registration occurs.
 

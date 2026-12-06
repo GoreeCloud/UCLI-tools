@@ -44,11 +44,20 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual(registry.catalog(), registry.catalog())
         self.assertFalse(registry.catalog()["capabilities"][0]["mesh"]["production_authorized"])
 
-    def test_only_explicit_module_scopes_qualified(self):
+    def test_only_explicit_development_scopes_qualified(self):
         qualified = [row for row in registry.catalog()["capabilities"] if row["mesh"]["state"] == "development-qualified"]
         self.assertEqual({row["id"]:row["scope"] for row in qualified}, {
-            "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only"})
+            "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only",
+            "ucli.wiki.audit":"synthetic-status-only"})
         self.assertEqual(len(registry.gaps()["capabilities"]) + len(qualified), len(registry.CAPABILITIES))
+
+    def test_wiki_mesh_scope_cannot_imply_remote_execution(self):
+        row = registry.describe("ucli.wiki.audit")["capabilities"][0]
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["mesh"]["contract"], "ucli.wiki.audit")
+        self.assertEqual(row["arguments"], ["root", "manifest"])
+        self.assertFalse(row["remote_execution_allowed"])
+        self.assertFalse(row["mesh"]["production_authorized"])
 
     def test_write_capability_not_advertised_as_read(self):
         row = registry.describe("ucli.file.copy")["capabilities"][0]
