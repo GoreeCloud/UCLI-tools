@@ -34,3 +34,7 @@ stable identifiers, explicit write classification, and closed discovery
 behavior. A future Mesh consumer must pin the source and validate exact
 schema, bounded output, deny-first policy, and outage/recovery. A public
 catalog is never a grant to run a command.
+
+## GitHub candidate scope
+
+`ucli.github.doctor` is local-read metadata; `ucli.github.verify` is an explicit owner-local-network-read operation. Both are Linux-only, with no argument bridge. Both remain required-unqualified, with no remote execution or production authorization. Registry discovery never prompts, accesses credentials or contacts GitHub. The network operation is only an explicit owner-terminal identity probe; see [GitHub identity](GITHUB-IDENTITY.md).

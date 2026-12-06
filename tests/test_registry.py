@@ -36,7 +36,7 @@ class CapabilityRegistryTests(unittest.TestCase):
             self.assertEqual(set(row), {"id","command","arguments","risk","platform","scope","mesh","remote_execution_allowed"})
             self.assertIn(row["mesh"]["state"], {"required-unqualified","development-qualified"})
             self.assertEqual(bool(row["mesh"]["contract"]), row["mesh"]["state"] == "development-qualified")
-            self.assertIn(row["risk"], {"local-read","local-compute","explicit-write","public-metadata","module-mixed"})
+            self.assertIn(row["risk"], {"local-read","local-compute","explicit-write","public-metadata","module-mixed","owner-local-network-read"})
 
     def test_metadata_deterministic_and_detached(self):
         first = registry.catalog()
@@ -78,3 +78,26 @@ class CapabilityRegistryTests(unittest.TestCase):
             self.assertEqual(main(["capability","show","private-unrecognized-value"]), 1)
         self.assertEqual(out.getvalue(), "")
         self.assertNotIn("private-unrecognized-value",err.getvalue())
+
+    def test_github_capabilities_remain_unqualified(self):
+        for name, risk in (("doctor","local-read"),("verify","owner-local-network-read")):
+            row = registry.describe("ucli.github." + name)["capabilities"][0]
+            self.assertEqual(row["risk"], risk)
+            self.assertEqual(row["arguments"], [])
+            self.assertEqual(row["mesh"]["state"], "required-unqualified")
+            self.assertFalse(row["mesh"]["production_authorized"])
+            self.assertFalse(row["remote_execution_allowed"])
+
+    def test_github_doctor_dispatch_is_metadata_only(self):
+        result = {"schema_version": 1, "github_cli_ready": False, "credential_accessed": False}
+        out = io.StringIO()
+        with patch("ucli.cli.github.doctor", return_value=result), patch("socket.socket", side_effect=AssertionError("network")), patch("subprocess.Popen", side_effect=AssertionError("process")), contextlib.redirect_stdout(out):
+            self.assertEqual(main(["github", "doctor"]), 0)
+        self.assertEqual(json.loads(out.getvalue()), result)
+
+    def test_github_verify_cli_sanitized_refusal(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch("ucli.cli.github.verify", side_effect=ValueError("Private interactive terminal required")), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(main(["github", "verify"]), 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("Private interactive terminal required", err.getvalue())

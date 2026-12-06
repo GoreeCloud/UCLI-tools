@@ -1,7 +1,7 @@
 # Ultimate Command Line Tools (UCLI)
 **One command. Many capabilities.**
 
-Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
+Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, implicit network calls, privilege elevation or background services. Explicit opt-in network operations are individually scoped and unqualified for production unless documented otherwise. Development source, not an official release.
 
 ## Run from source
 
@@ -61,3 +61,7 @@ The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists comma
 ## Crypto readiness foundation (development candidate)
 
 Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli crypto inventory`, `ucli crypto classify key-establishment X25519MLKEM768`, `ucli crypto runtime`. These do not probe deployed security or establish compliance. Use only public algorithm identifiers. See [scope and Mesh qualification gates](docs/CRYPTO-READINESS.md).
+
+## GitHub identity verification (Linux development candidate)
+
+`ucli github doctor` inspects only the approved local executable metadata. `ucli github verify` is an explicit, owner-local, identity-only network probe for a fine-grained PAT, not persistent authentication. See [security scope and qualification gates](docs/GITHUB-IDENTITY.md). Do not use real credentials in CI, remote terminals, development fixtures or unqualified deployments.

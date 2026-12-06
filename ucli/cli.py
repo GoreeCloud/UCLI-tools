@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, github
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -45,6 +45,9 @@ def parser():
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
+    g=group("github","Linux owner-local GitHub readiness and explicit identity verification; no persistent credential")
+    add(g,"doctor","inspect approved executable metadata without credential or network access",github.doctor)
+    add(g,"verify","verify a fine-grained token using a private owner terminal; no remote execution or persistence",github.verify)
     q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
     add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
