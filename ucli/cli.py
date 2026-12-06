@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, evidence
+from . import __version__, files, system, text, registry, manifest, wiki, evidence
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -41,6 +41,8 @@ def parser():
     add(t,"json-check","validate JSON syntax",text.json_check,("path",))
     add(t,"json-format","format JSON to stdout",text.json_format,("path",))
     add(t,"evidence-check","validate an offline CI evidence record",evidence.check,("path","expected_commit","required_checks"))
+    w=group("wiki","bounded read-only documentation integrity audit")
+    add(w,"audit","verify a private Markdown snapshot against an approved manifest",wiki.audit,("root","manifest"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -58,7 +60,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if args.fn is manifest.verify and not result["matches"] else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn is wiki.audit and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
