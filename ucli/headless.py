@@ -215,6 +215,7 @@ class Helper:
         import resource
 
         def limit():
+            os.umask(0o077)
             resource.setrlimit(resource.RLIMIT_FSIZE, (wiki.MAX_BYTES, wiki.MAX_BYTES))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 

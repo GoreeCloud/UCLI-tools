@@ -131,3 +131,89 @@ class HeadlessTests(unittest.TestCase):
         row = registry.describe("ucli.wiki.audit-opencloud")["capabilities"][0]
         self.assertEqual(row["mesh"]["state"], "required-unqualified")
         self.assertFalse(row["remote_execution_allowed"])
+
+
+# Real process boundary using a disposable synthetic helper. Never enroll
+# credentials, contact a service, or execute an operator's actual helper.
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "Linux-only helper boundary")
+class HelperProcessTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name)
+        self.helper = self.home / ".local/bin/gc-services"
+        self.helper.parent.mkdir(parents=True)
+        self.script = """#!/usr/bin/env python3
+import hashlib,json,os,pathlib,sys
+assert not any(k in os.environ for k in ('DISPLAY','WAYLAND_DISPLAY','DBUS_SESSION_BUS_ADDRESS'))
+if sys.argv[1:] == ['--version']:
+ print('gc-services 0.3.10');sys.exit(0)
+assert len(sys.argv)==8 and sys.argv[1:3]==['transfer','opencloud']
+op,flag,path,flag2,output=sys.argv[3:]
+assert flag=='--path' and flag2=='--output' and op in ('list','snapshot')
+root='/dav/spaces/synthetic/GoreeCloud'
+assert path==root or path.startswith(root+'/')
+rel=path[len(root):].lstrip('/')
+p=pathlib.Path(output)
+assert not p.exists()
+if op=='list':
+ entries={'':[('AI-OS','folder'),('Directive.md','file')], 'AI-OS':[('CORE','folder')], 'AI-OS/CORE':[('INDEX.md','file')]}[rel]
+ p.write_text(json.dumps({'entries':[{'name':n,'type':t} for n,t in entries],'depth':1,'count':len(entries)}))
+ print('verified listing')
+else:
+ assert rel=='AI-OS/CORE/INDEX.md'
+ raw=b'# Index\\n[Authority](../../Directive.md)\\n'
+ p.write_bytes(raw)
+ print(json.dumps({'etag':'fixture','file_id':'fixture','sha256':hashlib.sha256(raw).hexdigest(),'size':len(raw)}))
+"""
+        self.helper.write_text(self.script, encoding="utf-8")
+        self.helper.chmod(0o700)
+        manifest = self.home / "approved.json"
+        raw = b"# Index\n[Authority](../../Directive.md)\n"
+        manifest.write_bytes(encode({"schema_version": 1, "files": {"AI-OS/CORE/INDEX.md": hashlib.sha256(raw).hexdigest()}}))
+        manifest.chmod(0o600)
+        self.config = self.home / "config.json"
+        self.values = {"schema_version": 1, "dav_root": "/dav/spaces/synthetic/GoreeCloud", "manifest": str(manifest),
+                       "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                       "helper_sha256": hashlib.sha256(self.helper.read_bytes()).hexdigest()}
+        self.save_config()
+
+    def save_config(self):
+        self.config.write_bytes(encode(self.values))
+        self.config.chmod(0o600)
+
+    def audit(self):
+        with patch("ucli.headless.Path.home", return_value=self.home):
+            return headless.audit_opencloud(self.config)
+
+    def test_real_synthetic_process_and_scrubbed_env(self):
+        with patch.dict(os.environ, {"DISPLAY": "synthetic", "DBUS_SESSION_BUS_ADDRESS": "synthetic"}):
+            result = self.audit()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["files_verified"], 1)
+        self.assertEqual(result["links_checked"], 1)
+
+    def test_wrong_helper_pin_refuses_before_process(self):
+        self.values["helper_sha256"] = "0"*64
+        self.save_config()
+        with patch("ucli.headless.subprocess.run", side_effect=AssertionError("must not run")):
+            self.assertFalse(self.audit()["ok"])
+
+    def test_private_config_and_manifest_permissions(self):
+        self.config.chmod(0o644)
+        with patch("ucli.headless.subprocess.run", side_effect=AssertionError("must not run")):
+            self.assertFalse(self.audit()["ok"])
+            self.config.chmod(0o600)
+            Path(self.values["manifest"]).chmod(0o644)
+            self.assertFalse(self.audit()["ok"])
+
+    def test_pinned_but_wrong_version(self):
+        self.helper.write_text(self.script.replace("gc-services 0.3.10", "gc-services 0.3.99"), encoding="utf-8")
+        self.values["helper_sha256"] = hashlib.sha256(self.helper.read_bytes()).hexdigest()
+        self.save_config()
+        self.assertEqual(self.audit()["status"], "refused")
