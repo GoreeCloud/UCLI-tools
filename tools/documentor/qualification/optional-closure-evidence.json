@@ -1,0 +1,150 @@
+{
+  "blocked": {
+    "pdf": "ReportLab system package qualified separately; no exact PyPI extras closure selected in existing locks."
+  },
+  "extras": {
+    "presentation": [
+      {
+        "active_requires": [],
+        "filename": "lxml-6.2.1-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl",
+        "name": "lxml",
+        "notice_members": [
+          {
+            "bytes": 1507,
+            "member": "lxml-6.2.1.dist-info/licenses/LICENSE.txt",
+            "sha256": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855"
+          },
+          {
+            "bytes": 6221,
+            "member": "lxml-6.2.1.dist-info/licenses/LICENSES.txt",
+            "sha256": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c"
+          }
+        ],
+        "sha256": "0871dd64bfd2e230a8ed6d05edcd94add024f8449f973a19dfec53708917ffc8",
+        "version": "6.2.1"
+      },
+      {
+        "active_requires": [],
+        "filename": "pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "name": "pillow",
+        "notice_members": [
+          {
+            "bytes": 70307,
+            "member": "pillow-13.0.0.dist-info/licenses/LICENSE",
+            "sha256": "dda12a98c1979cf3d94df1cff45d27a4cb3f04a60c76f76902ac54cac03ec0ce"
+          }
+        ],
+        "sha256": "42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca",
+        "version": "13.0.0"
+      },
+      {
+        "active_requires": [
+          "Pillow>=3.3.2",
+          "XlsxWriter>=0.5.7",
+          "lxml>=3.1.0",
+          "typing-extensions>=4.9.0"
+        ],
+        "filename": "python_pptx-1.0.2-py3-none-any.whl",
+        "name": "python-pptx",
+        "notice_members": [
+          {
+            "bytes": 1104,
+            "member": "python_pptx-1.0.2.dist-info/LICENSE",
+            "sha256": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
+          }
+        ],
+        "sha256": "160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba",
+        "version": "1.0.2"
+      },
+      {
+        "active_requires": [],
+        "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+        "name": "typing-extensions",
+        "notice_members": [
+          {
+            "bytes": 13936,
+            "member": "typing_extensions-4.16.0.dist-info/licenses/LICENSE",
+            "sha256": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+          }
+        ],
+        "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+        "version": "4.16.0"
+      },
+      {
+        "active_requires": [],
+        "filename": "xlsxwriter-3.3.5-py3-none-any.whl",
+        "name": "xlsxwriter",
+        "notice_members": [
+          {
+            "bytes": 1349,
+            "member": "xlsxwriter-3.3.5.dist-info/licenses/LICENSE.txt",
+            "sha256": "79cd3a88b65ecd9996f4bbfb7f3adf0a75df366aa1d3bbb7fe150b9e43d5b4c7"
+          }
+        ],
+        "sha256": "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e",
+        "version": "3.3.5"
+      }
+    ],
+    "recovery": [
+      {
+        "active_requires": [
+          "pycparser; implementation_name != \"PyPy\""
+        ],
+        "filename": "cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "name": "cffi",
+        "notice_members": [
+          {
+            "bytes": 1123,
+            "member": "cffi-2.1.1.dist-info/licenses/LICENSE",
+            "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+          }
+        ],
+        "sha256": "c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf",
+        "version": "2.1.1"
+      },
+      {
+        "active_requires": [
+          "cffi>=2.0.0; platform_python_implementation != \"PyPy\""
+        ],
+        "filename": "cryptography-51.0.0-cp311-abi3-manylinux_2_34_x86_64.whl",
+        "name": "cryptography",
+        "notice_members": [
+          {
+            "bytes": 197,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE",
+            "sha256": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb"
+          },
+          {
+            "bytes": 11360,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE.APACHE",
+            "sha256": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe"
+          },
+          {
+            "bytes": 1532,
+            "member": "cryptography-51.0.0.dist-info/licenses/LICENSE.BSD",
+            "sha256": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+          }
+        ],
+        "sha256": "f757462a434cacd8ce84f669b6ff375bf4dcf15588bbba66fa8fd0ddb8b6483d",
+        "version": "51.0.0"
+      },
+      {
+        "active_requires": [],
+        "filename": "pycparser-3.12-py3-none-any.whl",
+        "name": "pycparser",
+        "notice_members": [
+          {
+            "bytes": 1543,
+            "member": "pycparser-3.12.dist-info/licenses/LICENSE",
+            "sha256": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90"
+          }
+        ],
+        "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+        "version": "3.12"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "scope": "Static dependency closure from exact previously audited qualification wheel bytes; no installation or runtime execution",
+  "target": "CPython 3.12 Linux x86_64"
+}

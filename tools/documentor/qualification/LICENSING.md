@@ -86,6 +86,27 @@ The authorized laptop uses fonts-dejavu-core 2.37-8, the exact package version r
 
 See [native-font-evidence.json](native-font-evidence.json) for exact wheel, ELF member, notice, font and synthetic PDF digests and the recorded dynamic dependencies.
 
+## Optional dependency closure — CPython 3.12 Linux x86_64
+
+Static closure validation from the exact previously audited qualification wheel bytes:
+the presentation extra resolves to python-pptx 1.0.2, lxml 6.2.1,
+Pillow 13.0.0, typing-extensions 4.16.0 and XlsxWriter 3.3.5.
+The recovery extra resolves to cryptography 51.0.0, cffi 2.1.1 and
+pycparser 3.12. Active Requires-Dist markers were evaluated for the
+specified platform and Python 3.12.3; all discovered requirements matched
+the exact locked versions. Wheel hashes were reverified. See
+[optional-closure-evidence.json](optional-closure-evidence.json).
+This is a static closure check, not a newly installed or independently
+runtime-qualified minimal extras environment. Existing broader structured
+Office and SDK hosted qualification is separate evidence.
+
+The PDF extra has no exact PyPI closure selected in the existing locks;
+the separately qualified distro ReportLab 4.1.0-4 and DejaVu 2.37-8
+remain the current system-tool evidence. Do not silently resolve or upgrade
+dependencies. The laptop's default cryptography 41.0.7 is below the
+declared minimum 43; it is not an eligible recovery-extra environment.
+Keep optional environment acceptance and native/system rights review open.
+
 ## Remaining acceptance gates
 
 - Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels and dynamic dependency inventories are preserved; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
