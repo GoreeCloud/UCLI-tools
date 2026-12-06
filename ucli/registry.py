@@ -38,6 +38,7 @@ CAPABILITIES = (
     Capability("ucli.text.json-check", ("text", "json-check"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.text.json-format", ("text", "json-format"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.wiki.audit", ("wiki", "audit"), ("root", "manifest"), "local-read", "supported-hosts", "development-qualified", "ucli.wiki.audit", "synthetic-status-only"),
+    Capability("ucli.wiki.audit-opencloud", ("wiki", "audit-opencloud"), ("config",), "local-read", "linux-only"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
