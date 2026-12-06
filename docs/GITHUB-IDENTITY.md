@@ -83,3 +83,7 @@ or an untrusted provider may leave sensitive state. Existing provider and
 session handling require independent live acceptance, including negative
 scope, revocation, error and cleanup cases. Actual scoped Mesh connection
 remains a separate gate and must never expose vault or token access.
+
+### Offline integration acceptance
+
+`python3 -B -m unittest discover -s tests -p 'test_github_vault_integration.py' -v` exercises real disposable Linux child executables with synthetic session and token fixtures. Owner/TTY checks are mocked only within tests. Includes exact two-provider call order, credential separation, consent/remote/missing-session denial, executable pin and mode/link refusal, locked status, malformed/oversized/failed item responses and sanitized errors. No real service, account, credential or server authorization is tested. This does not replace independent live provider acceptance.
