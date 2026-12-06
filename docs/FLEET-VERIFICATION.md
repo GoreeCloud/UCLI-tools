@@ -165,3 +165,21 @@ This is an observed fixed-workload fingerprint after Python startup, not a
 complete ELF dependency closure, package signature check, protection against
 pre-start injection, or coverage of arbitrary optional modules loaded later.
 Keep independent per-host approval, never automatically replace baseline.
+
+
+## Independent controller bootstrap
+
+Use tools/fleet_bootstrap.py only from an independently reviewed and pinned
+path, invoked by the trusted absolute Python entrypoint with -I -B.
+Controller root must be canonical and owner-private, containing only ucli/
+and exact flat Python source files. Manifest schema 1 includes source_commit
+and files mapping ucli/NAME.py to SHA-256; pin exact manifest digest externally.
+No extra files, links, group/world access or hardlinked files; bounded 256
+files, 64 KiB manifest and 8 MiB source. Verification precedes UCLI imports.
+Bootstrap itself and runtime startup remain trust anchors; this is not a
+signature or hostile same-UID/racing filesystem guarantee.
+
+    PYTHON -I -B TRUSTED_BOOTSTRAP CONTROLLER MANIFEST MANIFEST_SHA256 WORKSPACE POLICY POLICY_SHA256 -- --version
+
+No automatic policy creation, installation, network or remote authority.
+Use a trusted quiescent workspace and separately accepted bootstrap bytes.

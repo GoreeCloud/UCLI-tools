@@ -159,6 +159,33 @@ does not prove the precise wheel build inputs, statically linked
 component correspondence or complete distribution obligations. No
 third-party source archives are included in this repository or release.
 
+## Current protected-main artifact requalification
+
+The README distribution-boundary clarification changed the wheel METADATA
+and RECORD only. Independent comparison confirmed all 29 Python source
+members, MIT license and dependency declarations remained unchanged.
+The exact wheel SHA-256
+`23d7d2b52f10b8ec53658e5549810d09ea65a59852c7a86ca432128dc7a0a6a3`
+was retrieved from protected main 36a2458d5121fd141c828aed2f8026ccc06f1471,
+run 47674749440, artifact 15998401864, and its exact workflow provenance
+verified with Cosign. Offline installation, same-version replacement,
+byte-exact managed document restore, uninstall preservation and
+reinstall/readback passed in a disposable environment.
+
+All three selected optional runtime suites were rerun against this exact
+wheel: presentation 5/5, encrypted recovery 10/10, PDF 3/3. The retained
+hash-pinned dependency wheels were reused without upgrades. UCLI manifest
+verification passed on all 21 input files before and after execution.
+The PDF test used the previously qualified synthetic namespace font
+fixture, preserved the embedded license notice and font subsets, and
+reproduced the previous synthetic PDF digest exactly. No host package,
+permission or production document was changed.
+
+See [current-artifact-runtime.json](current-artifact-runtime.json) for the
+digest-bound test receipt. This does not qualify a future artifact with a
+different digest, waive owner release acceptance or establish complete
+third-party redistribution rights.
+
 ## Remaining acceptance gates
 
 - Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels, dynamic dependency inventories and version-specific source archives are preserved; exact binary-to-source correspondence and all applicable obligations remain review-dependent.
