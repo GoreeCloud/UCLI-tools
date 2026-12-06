@@ -31,6 +31,7 @@ MAX_RECORD = 512 * 1024
 MAX_TOTAL = 2 * 1024 * 1024
 DEADLINE = 60
 PER_READ = 10
+BOUNDED_HELPER_VERSION = "gc-services 0.3.11-dev"
 
 
 class AcquisitionRefused(ValueError):
@@ -68,7 +69,30 @@ def approved_files(raw):
     return files
 
 
+class BoundedSnapshotHelper(headless.Helper):
+    """Development-only exact-version profile; no legacy fallback."""
+
+    def version(self):
+        with tempfile.TemporaryDirectory(prefix="ucli-context-version-") as d:
+            if self.run(["--version"], 5, d).decode("utf-8").strip() != BOUNDED_HELPER_VERSION:
+                raise ValueError("unqualified bounded helper version")
+
+
 def acquire_context(config_path, approved_config_sha256, *, approved=False):
+    """Existing 0.3.10 profile; scheduled audit remains unchanged."""
+    return _acquire_context(config_path, approved_config_sha256, approved, False)
+
+
+def acquire_bounded_context(config_path, approved_config_sha256, *, approved=False):
+    """Explicit 0.3.11-dev profile, independently pinned private config.
+
+    No downgrade, version auto-selection, or retry. Synthetic qualification
+    only; this entry does not grant a new real-source authorization.
+    """
+    return _acquire_context(config_path, approved_config_sha256, approved, True)
+
+
+def _acquire_context(config_path, approved_config_sha256, approved, bounded):
     """Return an immutable mapping of approved bytes; no output or caching.
 
     The independently supplied config pin binds root, manifest and helper.
@@ -90,7 +114,8 @@ def acquire_context(config_path, approved_config_sha256, *, approved=False):
             raise refuse()
         expected = approved_files(manifest)
         deadline = time.monotonic() + DEADLINE
-        helper = headless.Helper(values["dav_root"], values["helper_sha256"], Path.home())
+        helper_type = BoundedSnapshotHelper if bounded else headless.Helper
+        helper = helper_type(values["dav_root"], values["helper_sha256"], Path.home())
         helper.version()
         records = {}
         remaining = MAX_TOTAL
@@ -104,10 +129,15 @@ def acquire_context(config_path, approved_config_sha256, *, approved=False):
                 # Metadata needs a small allowance even when the remaining
                 # document budget is tiny. Reject oversized content before
                 # reading it into this worker. Child output files are capped.
+                args = ["transfer", "opencloud", "snapshot", "--path",
+                        values["dav_root"] + "/" + name, "--output", str(output)]
+                if bounded:
+                    # The helper itself receives the smaller remaining
+                    # document allowance, not the metadata file allowance.
+                    args += ["--max-bytes", str(allowance)]
                 meta = helper.run(
-                    ["transfer", "opencloud", "snapshot", "--path",
-                     values["dav_root"] + "/" + name, "--output", str(output)],
-                    timeout, workspace, output_limit=max(MAX_MANIFEST, allowance),
+                    args, timeout, workspace,
+                    output_limit=max(MAX_MANIFEST, allowance),
                 )
                 if len(meta) > MAX_MANIFEST:
                     raise refuse()
