@@ -378,3 +378,13 @@ read-only systemd inventory, not execution authorization. The version floor
 is necessary for this disclosed vulnerability, not a general security or
 provenance guarantee. Future version advisories and exact host approval
 remain independent gates.
+
+### Concurrent crypto source reconciliation — December 6, 2026
+Protected UCLI main acef427 (PR #31) adds offline crypto reference and
+runtime metadata. Three additive conflicts in README, CLI imports and
+dispatch definitions, and the capability registry were explicitly
+reconciled, retaining both sets of capabilities. No sandbox backend,
+security floor, runtime policy or crypto implementation changed.
+The older laptop backend remains denied; separate approved package
+maintenance is required. Previous test results belong to previous exact
+trees; qualify the combined source independently before admission.

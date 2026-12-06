@@ -72,3 +72,7 @@ Reviewed bounded stdout bytes can be exported using `ucli sandbox export --apply
 Use `ucli sandbox monitor` for a one-shot aggregate local lifecycle snapshot, without running a payload or performing repairs.
 
 For tiny reviewed dependency-free flat Python fixtures, `ucli sandbox wheel-build ROOT DESTINATION --apply` generates a deterministic bounded wheel without importing source or running build hooks. Omit --apply to preview; independently inspect with wheel-check.
+
+## Crypto readiness foundation (development candidate)
+
+Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli crypto inventory`, `ucli crypto classify key-establishment X25519MLKEM768`, `ucli crypto runtime`. These do not probe deployed security or establish compliance. Use only public algorithm identifiers. See [scope and Mesh qualification gates](docs/CRYPTO-READINESS.md).

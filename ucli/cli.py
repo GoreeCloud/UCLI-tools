@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, sandbox
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, sandbox, crypto
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -65,6 +65,10 @@ def parser():
     exp.set_defaults(fn=sandbox.export,params=("root","destination","command"),mutates=True)
     add(sb,"monitor","observe aggregate local sandbox lifecycle counts without executing or repairing",sandbox.monitor)
     add(sb,"wheel-build","preview or build a small dependency-free reviewed Python wheel",sandbox.wheel_build,("root","destination"),True)
+    q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
+    add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
+    add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
+    add(q,"runtime","show Python TLS library metadata; no service or capability probe",crypto.runtime)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
