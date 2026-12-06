@@ -1,0 +1,112 @@
+name: UCLI Documentor CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Documentor Linux tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/documentor
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run core tests
+        run: |
+          python3 --version
+          python3 -m compileall -q documentor
+          python3 -m unittest discover -s tests -v
+          python3 -m documentor formats
+      - name: Official MCP SDK qualification (isolated)
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/documentor-sdk"
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/sdk-linux-x86_64-py312.lock
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m pip check
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-sdk/bin/python" qualification/sdk_interop.py
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m unittest discover -s tests -p test_encrypted_history.py -v
+          "$RUNNER_TEMP/documentor-sdk/bin/python" -m unittest discover -s tests -p test_history_rekey.py -v
+      - name: Independent Office reader qualification (isolated)
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/documentor-office"
+          "$RUNNER_TEMP/documentor-office/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/office-linux-x86_64-py312.lock
+          "$RUNNER_TEMP/documentor-office/bin/python" -m pip check
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-office/bin/python" qualification/office_interop.py
+      - name: Structured Office qualification (isolated)
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/documentor-structured"
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --index-url https://pypi.org/simple -r qualification/structured-linux-x86_64-py312.lock
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m pip check
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_office.py -v
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_managed_structured.py -v
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_source_recovery.py -v
+          "$RUNNER_TEMP/documentor-structured/bin/python" -m unittest discover -s tests -p test_structured_profile.py -v
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-structured/bin/python" qualification/structured_interop.py
+      - name: System PDF qualification (signed Ubuntu packages)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-reportlab fonts-dejavu-core poppler-utils python3-setuptools python3-wheel python3-venv python3-pip
+          # CI runner image ancestors may be group-writable. Use an isolated
+          # root-owned font staging tree from the signed system package.
+          sudo install -d -o root -g root -m 0755 /documentor-pdf-qualification
+          sudo install -o root -g root -m 0644 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf /documentor-pdf-qualification/
+          namei -l /documentor-pdf-qualification/DejaVuSans.ttf
+          /usr/bin/python3 -c 'import reportlab; print(reportlab.Version)'
+          # Use only the isolated trusted font path in this synthetic test.
+          PYTHONPATH=. /usr/bin/python3 -c 'import pathlib,unittest; from documentor import pdf_render; pdf_render.FONT_DIR=pathlib.Path("/documentor-pdf-qualification"); suite=unittest.defaultTestLoader.discover("tests",pattern="test_unicode_pdf.py"); result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(not result.wasSuccessful() or bool(result.skipped))'
+          PYTHONPATH=. /usr/bin/python3 -c 'import pathlib,runpy; from documentor import pdf_render; pdf_render.FONT_DIR=pathlib.Path("/documentor-pdf-qualification"); runpy.run_path("qualification/pdf_interop.py",run_name="__main__")'
+      - name: Offline reproducible wheel qualification
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/documentor-wheel-build"
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-wheel-build/bin/python" qualification/wheel_interop.py --output-dir "$RUNNER_TEMP/documentor-qualified-wheel"
+      - name: Independent desktop engine qualification (synthetic headless)
+        run: |
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
+          PYTHONPATH=. "$RUNNER_TEMP/documentor-structured/bin/python" qualification/office_render.py
+
+      - name: Retain qualified wheel (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'GoreeCloud/UCLI-tools'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: documentor-qualified-wheel
+          path: ${{ runner.temp }}/documentor-qualified-wheel/*.whl
+          if-no-files-found: error
+          retention-days: 14
+  provenance:
+    name: Main-only build provenance
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'GoreeCloud/UCLI-tools'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download exact qualified artifact from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: documentor-qualified-wheel
+          path: ${{ runner.temp }}/documentor-qualified-wheel
+      - name: Check sole artifact without executing it
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"documentor-qualified-wheel"
+          files=list(p.iterdir())
+          assert len(files)==1
+          f=files[0]
+          assert re.fullmatch(r"goreecloud_cli_documentor-[0-9]+\.[0-9]+\.[0-9]+-py3-none-any\.whl",f.name)
+          assert f.is_file() and not f.is_symlink() and 0<f.stat().st_size<=8*1024*1024
+          print(f.name,hashlib.sha256(f.read_bytes()).hexdigest())
+          PY
+      - name: Attest qualified wheel
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/documentor-qualified-wheel/*.whl

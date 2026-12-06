@@ -1,4 +1,6 @@
-# GoreeCloud CLI Documentor
+# UCLI Documentor — Document Management
+
+**Product ownership:** This is a module of Ultimate Command Line Tools (UCLI), not a standalone product. Existing executable names remain compatibility interfaces.
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
@@ -26,8 +28,8 @@ Native Office files are real ZIP/XML documents, not renamed text. Markdown is th
 Review the source before installation. In a Linux shell:
 
 ```sh
-git clone https://github.com/GoreeCloud/cli-documentor.git
-cd cli-documentor
+git clone https://github.com/GoreeCloud/UCLI-tools.git
+cd UCLI-tools/tools/documentor
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .

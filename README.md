@@ -22,3 +22,10 @@ All results are JSON. Copy previews by default, uses exclusive creation with --a
 A stable command registry; per-domain modules; platform adapters; policy and operation-plan engine; rollback journal; opt-in private audit; versioned plugin permissions; structured output; API/MCP adapters through GoreeCloud Mesh. Integrate GoreeShield privacy, Wardveil security, GoreeCloud Identity authorization and shared GoreeCloud UI terminal accessibility. Reuse compatible existing Files, System Manager, Uninstaller, CLI Documentor and CLI-ADM interfaces instead of replacing them. No integration is claimed yet. See [roadmap](docs/ROADMAP.md).
 
 License: [MIT](LICENSE) for original UCLI source; separate third-party rights apply.
+
+## Integrated UCLI modules
+
+- [UCLI Documentor](tools/documentor/README.md) — document authoring, conversion and scoped MCP. Run `python3 -m ucli documentor --help`.
+- [UCLI ADM](tools/adm/README.md) — advanced downloads, queues, verified resume and scoped MCP. Build in `tools/adm` with `GOPROXY=off go build -trimpath -o gc-adm .`, then run `python3 -m ucli adm version` from the repository root.
+
+Module-specific version numbers, package names, release-signing identities and legacy executable entry points are compatibility identifiers, not separate product ownership. No implicit installation, download, network access or command execution occurs on root help.

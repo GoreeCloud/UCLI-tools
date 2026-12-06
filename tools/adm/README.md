@@ -1,4 +1,6 @@
-# GoreeCloud CLI Advanced Download Manager
+# UCLI ADM — Advanced Download Management
+
+**Product ownership:** This is a module of Ultimate Command Line Tools (UCLI), not a standalone product. Existing executable names remain compatibility interfaces.
 
 **Development preview 0.6.3-dev — Linux.** Native, open-source, local-first download manager for general authorized file retrieval. MIT licensed. No hosted control plane, third-party download engine or external Go module dependencies in the native executable. A separate development-only SDK qualification module lives under qualification/mcp-sdk/.
 
@@ -7,8 +9,8 @@
 Go 1.23 or later on Linux, using a maintained Go toolchain.
 
 ```sh
-git clone https://github.com/GoreeCloud/CLI-ADM.git
-cd CLI-ADM
+git clone https://github.com/GoreeCloud/UCLI-tools.git
+cd UCLI-tools/tools/adm
 go test -race ./...
 CGO_ENABLED=0 go build -trimpath -o gc-adm .
 ./gc-adm version

@@ -2,6 +2,7 @@
 import argparse
 import json
 import sys
+from .modules import dispatch
 from . import __version__, files, system, text
 
 def parser():
@@ -37,9 +38,14 @@ def parser():
     add(t,"count","count lines, words and characters",text.count,("path",))
     add(t,"json-check","validate JSON syntax",text.json_check,("path",))
     add(t,"json-format","format JSON to stdout",text.json_format,("path",))
+    groups.add_parser("documentor",help="UCLI document creation and editing module")
+    groups.add_parser("adm",help="UCLI advanced download management module")
     return p
 
 def main(argv=None):
+    argv=list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("documentor","adm"):
+        return dispatch(argv[0],argv[1:])
     args=parser().parse_args(argv)
     params=[getattr(args,name) for name in args.params]
     try:
