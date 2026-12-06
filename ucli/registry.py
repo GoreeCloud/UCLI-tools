@@ -48,6 +48,7 @@ CAPABILITIES = (
     Capability("ucli.sandbox.wheel-check", ("sandbox", "wheel-check"), ("root",), "local-compute", "linux-only", scope="reviewed-local-wheel-integrity"),
     Capability("ucli.sandbox.export", ("sandbox", "export"), ("root", "destination", "command", "--apply"), "explicit-write", "linux-only", scope="reviewed-local-byte-export"),
     Capability("ucli.sandbox.monitor", ("sandbox", "monitor"), (), "local-read", "linux-only", scope="local-aggregate-lifecycle-only"),
+    Capability("ucli.sandbox.wheel-build", ("sandbox", "wheel-build"), ("root", "destination", "--apply"), "explicit-write", "linux-only", scope="reviewed-local-flat-wheel-build"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),

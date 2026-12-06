@@ -70,3 +70,5 @@ For reviewed small pure-Python wheels, `ucli sandbox wheel-check ROOT` checks a 
 Reviewed bounded stdout bytes can be exported using `ucli sandbox export --apply ROOT /absolute/private/output/result.bin -- cat fixture.bin`; omit --apply for preview. No live destination mount, overwrite or automatic execution of exported data.
 
 Use `ucli sandbox monitor` for a one-shot aggregate local lifecycle snapshot, without running a payload or performing repairs.
+
+For tiny reviewed dependency-free flat Python fixtures, `ucli sandbox wheel-build ROOT DESTINATION --apply` generates a deterministic bounded wheel without importing source or running build hooks. Omit --apply to preview; independently inspect with wheel-check.

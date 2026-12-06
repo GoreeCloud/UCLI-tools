@@ -11,7 +11,7 @@ import sys
 import tempfile
 import uuid
 from pathlib import Path
-from . import sandbox_workspace, sandbox_wheel, sandbox_export, sandbox_lifecycle
+from . import sandbox_workspace, sandbox_wheel, sandbox_export, sandbox_lifecycle, sandbox_build
 
 BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
@@ -314,6 +314,9 @@ def wheel_check(root):
 
 def export(root, destination, command, apply=False):
     """Explicit local stdout byte export; no destination mount or overwrite."""
+    return _export(root,destination,command,apply)
+
+def _export(root,destination,command,apply,wheel=False):
     _argv(command)
     # Validate source root syntax/ownership without copying or executing.
     fd = None
@@ -324,7 +327,7 @@ def export(root, destination, command, apply=False):
     finally:
         if fd is not None:
             os.close(fd)
-    with sandbox_export.destination(root,destination) as (fd,name):
+    with sandbox_export.destination(root,destination,wheel=wheel) as (fd,name):
         if not apply:
             return {"ok":True,"created":False,"mode":"preview","byte_limit":OUTPUT_LIMIT-1}
         result = _workspace(root,command,raw_stdout=True)
@@ -347,3 +350,13 @@ def monitor():
         return {**result,"reason":"lifecycle observation unavailable or invalid"}
     return {**result,"observed":True,"ok":counts["failed"]==0,
             "counts":counts,"idle":sum(counts.values())==0}
+
+
+def wheel_build(root,destination,apply=False):
+    """Build a tiny reviewed flat-module wheel without build hooks."""
+    if not isinstance(destination,str):
+        raise ValueError("invalid wheel destination")
+    name=destination.rsplit("/",1)[-1]
+    result=_export(root,destination,["python3","-I","-B","-S","-c",
+                   sandbox_build.WHEEL_BUILD,name],apply,wheel=True)
+    return {**result,"development_profile":"python-wheel-build-v1"}

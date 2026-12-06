@@ -177,6 +177,31 @@ schedule, receipt retention and broader recovery need separate qualification.
 No remote execution, host paths, argv, names, descriptions or output
 contents exposed in the response. Mesh integration remains unqualified.
 
+## Fixed offline flat-module wheel build
+
+    ucli sandbox wheel-build ROOT /absolute/private/output/sample-1.0.0-py3-none-any.whl
+    ucli sandbox wheel-build ROOT /absolute/private/output/sample-1.0.0-py3-none-any.whl --apply
+
+Preview checks argument/directory admission only, without executing or
+creating a file. Apply requires the reviewed private root to contain
+wheel.json (exactly {"name":"sample","version":"1.0.0"}) and 1–32
+lowercase flat .py modules including sample.py. Names and three-part
+numeric versions use a restricted grammar; manifest max 1024 bytes,
+source total max 48 KiB. No additional files, directories, setup.py,
+conftest.py, dependencies, package discovery, build hooks or installation.
+Compile for syntax only; never import fixture code. Fixed ZIP_STORED,
+sorted entries, normalized timestamp and mode, generated WHEEL, METADATA
+and complete SHA-256 RECORD; bounded output below 65536 bytes. Destination
+basename must match manifest exactly; owner-only directory outside source,
+exclusive private publication using existing export guard. No overwrite,
+source writeback or live destination mount. Test with wheel-check in an
+otherwise empty private output directory. A generated wheel contains
+potentially executable Python code; do not install or execute it merely
+because syntax, reproducibility or RECORD checks pass. No license,
+dependency, publisher authenticity, compatibility or malware claim.
+Not a general-purpose Python build backend, package installer or
+arbitrary project build. Same existing isolation/cleanup limits.
+
 ## Mesh boundary
 All sandbox commands are registered with required-unqualified Mesh state.
 Proposed versioned integration: permission-gated health/status projection only
@@ -317,3 +342,9 @@ Only the generated UUID-shaped unit may be stopped; no arbitrary service
 control. No changes to controller limits or user manager configuration.
 This strengthens normal cleanup checks, not host-crash or snapshot
 recovery. Same trusted owner/systemd/kernel assumptions apply.
+
+### Build profile development check — December 6, 2026
+The first staged whitespace check rejected an extra trailing blank line in
+sandbox_build.py. Removed only that trailing whitespace; repeated the check.
+Six focused build tests passed, including reproducible bytes, existing wheel
+integrity inspection and denied manifests, hooks, syntax and size.

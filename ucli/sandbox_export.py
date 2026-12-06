@@ -10,14 +10,16 @@ from contextlib import contextmanager
 from . import sandbox_workspace
 
 @contextmanager
-def destination(root, path):
+def destination(root, path, wheel=False):
     fd = None
     try:
         if not isinstance(path,str) or not path.startswith("/") or len(path)>4096:
             raise ValueError("export requires absolute destination")
         parent,name = path.rsplit("/",1)
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,119}\.bin",name):
-            raise ValueError("export destination must be a new .bin file")
+        pattern = (r"[a-z][a-z0-9_]{0,47}-(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})-py3-none-any\.whl" if wheel
+                   else r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,119}\.bin")
+        if not re.fullmatch(pattern,name):
+            raise ValueError("unsupported export destination filename")
         if not isinstance(root,str) or not root.startswith("/") or os.path.commonpath([root,parent]) == root:
             raise ValueError("destination must be outside the source tree")
         fd = sandbox_workspace._open_root(parent)
