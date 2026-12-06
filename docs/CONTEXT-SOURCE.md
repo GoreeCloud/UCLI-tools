@@ -86,3 +86,36 @@ independently bind authorization, exact source/config, approved context
 manifest, helper provenance and network policy; verify the resource
 profile on that host. Fail closed on missing limits, never fall back
 to an unconstrained execution. No changes to the daily wiki monitor.
+
+
+## Explicit bounded-helper profile (stacked development candidate)
+
+The original acquire_context and scheduled headless wiki audit keep their
+exact 0.3.10 profile unchanged. The new internal acquire_bounded_context
+entry independently checks the same approved config/manifest pins and
+requires exact helper version gc-services 0.3.11-dev. It passes
+--max-bytes min(512 KiB, remaining 2 MiB aggregate) on every fixed
+snapshot call, even when the child metadata output allowance is larger.
+No auto-selection, downgrade, retries, CLI leaf, endpoint or new grant.
+The separately approved config must bind the actual reviewed helper
+digest; never adopt a digest from observed live state. The bounded profile
+is development-only pending owner-source admission and real authorization.
+
+Six synthetic subprocess tests verify exact argv/limits, shrinking budget,
+fail-closed approval/pins, incompatible versions, drift/outage/oversize/
+bad metadata and recovery. Local exact-source smoke:
+`python3 -B tests/bounded_context_smoke.py ABSOLUTE_MESH_CHECKOUT ABSOLUTE_AI_CHECKOUT`
+against clean Mesh PR #113 3d4bf3dc6ef200f6fa088685d2ec059d91d6cc21
+(helper blob 5c308dfab4a274fc2e6f8e6129e3b103e034ee4f)
+and AI PR #45 1b806f739c207ce3122e95539d17f7ca2e5ffeab.
+Smoke uses a temporary wrapper which verifies exact helper source bytes,
+substitutes a disposable loopback origin and fictional credential supplier,
+then invokes the actual helper parser/transport. No live TLS, enrolled
+credentials, real records or installation. Wrapper pin is synthetic, not
+the installed helper digest. The fixture does not replace the earlier
+protected-source review evidence, nor prove OS-enforced memory/network
+isolation, hostile-filesystem safety, or true acquisition authorization.
+No external unmerged checkout is added to hosted CI. Keep the ready
+original context-source candidate unchanged; this profile is stacked on
+it until protected admission and independent review. Preserve the live
+monitor version/hash/config/baseline.
