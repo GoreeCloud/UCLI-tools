@@ -12,6 +12,14 @@ spec=importlib.util.spec_from_file_location("cutover",Path(__file__).resolve().p
 c=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(c)
 
+class CutoverImportTests(unittest.TestCase):
+    def test_import_on_nonlinux_without_fcntl(self):
+        with patch.object(sys, "platform", "win32"), patch.dict(sys.modules, {"fcntl": None}):
+            fresh = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(fresh)
+            with self.assertRaises(ValueError):
+                fresh.execute("unused", "a"*64, "inspect")
+
 @unittest.skipUnless(sys.platform=="linux","Linux-only")
 class CutoverTests(unittest.TestCase):
     def setUp(self):

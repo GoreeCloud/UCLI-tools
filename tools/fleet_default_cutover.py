@@ -6,7 +6,6 @@ bin names; digest-bound plan and explicit action. Fixture mode cannot target
 live bin. No command execution, runtime repinning or package operations.
 """
 import argparse
-import fcntl
 import hashlib
 import json
 import os
@@ -15,6 +14,9 @@ import re
 import secrets
 import stat
 import sys
+
+if sys.platform=="linux":
+    import fcntl
 
 NAMES=("ucli","ucli-managed-preview")
 BACKUP="ucli-last-good"
