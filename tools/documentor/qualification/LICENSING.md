@@ -96,20 +96,27 @@ pycparser 3.12. Active Requires-Dist markers were evaluated for the
 specified platform and Python 3.12.3; all discovered requirements matched
 the exact locked versions. Wheel hashes were reverified. See
 [optional-closure-evidence.json](optional-closure-evidence.json).
-This is a static closure check, not a newly installed or independently
-runtime-qualified minimal extras environment. Existing broader structured
-Office and SDK hosted qualification is separate evidence.
+The subsequent isolated runtime qualification used the exact attested
+Documentor 0.25.1 wheel (same digest as the core wheel above) and these
+minimal pinned dependency sets in disposable CPython 3.12.3 virtual
+environments inside network-isolated bubblewrap. Offline hash-pinned wheel
+installation and pip check passed for both. The five structured Office
+tests and ten encrypted history/rekey tests from the exact reviewed
+source passed with zero skips or failures. The temporary environments
+were removed. See [optional-runtime-evidence.json](optional-runtime-evidence.json).
+This is selected Linux x86_64 runtime evidence, not complete release
+acceptance or redistribution clearance.
 
 The PDF extra has no exact PyPI closure selected in the existing locks;
 the separately qualified distro ReportLab 4.1.0-4 and DejaVu 2.37-8
 remain the current system-tool evidence. Do not silently resolve or upgrade
 dependencies. The laptop's default cryptography 41.0.7 is below the
 declared minimum 43; it is not an eligible recovery-extra environment.
-Keep optional environment acceptance and native/system rights review open.
+Keep the exact PyPI PDF environment and native/system rights review open; presentation and recovery have the selected isolated runtime evidence above.
 
 ## Remaining acceptance gates
 
 - Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels and dynamic dependency inventories are preserved; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
-- Review exact optional PDF, presentation and recovery environments and complete system-tool rights review. The specific DejaVu 2.37-8 generated-output notice and embedding checks passed; other font or output changes require separate review. Do not assume a permissive package-level declaration covers all contents.
+- Review exact optional PDF environment and complete system-tool rights review. The selected presentation and recovery runtime tests passed in isolated pinned environments; other platforms and broader acceptance remain separate gates. The specific DejaVu 2.37-8 generated-output notice and embedding checks passed; other font or output changes require separate review. Do not assume a permissive package-level declaration covers all contents.
 - Confirm source and asset provenance, complete rights and notice disposition, artifact digest binding, and existing release acceptance requirements. Keep #5 open.
 - No new runtime dependency, feature, installation, release, signing or production change is introduced by this checkpoint.
