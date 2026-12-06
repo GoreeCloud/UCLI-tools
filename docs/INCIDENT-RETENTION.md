@@ -22,7 +22,7 @@ shared, hostile, network, or concurrently modified paths are not qualified.
 
 JSON result has schema_version, ok and status only. Exit 0: preview or
 retained. Exit 1: destination-exists, refused, unsupported-platform or
-publication-uncertain. If the process dies or the write outcome is uncertain,
+publication-uncertain or staging-uncertain. If the process dies or the write outcome is uncertain,
 do not retry blindly. Inspect the destination with incident validate and
 compare privately to the intended source; preserve the existing final file
 and investigate any .ucli-incident-* staging files before authorized cleanup.
@@ -57,3 +57,5 @@ not establish that it matches the intended source. These are process-kill
 tests on a disposable local filesystem, not abrupt host/power-loss, malicious
 concurrency, remote filesystem or backup-recovery qualification. No recovery
 command automatically removes a staging file.
+
+A staging-uncertain result means cleanup failed before confirmed final publication; a private staging name may remain, and an existing destination may belong to another operation. Publication-uncertain includes directory-close errors after otherwise successful publication. Preserve all evidence and reconcile privately; neither status permits blind retry or automatic deletion.

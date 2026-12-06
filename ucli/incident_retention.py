@@ -65,7 +65,7 @@ def retain(source, destination, apply=False):
     """Preview or publish an exact copy; never overwrite or print record data."""
     if sys.platform != "linux":
         return _result(False, "unsupported-platform")
-    attempted = False
+    outcome = None
     try:
         with ExitStack() as stack:
             source_fd, source_name = _directory(source, stack)
@@ -80,31 +80,56 @@ def retain(source, destination, apply=False):
                 return _result(False, "destination-exists")
             if not apply:
                 return _result(True, "preview")
-            temporary = ".ucli-incident-" + secrets.token_hex(16)
-            fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                         0o600, dir_fd=dest_fd)
-            try:
-                try:
-                    os.fchmod(fd, 0o600)
-                    with os.fdopen(fd, "wb", closefd=False) as stream:
-                        stream.write(data)
-                        stream.flush()
-                    os.fsync(fd)
-                finally:
-                    os.close(fd)
-                # Atomic no-replace publication within one directory/filesystem.
-                # Treat a lost response conservatively; never delete the final name.
-                attempted = True
-                try:
-                    os.link(temporary, dest_name, src_dir_fd=dest_fd, dst_dir_fd=dest_fd, follow_symlinks=False)
-                except FileExistsError:
-                    attempted = False
-                    return _result(False, "destination-exists")
-            finally:
-                os.unlink(temporary, dir_fd=dest_fd)
-            os.fsync(dest_fd)
-            if _read(dest_fd, dest_name) != data:
-                raise ValueError("readback mismatch")
-            return _result(True, "retained")
+            outcome = _publish(dest_fd, dest_name, data)
+            return outcome
     except (OSError, ValueError, RecursionError, OverflowError):
-        return _result(False, "publication-uncertain" if attempted else "refused")
+        return _after_close_failure(outcome)
+
+
+def _after_close_failure(outcome):
+    # A later directory-close error must never erase possible publication.
+    if outcome is None:
+        return _result(False, "refused")
+    if outcome["ok"]:
+        return _result(False, "publication-uncertain")
+    return outcome
+
+
+def _publish(dest_fd, dest_name, data):
+    """Internal publisher of already validated private bytes."""
+    attempted = False
+    cleanup_uncertain = False
+    try:
+        temporary = ".ucli-incident-" + secrets.token_hex(16)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                     0o600, dir_fd=dest_fd)
+        try:
+            try:
+                os.fchmod(fd, 0o600)
+                with os.fdopen(fd, "wb", closefd=False) as stream:
+                    stream.write(data)
+                    stream.flush()
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            # Atomic no-replace publication within one directory/filesystem.
+            # Treat a lost response conservatively; never delete the final name.
+            attempted = True
+            try:
+                os.link(temporary, dest_name, src_dir_fd=dest_fd, dst_dir_fd=dest_fd, follow_symlinks=False)
+            except FileExistsError:
+                attempted = False
+                return _result(False, "destination-exists")
+        finally:
+            try:
+                os.unlink(temporary, dir_fd=dest_fd)
+            except OSError:
+                cleanup_uncertain = True
+                raise
+        os.fsync(dest_fd)
+        if _read(dest_fd, dest_name) != data:
+            raise ValueError("readback mismatch")
+        return _result(True, "retained")
+    except (OSError, ValueError, RecursionError, OverflowError):
+        return _result(False, "publication-uncertain" if attempted else
+                       "staging-uncertain" if cleanup_uncertain else "refused")
