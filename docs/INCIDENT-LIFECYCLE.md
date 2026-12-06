@@ -77,6 +77,8 @@ Synthetic minimal open example (no real operational data):
 }
 ```
 
+For optional local-only private record retention see [incident retention](INCIDENT-RETENTION.md).
+
 ## Mesh boundary and release gates
 
 The capability registry declares `ucli.incident.validate` as local-read and

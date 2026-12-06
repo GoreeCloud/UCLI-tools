@@ -28,6 +28,8 @@ The command recommends a human-readable vault entry name without creating or acc
 
 Use `python3 -B -m ucli incident validate PRIVATE_RECORD.json` to check a bounded, sanitized incident record for required fields and event chronology. It never executes recorded commands or echoes record contents; a valid record does not prove that a fix happened. Mesh qualification is pending. See [incident lifecycle](docs/INCIDENT-LIFECYCLE.md).
 
+On Linux, `incident retain SOURCE DESTINATION` previews exclusive private receipt retention; explicit `--apply` required to create a new file. See [retention safety and recovery](docs/INCIDENT-RETENTION.md).
+
 ## Tests
 
     python3 -m unittest discover -s tests -v

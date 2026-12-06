@@ -41,6 +41,7 @@ CAPABILITIES = (
     Capability("ucli.wiki.audit-opencloud", ("wiki", "audit-opencloud"), ("config",), "local-read", "linux-only"),
     Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", "development-qualified", "ucli.credential.name", "synthetic-status-only"),
     Capability("ucli.incident.validate", ("incident", "validate"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.incident.retain", ("incident", "retain"), ("source", "destination", "--apply"), "explicit-write", "linux-only"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
