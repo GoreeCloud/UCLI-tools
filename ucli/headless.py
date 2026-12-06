@@ -209,14 +209,17 @@ class Helper:
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700 or info.st_nlink != 1 or sha(wiki.bounded(self.path, wiki.MAX_BYTES)) != self.digest:
             raise ValueError("unqualified helper")
 
-    def run(self, args, timeout, directory):
+    def run(self, args, timeout, directory, output_limit=wiki.MAX_BYTES):
         # Linux-only, synchronous single-threaded owner CLI. Child file writes
         # (including stdout/stderr) are bounded; no caller-chosen executable.
         import resource
 
+        if type(output_limit) is not int or not 1 <= output_limit <= wiki.MAX_BYTES:
+            raise ValueError("invalid helper output limit")
+
         def limit():
             os.umask(0o077)
-            resource.setrlimit(resource.RLIMIT_FSIZE, (wiki.MAX_BYTES, wiki.MAX_BYTES))
+            resource.setrlimit(resource.RLIMIT_FSIZE, (output_limit, output_limit))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
         self.verify()
@@ -227,8 +230,8 @@ class Helper:
             if p.returncode or stderr.tell():
                 raise RuntimeError("helper refused")
             stdout.seek(0)
-            raw = stdout.read(wiki.MAX_BYTES + 1)
-            if len(raw) > wiki.MAX_BYTES:
+            raw = stdout.read(output_limit + 1)
+            if len(raw) > output_limit:
                 raise ValueError("helper output too large")
             return raw
 
