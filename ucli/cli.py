@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, github
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, github, github_vault
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -48,6 +48,7 @@ def parser():
     g=group("github","Linux owner-local GitHub readiness and explicit identity verification; no persistent credential")
     add(g,"doctor","inspect approved executable metadata without credential or network access",github.doctor)
     add(g,"verify","verify a fine-grained token using a private owner terminal; no remote execution or persistence",github.verify)
+    add(g,"verify-vault","development-only private owner-terminal exact vault item identity probe",github_vault.verify_vault)
     q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
     add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))

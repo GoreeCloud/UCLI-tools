@@ -81,7 +81,7 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertNotIn("private-unrecognized-value",err.getvalue())
 
     def test_github_capabilities_remain_unqualified(self):
-        for name, risk in (("doctor","local-read"),("verify","owner-local-network-read")):
+        for name, risk in (("doctor","local-read"),("verify","owner-local-network-read"),("verify-vault","owner-local-network-read")):
             row = registry.describe("ucli.github." + name)["capabilities"][0]
             self.assertEqual(row["risk"], risk)
             self.assertEqual(row["arguments"], [])

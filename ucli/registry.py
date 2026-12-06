@@ -42,6 +42,7 @@ CAPABILITIES = (
     Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", "development-qualified", "ucli.credential.name", "synthetic-status-only"),
     Capability("ucli.github.doctor", ("github", "doctor"), (), "local-read", "linux-only"),
     Capability("ucli.github.verify", ("github", "verify"), (), "owner-local-network-read", "linux-only"),
+    Capability("ucli.github.verify-vault", ("github", "verify-vault"), (), "owner-local-network-read", "linux-only"),
     Capability("ucli.crypto.inventory", ("crypto", "inventory"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.crypto.classify", ("crypto", "classify"), ("purpose", "algorithm"), "local-compute", "supported-hosts", "development-qualified", "ucli.crypto.classify", "synthetic-status-only"),
     Capability("ucli.crypto.discover", ("crypto", "discover"), (), "local-read", "linux-only"),
