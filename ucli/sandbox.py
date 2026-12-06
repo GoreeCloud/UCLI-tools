@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from . import sandbox_workspace, sandbox_wheel
+from . import sandbox_workspace, sandbox_wheel, sandbox_export
 
 BACKEND = "/usr/bin/bwrap"
 OUTPUT_LIMIT = 65536
@@ -143,7 +143,7 @@ def _argv(command, snapshot_path=None):
     args += ["/usr/bin/" + command[0], *command[1:]]
     return args
 
-def _execute(command, snapshot_path=None):
+def _execute(command, snapshot_path=None, raw_stdout=False):
     argv = _argv(command, snapshot_path)
     if not _backend_ready():
         raise ValueError("sandbox unavailable: trusted system backend and user cgroup manager required")
@@ -169,12 +169,13 @@ def _execute(command, snapshot_path=None):
         def capture(stream):
             stream.seek(0)
             data = stream.read(OUTPUT_LIMIT)
-            return data.decode("utf-8", "replace"), len(data) == OUTPUT_LIMIT
+            return data, len(data) == OUTPUT_LIMIT
         stdout, stdout_limit = capture(out)
         stderr, stderr_limit = capture(err)
         return {"profile": PROFILE, "exit_code": proc.returncode,
                 "timed_out": timed_out, "cleanup_confirmed": cleanup_confirmed,
-                "stdout": stdout, "stderr": stderr,
+                "stdout": stdout if raw_stdout else stdout.decode("utf-8", "replace"),
+                "stderr": stderr.decode("utf-8", "replace"),
                 "output_limit_reached": stdout_limit or stderr_limit,
                 "ok": proc.returncode == 0 and not timed_out
                       and cleanup_confirmed and not (stdout_limit or stderr_limit)}
@@ -223,11 +224,14 @@ def run(command):
 
 def workspace(root, command):
     """Run against a disposable copy; never mount the caller's live tree."""
+    return _workspace(root, command)
+
+def _workspace(root, command, raw_stdout=False):
     _argv(command)
     if not status()["available"]:
         raise ValueError("sandbox isolation probe failed; execution denied")
     with sandbox_workspace.snapshot(root) as (path, counts):
-        result = _execute(command, path)
+        result = _execute(command, path, raw_stdout=raw_stdout)
         result["workspace"] = {"mode": "read-only-copy", **counts}
     return result
 
@@ -275,3 +279,26 @@ def python_test(root):
 def wheel_check(root):
     """Inspect a single reviewed pure-Python wheel without importing or installing."""
     return _python_profile(root, "python-wheel-integrity-v1", sandbox_wheel.WHEEL_CHECK)
+
+
+def export(root, destination, command, apply=False):
+    """Explicit local stdout byte export; no destination mount or overwrite."""
+    _argv(command)
+    # Validate source root syntax/ownership without copying or executing.
+    fd = None
+    try:
+        fd = sandbox_workspace._open_root(root)
+    except OSError:
+        raise ValueError("private source unavailable") from None
+    finally:
+        if fd is not None:
+            os.close(fd)
+    with sandbox_export.destination(root,destination) as (fd,name):
+        if not apply:
+            return {"ok":True,"created":False,"mode":"preview","byte_limit":OUTPUT_LIMIT-1}
+        result = _workspace(root,command,raw_stdout=True)
+        if not result["ok"]:
+            return {"ok":False,"created":False,"reason":"sandbox execution or cleanup failed"}
+        if not result["stdout"]:
+            return {"ok":False,"created":False,"reason":"empty artifact"}
+        return {"ok":True,**sandbox_export.publish(fd,name,result["stdout"])}

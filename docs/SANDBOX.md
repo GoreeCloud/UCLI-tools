@@ -124,6 +124,35 @@ proof of package safety. The purelib declaration does not prove the package
 contains no executable code. Independently verify provenance before use.
 No change to existing resource limits or reviewed-input requirement.
 
+## Explicit byte artifact export
+
+    ucli sandbox export ROOT /absolute/private/output/result.bin -- cat fixture.bin
+    ucli sandbox export --apply ROOT /absolute/private/output/result.bin -- cat fixture.bin
+
+Default preview checks arguments, source directory ownership and destination
+admission only: no backend probe, copy, command execution or file creation.
+It is not a promise of successful execution. Place --apply before ROOT to
+explicitly authorize execution and creation. Source must satisfy existing
+reviewed non-secret curated workspace policy. Destination must be a new .bin
+file in an absolute owner-only directory outside the source tree; descriptor-
+relative no-follow traversal is used. Neither destination nor live source
+is mounted. Capture exact stdout bytes (no UTF-8 replacement) only after
+successful execution and confirmed service cleanup. Reject empty output,
+non-success, timeout or either stream reaching its cap; 65,535-byte maximum.
+No stderr or output contents returned in the export response. Private 0600
+staging file, byte readback, fsync and atomic exclusive hard-link publication
+on the destination filesystem; no overwrite even if a collision appears
+after execution. Remove staging name and fsync directory. Return size and
+SHA-256. Destination must support local hard-link publication and fsync.
+If publication occurred but durability or cleanup is uncertain, report
+failure and inspect the destination; never silently retry or overwrite.
+Normal cleanup only, not secure erasure or crash recovery. Trusted quiescent
+owner directories only; concurrent same-user modifications and mount aliases
+are outside qualification. A digest is byte integrity, not provenance,
+content safety or an execution attestation. Treat exported bytes as inert
+untrusted data, never automatically open, install or execute them. No
+credentials, personal/family data, remote transfer or wider artifact formats.
+
 ## Mesh boundary
 All sandbox commands are registered with required-unqualified Mesh state.
 Proposed versioned integration: permission-gated health/status projection only
@@ -210,3 +239,12 @@ registry tests passed after reconciliation. No live source changed.
 All seven targeted laptop tests passed: fixed invocation, valid synthetic
 wheel not imported, corrupt hash/missing RECORD entry, unsafe paths and
 extensions, link/case collision, expansion bound and unsupported metadata.
+
+
+### Explicit byte export checkpoint — December 6, 2026
+Laptop: 119 core tests passed, including eight new export tests for preview
+without execution, unsafe/public destinations, existing and late collisions,
+empty/failed/capped output, byte-preserving live capture and private mode,
+explicit CLI apply. Original source remained unchanged. No matching transient
+sandbox units remained. Export is a local explicit-write capability, with
+Mesh required-unqualified and no remote execution.
