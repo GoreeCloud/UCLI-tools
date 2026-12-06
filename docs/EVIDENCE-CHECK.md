@@ -1,0 +1,9 @@
+# Offline CI evidence record validation (development candidate)
+
+Run from the reviewed UCLI source:
+
+    python3 -B -m ucli text evidence-check record.json EXPECTED_40_HEX_COMMIT unit,integration
+
+The caller independently supplies the exact expected commit and a comma-separated list of required check names from the governing branch/release policy. The file must contain JSON with schema_version (integer 1), source_sha, and checks (1–100 rows). Each row contains name, source_sha, status, run_id (positive decimal string). Required checks must be present, unique, bound to the exact source and successful. Reject duplicate JSON keys, stale commit, unknown fields, invalid types, malformed or missing checks, oversized records and unsuccessful required states. Exit 0 means structural validation succeeded; exit 1 means rejected. No network, mutation, GitHub query, credential discovery or release authorization. Optional non-success states are not release clearance. A caller can fabricate a syntactically valid record: obtain authenticated, complete exact-head evidence separately and verify actual job steps, required policy and run identity. Output deliberately denies provider verification and release authorization. Intended for trusted operator-selected files; existing local file-read boundaries apply.
+
+Mesh integration requirement: capability ID ucli.text.evidence-check; local-read, explicit selected file and reviewed commit/check names. A future scoped adapter must accept bounded sanitized record bytes, not arbitrary remote filesystem paths, validate caller Identity and GoreeShield/Wardveil policy, refuse unauthorized and malformed input, return only bounded counts, and fail closed on outage. No remote invocation, live Mesh adapter, authenticated collection or production qualification is claimed. This remains a development candidate.
