@@ -1,0 +1,80 @@
+name: Native Linux CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # pinned prior-source rollback fixture
+      - name: Toolchain
+        run: go version
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+      - name: Verify
+        run: |
+          go vet ./...
+          go test -race -count=1 -v ./...
+      - name: Native binaries
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/gc-adm .
+          /tmp/gc-adm version
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/gc-adm-arm64 .
+      - name: Channel-scoped release packaging qualification
+        run: python3 -B qualification/release/test_release.py "$(git rev-parse HEAD)"
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOTOOLCHAIN: 'local'
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # pinned prior-source rollback fixture
+      - name: Verify native execution environment
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = aarch64
+          test "$(go env GOHOSTOS)" = linux
+          test "$(go env GOHOSTARCH)" = arm64
+          test "$(go env GOARCH)" = arm64
+          test "$(go env GOOS)" = linux
+          test "$(go env CGO_ENABLED)" = 1
+          go version
+          uname -sr
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(go list -m all)" = github.com/GoreeCloud/CLI-ADM
+      - name: Native ARM64 regression and race qualification
+        run: |
+          set -euo pipefail
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race -count=1 -v ./... | tee "$RUNNER_TEMP/arm64-tests.log"
+          printf 'Native ARM64 top-level PASS entries: '
+          grep -c '^--- PASS:' "$RUNNER_TEMP/arm64-tests.log"
+      - name: Native ARM64 executable and reproducibility
+        run: |
+          set -euo pipefail
+          CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o "$RUNNER_TEMP/gc-adm-arm64" .
+          CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o "$RUNNER_TEMP/gc-adm-arm64-repeat" .
+          cmp "$RUNNER_TEMP/gc-adm-arm64" "$RUNNER_TEMP/gc-adm-arm64-repeat"
+          file "$RUNNER_TEMP/gc-adm-arm64"
+          expected=$(python3 -B -c 'import sys; sys.path.insert(0, "qualification/release"); import test_release as r; print(r.exact_version(sys.argv[1]))' "$(git rev-parse HEAD)")
+          test "$("$RUNNER_TEMP/gc-adm-arm64" version)" = "$expected"
+          sha256sum "$RUNNER_TEMP/gc-adm-arm64"
+      - name: Native ARM64 signed-package installation and rollback fixture
+        run: python3 -B qualification/release/test_release.py "$(git rev-parse HEAD)"
