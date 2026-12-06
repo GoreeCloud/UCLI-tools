@@ -107,16 +107,31 @@ were removed. See [optional-runtime-evidence.json](optional-runtime-evidence.jso
 This is selected Linux x86_64 runtime evidence, not complete release
 acceptance or redistribution clearance.
 
-The PDF extra has no exact PyPI closure selected in the existing locks;
-the separately qualified distro ReportLab 4.1.0-4 and DejaVu 2.37-8
-remain the current system-tool evidence. Do not silently resolve or upgrade
-dependencies. The laptop's default cryptography 41.0.7 is below the
-declared minimum 43; it is not an eligible recovery-extra environment.
-Keep the exact PyPI PDF environment and native/system rights review open; presentation and recovery have the selected isolated runtime evidence above.
+The separate exact PyPI PDF fixture uses ReportLab 4.1.0 (matching the
+previously qualified system upstream version), Pillow 13.0.0 (reused
+audited wheel), and chardet 5.2.0 (explicit fixture selection for the
+ReportLab dependency). All three artifact hashes, notice inventories and
+active requirement constraints were verified. The exact attested core
+wheel and pinned dependencies were installed offline in a disposable,
+network-isolated namespace; pip check and three selected Unicode PDF
+tests passed without skips. Because the unprivileged user namespace
+maps actual host-root ownership to an unmapped UID, a read-only copy of
+the independently verified DejaVu 2.37-8 fonts was used as an explicitly
+synthetic namespace-owned fixture. Namespace root is mapped only to the
+unprivileged host user; no host permissions or font trust checks changed.
+The generated PDF contains both embedded subsets and the full notice,
+and its SHA-256 matches the earlier system-package synthetic output.
+See [pdf-extra-evidence.json](pdf-extra-evidence.json). All scratch and
+font fixture files were removed. This is selected runtime qualification,
+not additional host trust qualification or authorization to distribute
+third-party dependencies. The two newly selected artifact versions are
+test fixtures, not changes to runtime dependency declarations. The
+laptop's default cryptography 41.0.7 remains below the declared minimum
+43; do not silently upgrade host packages.
 
 ## Remaining acceptance gates
 
 - Complete native and statically linked component rights review for cffi, cryptography, pydantic_core, rpds-py, lxml and Pillow. Exact wheels and dynamic dependency inventories are preserved; retain applicable full notices and source-distribution evidence for any redistributed artifacts.
-- Review exact optional PDF environment and complete system-tool rights review. The selected presentation and recovery runtime tests passed in isolated pinned environments; other platforms and broader acceptance remain separate gates. The specific DejaVu 2.37-8 generated-output notice and embedding checks passed; other font or output changes require separate review. Do not assume a permissive package-level declaration covers all contents.
+- Complete system-tool and native component rights review. All three selected optional runtime suites passed in isolated pinned Linux environments; other platforms and broader acceptance remain separate gates. The specific DejaVu 2.37-8 generated-output notice and embedding checks passed; other font or output changes require separate review. Do not assume a permissive package-level declaration covers all contents.
 - Confirm source and asset provenance, complete rights and notice disposition, artifact digest binding, and existing release acceptance requirements. Keep #5 open.
 - No new runtime dependency, feature, installation, release, signing or production change is introduced by this checkpoint.
