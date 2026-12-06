@@ -34,6 +34,8 @@ On Linux, `incident observe PRIVATE_DIR ucli.text.json-check INPUT --apply` runs
 
 On Linux, `incident extend PRIOR.json EVENT.json NEXT.json --apply` publishes a new validated follow-up snapshot without overwriting prior records; see [incident extension](docs/INCIDENT-EXTENSION.md).
 
+On Linux, `incident verify-lineage PRIVATE_MANIFEST.json EXPECTED_SHA256` verifies the explicitly anchored incident snapshot sequence; see [lineage limits](docs/INCIDENT-LINEAGE.md).
+
 ## Tests
 
     python3 -m unittest discover -s tests -v

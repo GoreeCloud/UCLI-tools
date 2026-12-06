@@ -83,6 +83,8 @@ For opt-in automatic failure observation see [incident observation](INCIDENT-OBS
 
 For non-overwriting follow-up snapshots see [incident extension](INCIDENT-EXTENSION.md).
 
+For independently anchored snapshot verification see [incident lineage](INCIDENT-LINEAGE.md).
+
 ## Mesh boundary and release gates
 
 The capability registry declares `ucli.incident.validate` as local-read and

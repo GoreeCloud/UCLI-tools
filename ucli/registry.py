@@ -44,6 +44,7 @@ CAPABILITIES = (
     Capability("ucli.incident.retain", ("incident", "retain"), ("source", "destination", "--apply"), "explicit-write", "linux-only"),
     Capability("ucli.incident.observe", ("incident", "observe"), ("directory", "operation", "operand", "--apply"), "explicit-write", "linux-only"),
     Capability("ucli.incident.extend", ("incident", "extend"), ("source", "event", "destination", "--apply"), "explicit-write", "linux-only"),
+    Capability("ucli.incident.verify-lineage", ("incident", "verify-lineage"), ("manifest", "expected_sha256"), "local-read", "linux-only"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
