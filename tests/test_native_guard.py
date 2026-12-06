@@ -17,7 +17,7 @@ class NativeGuardTests(unittest.TestCase):
     def test_missing_interpreter(self):
         with self.assertRaises(ValueError):ng._paths(["1000-2000 r--p 0 00:00 0 [heap]"],Path("/usr/bin/python"),set())
     def test_outside_mapping(self):
-        with self.assertRaisesRegex(ValueError,"outside"):
+        with self.assertRaisesRegex(ValueError,"outside" if os.name == "posix" else "unrecognized native mapping"):
             ng._paths(["1000-2000 r-xp 0 00:00 1 /tmp/fixture"],Path("/usr/bin/python"),set())
     def test_deleted_mapping(self):
         with self.assertRaises(ValueError):
