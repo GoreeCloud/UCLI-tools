@@ -24,14 +24,16 @@ def exercise(d, dev, dev_ref, key, dev_trust, rejected, sign):
     # numeric-version source, not merely rename development archive files.
     src = d / "synthetic-source"
     src.mkdir(mode=0o700)
-    with tarfile.open(fileobj=io.BytesIO(pkg.command("git", "archive", "--format=tar", dev_ref)), mode="r:") as t:
+    layout, raw = pkg.source_archive(dev_ref)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as t:
         assert all(m.isfile() or m.isdir() for m in t)
         t.extractall(src, filter="data")
+    module = src / layout
     # Use the inspected qualification implementation under test, while the
     # native source comes from the exact reviewed development commit.
-    p = src / "qualification/release/package.py"
+    p = module / "qualification/release/package.py"
     p.write_bytes((pkg.ROOT / "qualification/release/package.py").read_bytes())
-    main = src / "main.go"
+    main = module / "main.go"
     content, count = re.subn(r'^const version = "[^"]+"$', 'const version = "' + version + '"', main.read_text(), flags=re.M)
     assert count == 1
     main.write_text(content)

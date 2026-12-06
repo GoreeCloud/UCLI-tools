@@ -10,7 +10,16 @@ or designate Stable. Android output is a native CLI, not an APK.
 Prerequisites: reviewed Git checkout, trusted Go toolchain, Python 3.12+ and
 OpenSSH ssh-keygen with SSH signature support; trusted local filesystem,
 private scratch/output directories and independently provisioned trust.
-No module downloads are needed by the native runtime. Build with explicit
+No module downloads are needed by the native runtime. The packager resolves
+exactly one ADM source layout from the supplied full Git commit: historical
+standalone root or consolidated UCLI tools/adm. The latter archives only the
+committed tools/adm subtree (with its directory prefix) and builds there;
+Documentor and unrelated UCLI files are excluded. Missing, ambiguous or
+unsupported layout entries are rejected. Historical root archives, manifest
+schema, artifact names and signing namespaces retain compatibility; the
+signed source_commit identifies the complete reviewed commit, not a subtree
+hash or a new signing identity. Both exact historical and consolidated
+development layouts are exercised in required CI. Build with explicit
 immutable reviewed commit; no dirty-tree source enters the archives. Same
 toolchain and environment required for byte reproducibility. Failure may leave
 partial output in the newly created directory; discard only that known

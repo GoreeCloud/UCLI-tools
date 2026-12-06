@@ -35,11 +35,44 @@ def namespace(channel):
 
 
 def command(*args, cwd=ROOT, env=None):
-    # Historical standalone trees must be archived from repository root,
-    # not the current module subdirectory.
-    if args[:2] == ("git", "archive"):
+    # Resolve Git paths relative to the owning repository, not the module
+    # directory. Historical standalone and consolidated trees coexist.
+    if args[:1] == ("git",):
         cwd = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=cwd, env=env, text=True).strip())
     return subprocess.check_output(args, cwd=cwd, env=env)
+
+
+def source_layout(ref):
+    """Resolve exactly one reviewed ADM layout at an immutable commit."""
+    if not re.fullmatch(r"[0-9a-f]{40}", ref):
+        raise ValueError("exact full source commit required")
+    if command("git", "rev-parse", ref + "^{commit}").decode().strip() != ref:
+        raise ValueError("source commit mismatch")
+    paths = ("main.go", "go.mod", "tools/adm/main.go", "tools/adm/go.mod")
+    entries = {}
+    raw = command("git", "ls-tree", "--full-tree", "-z", ref, "--", *paths)
+    for record in raw.split(b"\0"):
+        if not record:
+            continue
+        meta, name = record.decode("ascii").split("\t", 1)
+        mode, kind, oid = meta.split()
+        if name not in paths or name in entries or mode != "100644" or kind != "blob":
+            raise ValueError("unsupported source layout entry")
+        entries[name] = oid
+    root = set(paths[:2])
+    module = set(paths[2:])
+    if set(entries) == root:
+        return Path(".")
+    if set(entries) == module:
+        return Path("tools/adm")
+    raise ValueError("missing or ambiguous ADM source layout")
+
+
+def source_archive(ref):
+    """Preserve original standalone bytes; scope monorepo source to ADM."""
+    layout = source_layout(ref)
+    args = () if layout == Path(".") else ("--", layout.as_posix())
+    return layout, command("git", "archive", "--format=tar", ref, *args)
 
 
 def bounded(path, limit=LIMIT):
@@ -98,24 +131,20 @@ def build(ref, output, channel="development", expected_version=None):
         raise ValueError("explicit expected Stable version required")
     if expected_version is not None:
         version_names(expected_version, channel)
-    if not re.fullmatch(r"[0-9a-f]{40}", ref):
-        raise ValueError("exact full source commit required")
-    if command("git", "rev-parse", ref + "^{commit}").decode().strip() != ref:
-        raise ValueError("source commit mismatch")
+    layout, raw = source_archive(ref)
     output = Path(output).absolute()
     if output.parent.resolve() != output.parent:
         raise ValueError("canonical output parent required")
     output.mkdir(mode=0o700, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="gcadm-package-") as tmp:
-        src = Path(tmp)
-        # Git archive from an explicitly reviewed immutable source, not a
-        # potentially dirty working tree. Only regular files/directories.
-        raw = command("git", "archive", "--format=tar", ref)
+        archive_root = Path(tmp)
+        # Only regular files/directories from the exact committed layout.
         with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tar:
             for m in tar:
                 if not (m.isfile() or m.isdir()):
                     raise ValueError("unsupported source entry")
-            tar.extractall(src, filter="data")
+            tar.extractall(archive_root, filter="data")
+        src = archive_root / layout
         m = re.search(r'^const version = "([^"]+)"$', (src / "main.go").read_text(), re.M)
         if not m:
             raise ValueError("source version not found")
