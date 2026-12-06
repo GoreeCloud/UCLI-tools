@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, fleet
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, fleet, selection
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -16,7 +16,7 @@ def parser():
         for arg in args:
             c.add_argument(arg)
         if apply:
-            c.add_argument("--apply",action="store_true",help="perform exclusive destination creation")
+            c.add_argument("--apply",action="store_true",help="perform the explicit state change")
         c.set_defaults(fn=fn,params=args,mutates=apply)
     f=group("file","file inspection, storage and safe copying")
     add(f,"stat","inspect file metadata",files.inspect,("path",))
@@ -43,8 +43,13 @@ def parser():
     w=group("wiki","bounded read-only documentation integrity audit")
     add(w,"audit","verify a private Markdown snapshot against an approved manifest",wiki.audit,("root","manifest"))
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
-    fl=group("fleet","read-only fleet bundle verification")
+    cr=group("credential","local non-secret credential label recommendations; never enter secret values")
+    add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
+    fl=group("fleet","local fleet verification and transactional selection")
     add(fl,"verify","compare staged bundle with independently approved manifest",fleet.verify,("root","approval","expected_sha256"))
+    add(fl,"selection","inspect local selection state",selection.status,("workspace",))
+    add(fl,"select","preview or commit local release selection metadata",selection.select,("workspace","slot","approval","approval_sha256","expected_state"),True)
+    add(fl,"rollback","preview or restore retained local release selection",selection.rollback,("workspace","slot","approval","approval_sha256","expected_state"),True)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))

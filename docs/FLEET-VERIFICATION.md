@@ -34,3 +34,34 @@ Do not promote a successful check to deployment authorization. Stage and smoke
 test separately; preserve known-good launcher and rollback. No automatic
 updates or future-device authorization. Mesh integration required-unqualified;
 no remotely callable command or production access.
+
+## Transactional selection state (not a launcher switch)
+
+Linux AMD64 only, in a separately created, canonical, owner-private workspace
+(mode 0700). Pre-stage reviewed payloads under releases/COMMIT (each directory
+owner-private, exact 40-character lowercase commit); retain independent approval
+JSON outside the payload. No directory creation, payload copy, module execution,
+network request, launcher change, enrollment or scheduler is performed by these
+commands. The current launcher is NOT connected to selection.json.
+
+    python3 -B -m ucli fleet selection WORKSPACE
+    python3 -B -m ucli fleet select WORKSPACE COMMIT APPROVAL_JSON APPROVED_SHA256 absent
+    python3 -B -m ucli fleet select WORKSPACE COMMIT APPROVAL_JSON APPROVED_SHA256 EXPECTED_STATE --apply
+    python3 -B -m ucli fleet rollback WORKSPACE PREVIOUS_COMMIT PREVIOUS_APPROVAL PREVIOUS_APPROVED_SHA256 EXPECTED_STATE --apply
+
+Use "absent" only for initial selection; for subsequent changes use the exact
+state_sha256 from selection. Preview is default. Explicit --apply writes one
+mode-0600 selection.json using same-directory atomic replace and file/directory
+fsync. State holds selected and immediately previous slot/approval digest.
+Cooperating writers lock the workspace directory; stale state and lock contention
+are refused. Rollback verifies the exact retained previous reference and its
+payload again. A failed replacement leaves the old state; a post-replacement
+durability failure is uncertain and requires status readback, never blind retry.
+Do not manually delete unexpected temporary files; investigate privately.
+This is a single-host selection metadata transaction, not a distributed atomic
+update, crash-proof filesystem guarantee, signed release or authorization.
+Trusted quiescent workspace only; no hostile same-UID or noncooperating writer
+guarantees. No launcher/runtime/permissions qualification or activation grant.
+The state digest and source references are local operational metadata; never
+publish automatically. All three commands require actual scoped Mesh
+qualification; writes must not be remotely callable.
