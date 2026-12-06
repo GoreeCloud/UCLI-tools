@@ -1,0 +1,51 @@
+"""One consistent command tree with structured output."""
+import argparse
+import json
+import sys
+from . import __version__, files, system, text
+
+def parser():
+    p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
+    p.add_argument("--version",action="version",version=__version__)
+    groups=p.add_subparsers(dest="group",required=True)
+    def group(name, description):
+        return groups.add_parser(name,help=description).add_subparsers(dest="action",required=True)
+    def add(g,name,help,fn,args=(),apply=False):
+        c=g.add_parser(name,help=help,description=help)
+        for arg in args:
+            c.add_argument(arg)
+        if apply:
+            c.add_argument("--apply",action="store_true",help="perform exclusive destination creation")
+        c.set_defaults(fn=fn,params=args,mutates=apply)
+    f=group("file","file inspection, storage and safe copying")
+    add(f,"stat","inspect file metadata",files.inspect,("path",))
+    add(f,"hash","compute SHA-256",files.digest,("path",))
+    add(f,"find","find regular files by filename glob",files.find,("root","pattern"))
+    add(f,"usage","summarize logical bytes and largest files",files.usage,("root",))
+    add(f,"duplicates","group potential duplicates by size and SHA-256",files.duplicates,("root",))
+    add(f,"compare","compare two files by SHA-256 and size",files.compare,("left","right"))
+    add(f,"copy","preview or create a new copy; never overwrite",files.copy,("source","destination"),True)
+    s=group("system","local platform and resource inspection")
+    add(s,"info","show OS and CPU count",system.info)
+    add(s,"disk","show filesystem capacity",system.disk,("path",))
+    add(s,"memory","show Linux RAM and swap",system.memory)
+    pk=group("package","package-manager discovery")
+    add(pk,"detect","detect installed package managers without executing them",system.packages)
+    n=group("network","offline network data utilities")
+    add(n,"ip","classify an IP address without network access",system.ip,("address",))
+    t=group("text","UTF-8 text and JSON")
+    add(t,"count","count lines, words and characters",text.count,("path",))
+    add(t,"json-check","validate JSON syntax",text.json_check,("path",))
+    add(t,"json-format","format JSON to stdout",text.json_format,("path",))
+    return p
+
+def main(argv=None):
+    args=parser().parse_args(argv)
+    params=[getattr(args,name) for name in args.params]
+    try:
+        result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
+        print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
+        return 0
+    except (OSError,ValueError,RecursionError) as error:
+        print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
+        return 1
