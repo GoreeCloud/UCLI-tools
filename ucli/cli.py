@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -45,6 +45,21 @@ def parser():
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
+    q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
+    add(q,"inventory","list static algorithm references; does not scan hosts",crypto.inventory)
+    add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
+    add(q,"runtime","show Python TLS library metadata; no service or capability probe",crypto.runtime)
+    add(q,"discover","Linux-only isolated native algorithm listings; no live connection",crypto_native.discover)
+    fl=group("fleet","local fleet verification and transactional selection")
+    add(fl,"verify","compare staged bundle with independently approved manifest",fleet.verify,("root","approval","expected_sha256"))
+    add(fl,"selection","inspect local selection state",selection.status,("workspace",))
+    add(fl,"select","preview or commit local release selection metadata",selection.select,("workspace","slot","approval","approval_sha256","expected_state"),True)
+    add(fl,"rollback","preview or restore retained local release selection",selection.rollback,("workspace","slot","approval","approval_sha256","expected_state"),True)
+    add(fl,"activate","verify and smoke-test before committing release selection",activation.activate,("workspace","slot","approval","approval_sha256","expected_state","catalog_sha256"),True)
+    add(fl,"recover","verify and smoke-test previous release before restoring selection",activation.recover,("workspace","slot","approval","approval_sha256","expected_state","catalog_sha256"),True)
+    add(fl,"launch-check","execute fixed checks through verified selected release",activation.launch_check,("workspace","approval","expected_state","catalog_sha256"))
+    add(fl,"rehearse-switch","preview or switch private launcher fixture",launcher_rehearsal.switch,("workspace","old_sha","new_sha"),True)
+    add(fl,"rehearse-rollback","preview or restore private launcher fixture",launcher_rehearsal.rollback,("workspace","old_sha","new_sha"),True)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -62,7 +77,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

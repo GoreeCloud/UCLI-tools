@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "core_wheel_sha256": "23d7d2b52f10b8ec53658e5549810d09ea65a59852c7a86ca432128dc7a0a6a3",
+  "protected_main": "36a2458d5121fd141c828aed2f8026ccc06f1471",
+  "target": "CPython 3.12.3 Linux x86_64",
+  "results": [
+    {
+      "extra": "presentation",
+      "tests": {
+        "tests": 5,
+        "skips": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "distributions": {
+        "goreecloud-cli-documentor": "0.25.1",
+        "lxml": "6.2.1",
+        "pillow": "13.0.0",
+        "pip": "24.0",
+        "python-pptx": "1.0.2",
+        "typing-extensions": "4.16.0",
+        "xlsxwriter": "3.3.5"
+      },
+      "log_sha256": "276dfafb44a6c09c01719f63f05c65450486f5d036fe8297fd73e89b3612e938"
+    },
+    {
+      "extra": "recovery",
+      "tests": {
+        "tests": 10,
+        "skips": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "distributions": {
+        "cffi": "2.1.1",
+        "cryptography": "51.0.0",
+        "goreecloud-cli-documentor": "0.25.1",
+        "pip": "24.0",
+        "pycparser": "3.12"
+      },
+      "log_sha256": "49341fcc8db3afc6798c6e459322c16898acc3521ff81fa721ca7ba2520b34a2"
+    },
+    {
+      "extra": "pdf",
+      "tests": {
+        "tests": 3,
+        "skips": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "distributions": {
+        "chardet": "5.2.0",
+        "goreecloud-cli-documentor": "0.25.1",
+        "pillow": "13.0.0",
+        "pip": "24.0",
+        "reportlab": "4.1.0"
+      },
+      "log_sha256": "7d52d09ea49b81342bc8a85a5d04f21d07f35efaebd06c347b7cfaacc873f7fe"
+    }
+  ],
+  "input_manifest_sha256": "b14e1d7a0594457007c40c02f42bcc51220b1a0a221752265a1d230385d28870",
+  "input_files_verified": 21,
+  "temporary_environments_removed": true,
+  "pdf_sha256": "1d0815ee00137a71d3efd7a10e9b9b836ad2842d5c0793c17e593dbeeb3cc77b",
+  "limitations": "Selected isolated runtime tests; synthetic namespace font fixture; no production deployment or redistribution clearance."
+}

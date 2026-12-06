@@ -56,3 +56,12 @@ New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Me
 ## Capability discovery
 
 The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
+
+
+## Crypto readiness foundation (development candidate)
+
+Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli crypto inventory`, `ucli crypto classify key-establishment X25519MLKEM768`, `ucli crypto runtime`. These do not probe deployed security or establish compliance. Use only public algorithm identifiers. See [scope and Mesh qualification gates](docs/CRYPTO-READINESS.md).
+
+## Fleet verification, selection and managed launcher
+
+See [development fleet lifecycle](docs/FLEET-VERIFICATION.md). Owner-local; no production launcher replacement or remote execution.

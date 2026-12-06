@@ -16,16 +16,27 @@ a claim that no other work remains. Metadata is independent of installed state.
 
 The inventory is deliberately not a tool-execution manifest. Every entry
 requires Mesh integration; none grants remote execution or production
-authorization. The ADM status, Documentor formats, local wiki audit, credential
-naming and separate headless OpenCloud wiki audit contracts are
-development-qualified, based on Mesh PRs #149, #150, #151, #152 and #153
-respectively.
+authorization. The ADM status, Documentor formats, wiki audit synthetic
+status and credential naming synthetic status projection contracts are
+development-qualified, based on Mesh PRs #149, #150, #151 and #152 respectively.
+Crypto classification is also development-qualified **only for fixed synthetic status/time projection** via [Mesh PR #159](https://github.com/GoreeCloud/mesh/pull/159), protected merge 6fc2530b2a8420ab48e7ffcca88b2a23e6d579d7, all four post-merge workflows passed. The local purpose/algorithm arguments are not remote inputs. Native discovery, inventory and runtime remain required-unqualified.
+Fleet selection is development-qualified solely for fixed synthetic selection
+metadata and timestamp projection via [Mesh PR #158](https://github.com/GoreeCloud/mesh/pull/158), protected merge
+300d9165624f6eaa921dcdb083c541b37a859829, all four post-merge workflows passed.
+The contract pins protected UCLI 0d339df8ae9f7617443a73a918a9221034f9f4b7 and package tree
+13498832f70b80254755571e15d16af48a481f1e. An `ok` projection means two
+canonical distinct metadata references, not release, runtime, recovery or
+service health. The local workspace argument is never a remote input.
+All eight other fleet leaves remain required-unqualified; no live identity,
+transport, update, recovery, production authorization or remote execution.
 Credential naming is limited to fixed synthetic input and status/time projection;
-local service, purpose and scope argument names are not remote inputs. Both
-wiki qualifications are synthetic status/time projections only. Local wiki
-audit uses a fixed owner-controlled synthetic snapshot; headless qualification
-uses actual protected UCLI source with a disposable synthetic helper. Local
-argument names, including config, are not remote inputs. Module and core command surfaces are
+local service, purpose and scope argument names are not remote inputs. Local wiki audit qualification is limited to synthetic status/time projection of
+a fixed owner-controlled snapshot. The separate headless OpenCloud wiki audit
+is development-qualified solely for synthetic status/time projection via
+[Mesh PR #153](https://github.com/GoreeCloud/mesh/pull/153), protected merge
+6c9971ba39140975ff2ed4f0809c025ff793ad5a. Its smoke uses protected UCLI source
+and a disposable synthetic helper. Local argument names, including config,
+are not remote inputs; no live OpenCloud access or production authorization. Module and core command surfaces are
 not collectively qualified. Other core and discovery commands remain
 required-unqualified until actual scoped Mesh checks pass. No arbitrary
 command dispatch, credentials, filesystem paths, environment inspection,
