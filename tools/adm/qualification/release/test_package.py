@@ -1,5 +1,6 @@
 """Disposable signed-release regression. Never uses an existing signing key."""
 import contextlib
+import gzip
 import io
 import json
 import os
@@ -44,6 +45,20 @@ def main(ref):
         manifest = pkg.bounded(a / pkg.MANIFEST)
         obj = json.loads(manifest)
         names = pkg.version_names(obj["version"])
+        layout, raw = pkg.source_archive(ref)
+        assert obj["source_commit"] == ref
+        assert gzip.decompress(pkg.bounded(a / names[-1])) == raw
+        with tarfile.open(a / names[-1], "r:gz") as t:
+            source_names = set(t.getnames())
+            assert (layout / "main.go").as_posix() in source_names
+            assert (layout / "go.mod").as_posix() in source_names
+            if layout != Path("."):
+                assert all(n == "tools" or n == "tools/adm" or n.startswith("tools/adm/") for n in source_names)
+                assert "tools/documentor" not in source_names
+            else:
+                # Exact historical archive format remains unchanged.
+                assert raw == pkg.command("git", "archive", "--format=tar", ref)
+        print("PASS exact source commit and scoped archive layout")
         for name in names[:-1]:
             with tarfile.open(a / name, "r:gz") as t:
                 members = t.getmembers()

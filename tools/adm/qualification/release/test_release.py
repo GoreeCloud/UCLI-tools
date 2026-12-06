@@ -18,7 +18,8 @@ DEVELOPMENT_REF = "dace0fb0945b30dc3c690ce38a17a0ca183f81fc"
 def exact_version(ref):
     if not re.fullmatch(r"[0-9a-f]{40}", ref):
         raise ValueError("exact full source commit required")
-    content = pkg.command("git", "show", ref + ":main.go").decode()
+    layout = pkg.source_layout(ref)
+    content = pkg.command("git", "show", ref + ":" + (layout / "main.go").as_posix()).decode()
     versions = re.findall(r'^const version = "([^"]+)"$', content, re.M)
     if len(versions) != 1:
         raise ValueError("expected exactly one source version")

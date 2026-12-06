@@ -31,8 +31,12 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/gc-adm .
           /tmp/gc-adm version
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/gc-adm-arm64 .
+      - name: Source layout admission tests
+        run: python3 -B qualification/release/test_source_layout.py
       - name: Original imported source release packaging regression
         run: python3 -B qualification/release/test_release.py "06b29b39c944eb15ebdfe6cafc500058c7b979ba"
+      - name: Exact consolidated ADM source package and rollback regression
+        run: python3 -B qualification/release/test_release.py "$GITHUB_SHA"
 
   linux-arm64:
     name: ADM Linux arm64
@@ -84,5 +88,9 @@ jobs:
           expected=$(python3 -B -c 'import sys; sys.path.insert(0, "qualification/release"); import test_release as r; print(r.exact_version(sys.argv[1]))' "06b29b39c944eb15ebdfe6cafc500058c7b979ba")
           test "$("$RUNNER_TEMP/gc-adm-arm64" version)" = "$expected"
           sha256sum "$RUNNER_TEMP/gc-adm-arm64"
+      - name: Source layout admission tests
+        run: python3 -B qualification/release/test_source_layout.py
       - name: Original imported source ARM64 signed-package rollback regression
         run: python3 -B qualification/release/test_release.py "06b29b39c944eb15ebdfe6cafc500058c7b979ba"
+      - name: Exact consolidated ADM source package and rollback regression
+        run: python3 -B qualification/release/test_release.py "$GITHUB_SHA"
