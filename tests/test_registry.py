@@ -36,7 +36,7 @@ class CapabilityRegistryTests(unittest.TestCase):
             self.assertEqual(set(row), {"id","command","arguments","risk","platform","scope","mesh","remote_execution_allowed"})
             self.assertIn(row["mesh"]["state"], {"required-unqualified","development-qualified"})
             self.assertEqual(bool(row["mesh"]["contract"]), row["mesh"]["state"] == "development-qualified")
-            self.assertIn(row["risk"], {"local-read","local-compute","explicit-write","public-metadata","module-mixed"})
+            self.assertIn(row["risk"], {"local-read","local-compute","explicit-write","public-metadata","module-mixed","local-execution"})
 
     def test_metadata_deterministic_and_detached(self):
         first = registry.catalog()

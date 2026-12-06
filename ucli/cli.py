@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, sandbox
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -45,6 +45,11 @@ def parser():
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
+    sb=group("sandbox","local offline ephemeral Linux isolation (reviewed commands only)")
+    add(sb,"status","probe the native sandbox backend and isolation",sandbox.status)
+    run=sb.add_parser("run",help="run a reviewed system command in a disposable sandbox")
+    run.add_argument("command",nargs=argparse.REMAINDER)
+    run.set_defaults(fn=sandbox.run,params=("command",),mutates=False)
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -62,7 +67,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud) and not result["ok"]) or (args.fn is sandbox.status and not result["available"]) or (args.fn is sandbox.run and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
