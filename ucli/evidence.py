@@ -1,13 +1,14 @@
 """Offline validation of a caller-supplied CI evidence record, not attestation."""
 import json
 import re
-from .text import read
+import os
+from .files import regular, open_regular
 
 _SHA = re.compile(r"[0-9a-f]{40}")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._:/()\[\]-]{0,99}")
 _RUN = re.compile(r"[1-9][0-9]{0,19}")
 MAX_CHECKS = 100
-MAX_CHARS = 256 * 1024
+MAX_BYTES = 256 * 1024
 
 def _reject():
     raise ValueError("invalid, incomplete, stale or unsuccessful evidence record")
@@ -25,18 +26,49 @@ def _matches(pattern, value):
 
 def check(path, expected_commit, required_checks):
     """Check exact source binding and required named successes supplied by reviewer."""
-    return validate_record(read(path), expected_commit, required_checks)
+    try:
+        _required(expected_commit, required_checks)
+        p, initial = regular(path)
+        if initial.st_size > MAX_BYTES:
+            _reject()
+        with open_regular(p, initial) as stream:
+            before = os.fstat(stream.fileno())
+            if before.st_size != initial.st_size or before.st_size > MAX_BYTES:
+                _reject()
+            raw = stream.read(MAX_BYTES + 1)
+            after = os.fstat(stream.fileno())
+        if (len(raw) > MAX_BYTES or len(raw) != before.st_size or
+                after.st_size != before.st_size or after.st_mtime_ns != before.st_mtime_ns):
+            _reject()
+        return validate_bytes(raw, expected_commit, required_checks)
+    except (OSError, ValueError, TypeError, RecursionError):
+        _reject()
 
-def validate_record(raw, expected_commit, required_checks):
-    """Pure validation for bounded local inputs; never attests provider identity."""
-    if type(raw) is not str or type(required_checks) is not str or not _matches(_SHA, expected_commit) or len(required_checks) > 10100:
+def validate_bytes(raw, expected_commit, required_checks):
+    """Pure bounded UTF-8 validation. No file, network or credential access."""
+    if type(raw) is not bytes or len(raw) > MAX_BYTES:
+        _reject()
+    try:
+        return validate_record(raw.decode("utf-8"), expected_commit, required_checks)
+    except UnicodeError:
+        _reject()
+
+def _required(expected_commit, required_checks):
+    if type(required_checks) is not str or not _matches(_SHA, expected_commit) or len(required_checks) > 10100:
         _reject()
     required = required_checks.split(",")
     if not 1 <= len(required) <= MAX_CHECKS or any(not _matches(_NAME, n) for n in required) or len(set(required)) != len(required):
         _reject()
-    if len(raw) > MAX_CHARS:
+    return required
+
+def validate_record(raw, expected_commit, required_checks):
+    """Pure text validation; enforce the same UTF-8 byte budget."""
+    required = _required(expected_commit, required_checks)
+    if type(raw) is not str or len(raw) > MAX_BYTES:
         _reject()
     try:
+        if len(raw.encode("utf-8")) > MAX_BYTES:
+            _reject()
         obj = json.loads(raw, object_pairs_hook=_unique, parse_constant=lambda _: _reject())
     except (ValueError, RecursionError):
         _reject()
