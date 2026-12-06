@@ -37,3 +37,7 @@ New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Me
 ## Capability discovery
 
 The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
+
+## Engineering evidence pilot
+
+[Offline CI evidence validation](docs/EVIDENCE-CHECK.md) checks an explicitly supplied record against the expected commit and required check names. It does not authenticate provider evidence, authorize releases, or qualify the required Mesh adapter.
