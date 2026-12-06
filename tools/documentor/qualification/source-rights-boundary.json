@@ -1,0 +1,199 @@
+{
+  "chardet": {
+    "classifiers": [
+      "License :: OSI Approved :: GNU Lesser General Public License v2 or later (LGPLv2+)"
+    ],
+    "declared_license": "LGPL",
+    "license_text_version": "LGPL 2.1 text present; exact per-file grants and redistribution obligations remain review-dependent",
+    "notice_bytes": 26530,
+    "notice_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+    "wheel_sha256": "e1cf59446890a00105fe7b7912492ea04b6e6f06d4b742b2c788469e34c82970"
+  },
+  "core_source": [
+    {
+      "bytes": 56,
+      "git_blob": "1a3277b06c258bdbe5b2f47054985d408af64e45",
+      "path": "tools/documentor/documentor/__init__.py",
+      "sha256": "1dbfcb8146de38f53d2a3f3197abf34cef32a2243a46eeec2e4988c2c8890b4d"
+    },
+    {
+      "bytes": 47,
+      "git_blob": "13be635566e79adccc98892cc67a44e636908b35",
+      "path": "tools/documentor/documentor/__main__.py",
+      "sha256": "79ee6f134c5c5193377cf9b189cbdcc3e2095e49ba9cec310114441c15a917c4"
+    },
+    {
+      "bytes": 1880,
+      "git_blob": "ce3d796284106ebecd1f575584bd04590614d457",
+      "path": "tools/documentor/documentor/accessibility.py",
+      "sha256": "20fd57e285707f8b2f8e9f8507d98a4991e50c856bef5010bc323736d1dd85ae"
+    },
+    {
+      "bytes": 30034,
+      "git_blob": "705665085b5ed804187a015ff776f6b89becfc14",
+      "path": "tools/documentor/documentor/cli.py",
+      "sha256": "3be67530b4110fa04bec73f6a1339de979f0732f1158f2e377b072f19d109f92"
+    },
+    {
+      "bytes": 11505,
+      "git_blob": "4cf01029bd355961327e90d86e642b2ded5d2bd4",
+      "path": "tools/documentor/documentor/cloud.py",
+      "sha256": "81991ac89b5dbc01eb613ab7711ed47c5963728a328ca469f5dcaccdf49cf800"
+    },
+    {
+      "bytes": 3020,
+      "git_blob": "57a8d5075f0b0deba8f46c00269c6613be7b261c",
+      "path": "tools/documentor/documentor/epub.py",
+      "sha256": "e1fb393f4206f9b242e512112ad59b55df911ed2ff6b809c2f1893c613d3bfb4"
+    },
+    {
+      "bytes": 11235,
+      "git_blob": "9fa03ad4cc39636b83d99f1731df0879943c0705",
+      "path": "tools/documentor/documentor/formats.py",
+      "sha256": "36cae7427ec80eccb0ded58a6f8d5511049e5d65c71e53b3478ad277cc252952"
+    },
+    {
+      "bytes": 3299,
+      "git_blob": "5a5343aa4fdda121aaa4c23b39b59f1faedc7b9e",
+      "path": "tools/documentor/documentor/helper_io.py",
+      "sha256": "5135997edd0040f1896eff8a60cd146ea30a086eba10511e028fe76bd1b3f579"
+    },
+    {
+      "bytes": 5156,
+      "git_blob": "847ac187481c47918e74247336928bc9f3b8086a",
+      "path": "tools/documentor/documentor/history.py",
+      "sha256": "7857c4ccffa482baabcbbbba161aad51a027803ba53fe2eb773f10c9424fddb7"
+    },
+    {
+      "bytes": 1886,
+      "git_blob": "2c36cdabb90ed19ee903d8b3e2d1e1b3d1d53a71",
+      "path": "tools/documentor/documentor/history_crypto.py",
+      "sha256": "9521dd887e2f269a191bbf3825ae13916af7bddd45f2ef215158da42fbde513e"
+    },
+    {
+      "bytes": 4654,
+      "git_blob": "d626cb2f6089f4a312821b7fc0e84c12643e567c",
+      "path": "tools/documentor/documentor/history_rekey.py",
+      "sha256": "e6ce5a9d4e627b7d2b7c5a18efb08a9f7785c2ca8b379b77a72e12dafa773039"
+    },
+    {
+      "bytes": 5912,
+      "git_blob": "1d5b3f9a4ec6f5483661621f7f0f2a7d851c6c19",
+      "path": "tools/documentor/documentor/htmlrender.py",
+      "sha256": "7eb2fa28db5e7a89bd84c9d03bc4de8041d1b36052087553456428eb1690bf83"
+    },
+    {
+      "bytes": 11539,
+      "git_blob": "677a7aadf9c59b171b7ca9db67853ad0ad6554fd",
+      "path": "tools/documentor/documentor/http_preview.py",
+      "sha256": "7bf6bdd5d8a5c73bfd221bdaa2ca1eeccd4d3901929a54dc6837b6fedc7a3496"
+    },
+    {
+      "bytes": 5655,
+      "git_blob": "76ecc51bbcb590215ca5d91667e5cc88d1ecd995",
+      "path": "tools/documentor/documentor/identity_gate.py",
+      "sha256": "c853a612308f6683580c0781247ea87fca1a1a432eaeb7bf1918c14c96e25040"
+    },
+    {
+      "bytes": 495,
+      "git_blob": "6bf3b3d0041c75b38eac6428d3281e5c784b4530",
+      "path": "tools/documentor/documentor/jsonutil.py",
+      "sha256": "124e9c9d59f66487ee7e07b133bded89bef25a8153e10e67a501e49bb885b828"
+    },
+    {
+      "bytes": 3069,
+      "git_blob": "6e2fd49392398339d23c2b9253908ff00b6ee47f",
+      "path": "tools/documentor/documentor/modern.py",
+      "sha256": "1629cdfc356c41b7ce13c0924a953b8ed4a48024d7dbfc9726dad3d7a1e1c0e3"
+    },
+    {
+      "bytes": 2287,
+      "git_blob": "e20f3bf92c95e2922349968c3210d5eb7fda4b9c",
+      "path": "tools/documentor/documentor/office_managed.py",
+      "sha256": "ef9dc8d5b2bffbcc4b48e863e20783d27605ba3ef5719563f35f3bb9a9df10e0"
+    },
+    {
+      "bytes": 10819,
+      "git_blob": "7c53a1a1dbbd5190cc5a32439cfd45e67ccca508",
+      "path": "tools/documentor/documentor/office_rich.py",
+      "sha256": "a55fca8acb9f04d26825cab61dec58536d071a1106670c60c0087d8d9e1c0f63"
+    },
+    {
+      "bytes": 6404,
+      "git_blob": "0e5cedea58fe9a8136a3dc5f491eee08fef243a7",
+      "path": "tools/documentor/documentor/pdf_render.py",
+      "sha256": "62b14cec5de2fec31d02b45709249cacffb0a5f27a375fa272393d208f3d8e4c"
+    },
+    {
+      "bytes": 2126,
+      "git_blob": "8c900c2514589b594088f69342224d8f5103fe6a",
+      "path": "tools/documentor/documentor/rtf.py",
+      "sha256": "105a61a133f4cb24903248f896d822b0f9e21720b768788c74fa5c9f1c5d989f"
+    },
+    {
+      "bytes": 3559,
+      "git_blob": "cf4cbfd41d383462a5337e6b5767adfdd05e507f",
+      "path": "tools/documentor/documentor/sheet_calculations.py",
+      "sha256": "d4ff4225891bfcf8961cd5d60fc088b870bde462eba11d0a59b193ddfe7efb7a"
+    },
+    {
+      "bytes": 5136,
+      "git_blob": "709daea759de9f924b595e7aa6a6aba8cb39e2ed",
+      "path": "tools/documentor/documentor/sheet_charts.py",
+      "sha256": "45016bf1c80113c92123baa94a22deb66c10cb0216f8d83e86ad955f4c4ad2f2"
+    },
+    {
+      "bytes": 3148,
+      "git_blob": "70eda9a1e635681b0cbe0dfc47960ab3b471fa9a",
+      "path": "tools/documentor/documentor/source_recovery.py",
+      "sha256": "ac309edb0393f5453c369f1e3739ebd0291337f52dd6e3f67149ae962ba79683"
+    },
+    {
+      "bytes": 4261,
+      "git_blob": "8894645f1ff26542ab505c179a285d56aca756f5",
+      "path": "tools/documentor/documentor/structured_managed.py",
+      "sha256": "12bc8c675a349e80b37a1cc24bbe5f491ea018f2fed92cdaed2193fc15fb9dcc"
+    },
+    {
+      "bytes": 12537,
+      "git_blob": "cde2852c63cac6c3b3ea46d63025954b79cadf2c",
+      "path": "tools/documentor/documentor/structured_office.py",
+      "sha256": "71240da83c3519054f1135c09954e8752a556bcef77d300cbf48de5d020bd7e8"
+    },
+    {
+      "bytes": 579,
+      "git_blob": "ed036ca8c5fb33c7b59113cd6cb55df56f5e5a18",
+      "path": "tools/documentor/documentor/style_profile.py",
+      "sha256": "b0a510ba16c94c8dbd1fee573f555812536a99f827e10b86cb5d5fa638371224"
+    },
+    {
+      "bytes": 1741,
+      "git_blob": "cbff7f442935bfe4b9d3e7c9ec95815d97c8c2fe",
+      "path": "tools/documentor/documentor/templates.py",
+      "sha256": "180368c4a62b0fa30808b0d361cc50f93eb0bd7531560c690809ba8437860e70"
+    },
+    {
+      "bytes": 8082,
+      "git_blob": "6a32e72a29a0b587f5851953ee29b2198e91f876",
+      "path": "tools/documentor/documentor/workflows.py",
+      "sha256": "86167be3929c130ac71eacb34cef8d840a9164084ff9d6fe3efdaddb8b3271d7"
+    },
+    {
+      "bytes": 12624,
+      "git_blob": "6bdbb6242d6bd24dcf09b8804591499437288145",
+      "path": "tools/documentor/documentor/workspace.py",
+      "sha256": "7c41b5f741a99f036491d5460e7abb47b69f8eaff42cacf46ea2a50e690672f5"
+    }
+  ],
+  "current_commit": "8cfe41d4b1fb17ee87b99a494a02512a3c1662fc",
+  "historical_author_labels": [
+    "GoreeCloud"
+  ],
+  "historical_commit": "ce2d16a2d1a858f5181e5d350b4a094af9bc4957",
+  "historical_commit_count": 27,
+  "historical_core_blobs_identical": true,
+  "limitations": "Git author labels do not prove ownership. No full legal clearance, external contributor rights determination, static linkage source correspondence, or release approval. Dependency wheels are separately distributed and not bundled in the audited core wheel.",
+  "schema_version": 1,
+  "tracked_module_files": 76,
+  "tracked_module_files_regular_utf8": true
+}
