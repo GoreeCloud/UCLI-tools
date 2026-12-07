@@ -1,0 +1,7 @@
+# Headless authentication preflight (development candidate)
+
+Run `python3 -B -m ucli auth doctor` with no arguments. It checks local Linux TPM support using the fixed systemd-creds has-tpm2 command (three-second timeout), current TPM access-check result, host-key metadata only, Secure Boot flag, and presence of root-owned non-group/world-writable native mount binaries. It does not read credential content, access a vault, authenticate a provider, mount, elevate privileges, contact a network, or install anything. Exit zero reports a diagnostic, not successful authentication. Unsupported platforms return an explicit unsupported receipt.
+
+The schema v1 receipt is local-only and uses fixed enums and booleans. A reported TPM capability or access check is not evidence of sealing, unsealing, boot policy, service authorization, or successful mount. Credential delivery and mount health are always not-tested. No production authorization or remote execution is granted. No plaintext fallback. The capability is required-unqualified in the registry until a separately source-pinned Mesh contract passes. A future synthetic contract may project only an approved status enum and observation time from a fixed fictional fixture, never actual device details or host-key metadata; real authorization and transport are independent gates.
+
+Enrollment, service installation, authenticated mounts, recovery and GNOME Keyring retirement require separate review and validation.
