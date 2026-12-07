@@ -1,0 +1,11 @@
+# ZIP metadata preflight
+
+Run `ucli file zip-audit ARCHIVE.zip` on an explicitly chosen regular local file. This command reads at most 8 MiB, never opens ZIP members, does not extract anything, and doesn't report archive paths or member names. It uses the Python standard library. `0` means the central-directory metadata passed the checks below; `1` means findings or invalid/unavailable input. Findings produce JSON on stdout; invalid input produces a generic error on stderr. The result is an offline advisory, not a security verdict.
+
+The schema-1 report contains fixed finding codes, entry counts and declared byte totals. Policy: at most 2,048 entries, 16 path components, 32 MiB declared data per member, 128 MiB declared total and a 200:1 declared expansion ratio. The preflight flags absolute, traversal, nonportable and conflicting names, links/special file metadata, encrypted entries, methods other than stored/deflated, and inconsistent declared sizes. Name collision checks use conservative Unicode normalization; some archives usable on a single platform may be refused. An excessive entry count omits partial totals. No outer archive metadata, members, comments or caller paths are emitted.
+
+The central directory can be untrustworthy. This command does not check member payloads, CRCs, local headers, archive signatures or malware. `payload_verified` and `extraction_authorized` are always false. Keep your extractor's path, symlink, size and content checks enabled regardless of this result. Use a quiescent source. Hosted, arbitrary-path and unattended execution are not supported.
+
+## Mesh qualification boundary
+
+Registry ID: `ucli.file.zip-audit`, local-read. The Mesh integration remains required and unqualified. A first development contract may use only an adapter-owned, immutable synthetic ZIP and project a fixed schema version, outcome code and observation time. Never accept a caller path, archive upload, URL, extraction request or raw command remotely. No member names, declared sizes or archive descriptors cross the boundary. Unknown capabilities, bad inputs, unauthorized or revoked principals, outage and recovery must be tested through the actual scoped adapter. The local command grants no Identity access and makes no GoreeShield/Wardveil authorization or scanner claim.

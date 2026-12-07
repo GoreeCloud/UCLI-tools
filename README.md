@@ -55,6 +55,8 @@ New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Me
 
 ## Capability discovery
 
+Use `ucli file zip-audit ARCHIVE.zip` for a [read-only ZIP metadata preflight](docs/ZIP-AUDIT.md). It never extracts entries, exposes names, or certifies payloads.
+
 The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
 
 
