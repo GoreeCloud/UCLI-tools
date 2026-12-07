@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import stat
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,7 +48,10 @@ class CanaryTests(unittest.TestCase):
                   "--property=PrivateNetwork=yes", "--property=LimitCORE=0",
                   "--property=MemorySwapMax=0", "--property=ProtectSystem=strict",
                   "--property=LoadCredentialEncrypted=gc-auth-synthetic-canary:/run/test.cred",
-                  "--wait", "--collect"):
+                  "--property=CapabilityBoundingSet=", "--property=AmbientCapabilities=",
+                  "--property=SystemCallFilter=~@network-io", "--property=PrivateDevices=yes",
+                  "--property=TasksMax=64", "--property=Restart=no",
+                  "--property=KillMode=control-group", "--wait", "--collect"):
             self.assertIn(v, cmd)
         self.assertNotIn("--user", cmd)
 
@@ -86,3 +90,40 @@ class CanaryTests(unittest.TestCase):
             with patch.object(canary, "execute", side_effect=run), patch.object(canary, "deliver", return_value=True) as deliver:
                 self.assertEqual(canary.rehearsal(d, b"x"*32, {}), "tamper-not-rejected")
                 self.assertEqual(deliver.call_count, 1)
+
+    def test_missing_host_key_refused_without_read(self):
+        with patch.object(canary.os, "stat", side_effect=FileNotFoundError), patch("builtins.open", side_effect=AssertionError("secret read")):
+            self.assertFalse(canary.root_key_ready())
+
+    def test_existing_unit_refused(self):
+        with patch.object(canary, "unit_absent", return_value=False), patch.object(canary, "execute", side_effect=AssertionError("existing unit touched")):
+            self.assertFalse(canary.deliver("/run/test.cred", "a"*64))
+
+    def test_success_requires_collection(self):
+        with patch.object(canary, "unit_absent", return_value=True), patch.object(canary, "wait_absent", return_value=True), patch.object(canary, "execute", return_value=0) as run:
+            self.assertTrue(canary.deliver("/run/test.cred", "a"*64))
+            self.assertEqual(run.call_count, 1)
+
+    def test_corrective_stop_never_passes(self):
+        with patch.object(canary, "unit_absent", return_value=True), patch.object(canary, "wait_absent", side_effect=[False, True]), patch.object(canary, "execute", return_value=0) as run:
+            self.assertFalse(canary.deliver("/run/test.cred", "a"*64))
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_args.args[0][:3], [canary.CTL, "--system", "stop"])
+
+    def test_timeout_still_reconciles(self):
+        with patch.object(canary, "unit_absent", return_value=True), patch.object(canary, "wait_absent", side_effect=[False, True]), patch.object(canary, "execute", side_effect=[subprocess.TimeoutExpired("fixture", 40), 0]) as run:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                canary.deliver("/run/test.cred", "a"*64)
+            self.assertEqual(run.call_count, 2)
+
+    def test_unverified_cleanup_fails_closed(self):
+        with patch.object(canary, "unit_absent", return_value=True), patch.object(canary, "wait_absent", side_effect=[False, False]), patch.object(canary, "execute", return_value=0):
+            with self.assertRaises(canary.CleanupUnverified):
+                canary.deliver("/run/test.cred", "a"*64)
+
+    def test_collection_probe_requires_exact_success(self):
+        with patch.object(canary.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout=b"not-found\n")):
+            self.assertTrue(canary.unit_absent("fixture.service"))
+        for code, output in [(1, b"not-found\n"), (0, b"loaded\n"), (0, b"not-found\nextra")]:
+            with patch.object(canary.subprocess, "run", return_value=SimpleNamespace(returncode=code, stdout=output)):
+                self.assertFalse(canary.unit_absent("fixture.service"))

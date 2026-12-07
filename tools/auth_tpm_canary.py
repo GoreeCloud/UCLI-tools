@@ -14,6 +14,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 CREDS = "/usr/bin/systemd-creds"
@@ -45,7 +46,10 @@ def execute(argv, timeout, data=None):
 
 
 def root_key_ready():
-    s = os.stat(HOST_KEY, follow_symlinks=False)
+    try:
+        s = os.stat(HOST_KEY, follow_symlinks=False)
+    except OSError:
+        return False
     return (stat.S_ISREG(s.st_mode) and s.st_uid == 0
             and stat.S_IMODE(s.st_mode) == 0o400 and s.st_nlink == 1
             and s.st_size > 0)
@@ -65,16 +69,40 @@ def service_command(path, digest, unit):
             "--unit=" + unit, "--service-type=exec",
             "--property=DynamicUser=yes",
             "--property=NoNewPrivileges=yes",
+            "--property=CapabilityBoundingSet=",
+            "--property=AmbientCapabilities=",
+            "--property=UMask=0077",
             "--property=PrivateNetwork=yes",
+            "--property=IPAddressDeny=any",
+            "--property=RestrictAddressFamilies=AF_UNIX",
+            "--property=SystemCallFilter=~@network-io",
+            "--property=SystemCallErrorNumber=EPERM",
+            "--property=PrivateDevices=yes",
+            "--property=PrivateTmp=yes",
+            "--property=ProtectKernelTunables=yes",
+            "--property=ProtectKernelModules=yes",
+            "--property=ProtectKernelLogs=yes",
+            "--property=ProtectControlGroups=yes",
+            "--property=ProtectClock=yes",
+            "--property=RestrictNamespaces=yes",
+            "--property=RestrictRealtime=yes",
+            "--property=RestrictSUIDSGID=yes",
+            "--property=LockPersonality=yes",
+            "--property=MemoryDenyWriteExecute=yes",
+            "--property=SystemCallArchitectures=native",
             "--property=ProtectSystem=strict",
             "--property=ProtectHome=yes",
             "--property=LimitCORE=0",
             "--property=MemoryMax=48M",
+            "--property=TasksMax=64",
             "--property=MemorySwapMax=0",
             "--property=CPUQuota=25%",
             "--property=TimeoutStartSec=15s",
             "--property=RuntimeMaxSec=15s",
             "--property=TimeoutStopSec=5s",
+            "--property=Restart=no",
+            "--property=KillMode=control-group",
+            "--property=StandardInput=null",
             "--property=StandardOutput=null",
             "--property=StandardError=null",
             "--property=LoadCredentialEncrypted=" + NAME + ":" + str(path),
@@ -89,18 +117,51 @@ def corrupt_ciphertext(raw):
     return base64.b64encode(data) + b"\n"
 
 
+def unit_absent(unit):
+    # Read only the fixed LoadState property, never logs or service output.
+    result = subprocess.run(
+        [CTL, "--system", "show", "--property=LoadState", "--value", unit],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL, env=ENV, cwd="/", timeout=5, check=False)
+    return result.returncode == 0 and result.stdout == b"not-found\n"
+
+
+def wait_absent(unit, seconds=5):
+    deadline = time.monotonic() + seconds
+    while True:
+        if unit_absent(unit):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+
+
+class CleanupUnverified(RuntimeError):
+    pass
+
+
 def deliver(path, digest):
-    # Unique transient unit, never modifies an existing named service.
+    # Refuse an existing name, even though random names should not collide.
     unit = NAME + "-" + secrets.token_hex(8) + ".service"
+    if not unit_absent(unit):
+        return False
+    completed = False
     try:
-        return execute(service_command(path, digest, unit), 40) == 0
-    except subprocess.TimeoutExpired:
-        # Stop only this exact generated unit. Never manipulate existing services.
+        completed = execute(service_command(path, digest, unit), 40) == 0
+    finally:
+        # Every outcome, including timeout/OS error, must be reconciled.
+        # No retry, reset-failed, wildcard, arbitrary PID or other unit.
         try:
-            execute([CTL, "--system", "stop", unit], 12)
-        except (OSError, subprocess.SubprocessError):
-            pass
-        raise
+            collected = wait_absent(unit)
+            if not collected:
+                stopped = execute([CTL, "--system", "stop", unit], 12) == 0
+                if not stopped or not wait_absent(unit):
+                    raise CleanupUnverified()
+                # A run requiring corrective stop is not a passing delivery.
+                completed = False
+        except (OSError, subprocess.SubprocessError) as e:
+            raise CleanupUnverified() from e
+    return completed
 
 
 def rehearsal(directory, data, result):
@@ -137,7 +198,7 @@ def main(argv=None):
     result = {"schema_version": 1, "status": "not-run", "sealed": False,
               "service_delivery": False, "tamper_rejected": False,
               "positive_recovery": False, "reboot_tested": False,
-              "production_authorized": False}
+              "production_authorized": False, "cleanup_verified": False}
     if not args.apply_synthetic:
         print(json.dumps(result))
         return 2
@@ -159,6 +220,13 @@ def main(argv=None):
             else:
                 with tempfile.TemporaryDirectory(prefix=NAME+"-", dir="/run") as d:
                     result["status"] = rehearsal(d, secrets.token_bytes(32), result)
+                if os.path.lexists(d):
+                    raise CleanupUnverified()
+                # Only full success proves both unit collection checks and
+                # the removal of the private synthetic directory.
+                result["cleanup_verified"] = result["status"] == "synthetic-pass"
+    except CleanupUnverified:
+        result["status"] = "cleanup-unverified"
     except (OSError, ValueError, subprocess.SubprocessError):
         result["status"] = "test-refused-or-failed"
     print(json.dumps(result))

@@ -35,3 +35,34 @@ No production or remote execution capability is registered. This helper is
 a development qualification harness, not a stable UCLI command. Keep the
 headless authentication doctor PR independent and do not change existing
 GNOME Keyring, desktop access, active mounts or credential storage.
+
+## Strengthened synthetic supervisor boundary
+
+The Identity hosted tests established the selected systemd sandbox controls and
+named-user credential ACL contract on disposable Ubuntu VMs. This UCLI helper
+remains a separate TPM transport rehearsal, not the exact Identity reader.
+Its transient unit now explicitly empties both capability sets, blocks network
+syscalls/IP traffic, protects kernel and device surfaces, bounds tasks to 64,
+and forbids restart. Pre-existing unit names are refused. Every submitted
+unit is checked for collection even on timeout; a corrective stop cannot turn
+a trial into a pass, and unverifiable cleanup stops the rehearsal. Successful
+receipt additionally requires the private volatile directory to be absent.
+The mocked tests do not prove hardware or live manager enforcement. Do not
+weaken the controls to make the helper pass on a family device.
+
+## Independent recovery acceptance gate (design, not implementation)
+
+Host+TPM ciphertext is device/policy-bound and is not a portable backup. A
+separate owner-controlled recovery method must be qualified before any real
+credential enrollment: an independently encrypted recovery package with a
+separately held recovery credential; authenticated manifest binding the exact
+approved scope, credential generation and expiry; offline restore into an
+isolated test environment without access to the original TPM or host key;
+wrong recovery key, altered package, stale generation and wrong scope refusal;
+explicit re-enrollment on a replacement device only after owner approval; and
+verification that the prior credential is revoked or superseded. Reuse the
+existing GoreeCloud Vault and backup/recovery process rather than creating a
+second production vault. A positive repeat on the same TPM is not independent
+recovery. No recovery package, passphrase, real secret or reboot is authorized
+or created by this helper. Separate hardware testing requires the exact
+reviewed root-owned copy and an owner-controlled administrator session.
