@@ -4,7 +4,7 @@ Run `ucli file zip-audit ARCHIVE.zip` on an explicitly chosen regular local file
 
 The schema-1 report contains fixed finding codes, entry counts and declared byte totals. Policy: at most 2,048 entries, 16 path components, 32 MiB declared data per member, 128 MiB declared total and a 200:1 declared expansion ratio. The preflight flags absolute, traversal, nonportable and conflicting names, links/special file metadata, encrypted entries, methods other than stored/deflated, and inconsistent declared sizes. Name collision checks use conservative Unicode normalization; some archives usable on a single platform may be refused. An excessive entry count omits partial totals. No outer archive metadata, members, comments or caller paths are emitted.
 
-The central directory can be untrustworthy. This command does not check member payloads, CRCs, local headers, archive signatures or malware. `payload_verified` and `extraction_authorized` are always false. Keep your extractor's path, symlink, size and content checks enabled regardless of this result. Use a quiescent source. Hosted, arbitrary-path and unattended execution are not supported.
+The central directory can be untrustworthy. This command does not check member payloads, CRCs, local headers, archive signatures or malware. `payload_verified` and `extraction_authorized` are always false. Keep your extractor's path, symlink, size and content checks enabled regardless of this result. Use a quiescent source. Links and Windows reparse points are refused; reads check file identity and size on open and descriptor metadata before and after inspection. Hosted, arbitrary-path and unattended execution are not supported.
 
 ## Mesh qualification boundary
 

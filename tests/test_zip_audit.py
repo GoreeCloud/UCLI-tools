@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import stat
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import warnings
@@ -82,12 +83,38 @@ class ZipAuditTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "8 MiB"):
                 zip_audit.audit(self.path)
 
+    @staticmethod
+    def metadata(original, **changes):
+        values = {key: getattr(original, key)
+                  for key in ("st_mode", "st_size", "st_ino", "st_dev", "st_ctime_ns", "st_mtime_ns")}
+        return SimpleNamespace(**(values | changes))
+
+    def test_path_and_descriptor_timestamp_sources_may_differ(self):
+        self.fixture(("entry", b"a"))
+        before = os.stat(self.path)
+        descriptor = self.metadata(before, st_ctime_ns=before.st_ctime_ns + 1)
+        with patch.object(zip_audit.os, "fstat", return_value=descriptor):
+            self.assertTrue(zip_audit.audit(self.path)["ok"])
+
+    def test_descriptor_size_mismatch_refused_before_read(self):
+        self.fixture(("entry", b"a"))
+        before = os.stat(self.path)
+        descriptor = self.metadata(before, st_size=before.st_size + 1)
+        with patch.object(zip_audit.os, "fstat", return_value=descriptor):
+            with self.assertRaisesRegex(ValueError, "changed before"):
+                zip_audit.audit(self.path)
+
+    def test_reparse_point_denied_before_open(self):
+        self.fixture(("entry", b"a"))
+        info = self.metadata(os.stat(self.path), st_file_attributes=0x400)
+        with patch.object(zip_audit, "regular", return_value=(self.path, info)),              patch.object(zip_audit, "open_regular", side_effect=AssertionError("input opened")):
+            with self.assertRaisesRegex(ValueError, "reparse point"):
+                zip_audit.audit(self.path)
+
     def test_timestamp_change_fails_closed(self):
         self.fixture(("entry", b"a"))
-        from types import SimpleNamespace
         before = os.stat(self.path)
-        after = SimpleNamespace(st_size=before.st_size, st_mtime_ns=before.st_mtime_ns,
-                                st_ctime_ns=before.st_ctime_ns + 1)
+        after = self.metadata(before, st_ctime_ns=before.st_ctime_ns + 1)
         with patch.object(zip_audit.os, "fstat", side_effect=[before, before, after]):
             with self.assertRaisesRegex(ValueError, "changed"):
                 zip_audit.audit(self.path)

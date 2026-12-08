@@ -8,6 +8,7 @@ import unicodedata
 import zipfile
 
 from .files import open_regular, regular
+from .manifest import identity, reparse
 
 MAX_INPUT = 8 * 1024 * 1024
 MAX_MEMBERS = 2048
@@ -47,16 +48,18 @@ def _snapshot(path):
         p, expected = regular(path)
         if not 0 < expected.st_size <= MAX_INPUT:
             raise ValueError("ZIP input must be between 1 byte and 8 MiB")
+        if reparse(expected):
+            raise ValueError("ZIP input must not be a reparse point")
         with open_regular(p, expected) as f:
-            before = os.fstat(f.fileno())
+            opened = os.fstat(f.fileno())
+            # Path and descriptor timestamps may differ on Windows; compare
+            # identity and size across APIs, then compare like-with-like.
+            if (not os.path.samestat(expected, opened)
+                    or opened.st_size != expected.st_size or reparse(opened)):
+                raise ValueError("ZIP input changed before inspection")
             raw = f.read(MAX_INPUT + 1)
-            after = os.fstat(f.fileno())
-        if (len(raw) != expected.st_size or before.st_size != after.st_size
-                or before.st_mtime_ns != after.st_mtime_ns
-                or before.st_ctime_ns != after.st_ctime_ns
-                or expected.st_mtime_ns != before.st_mtime_ns
-                or expected.st_ctime_ns != before.st_ctime_ns):
-            raise ValueError("ZIP input changed during inspection")
+            if len(raw) != opened.st_size or identity(os.fstat(f.fileno())) != identity(opened):
+                raise ValueError("ZIP input changed during inspection")
         return raw
     except OSError:
         raise ValueError("ZIP input is unavailable") from None
