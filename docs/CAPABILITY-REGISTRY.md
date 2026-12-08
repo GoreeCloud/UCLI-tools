@@ -44,3 +44,5 @@ stable identifiers, explicit write classification, and closed discovery
 behavior. A future Mesh consumer must pin the source and validate exact
 schema, bounded output, deny-first policy, and outage/recovery. A public
 catalog is never a grant to run a command.
+
+ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`. See [its bounded contract](ZIP-AUDIT.md). Mesh qualification is outstanding.

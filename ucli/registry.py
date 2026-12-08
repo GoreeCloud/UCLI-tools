@@ -25,6 +25,7 @@ CAPABILITIES = (
     Capability("ucli.file.find", ("file", "find"), ("root", "pattern"), "local-read", "supported-hosts"),
     Capability("ucli.file.usage", ("file", "usage"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.duplicates", ("file", "duplicates"), ("root",), "local-read", "supported-hosts"),
+    Capability("ucli.file.zip-audit", ("file", "zip-audit"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.file.compare", ("file", "compare"), ("left", "right"), "local-read", "supported-hosts"),
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
