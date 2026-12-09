@@ -12,6 +12,28 @@ TIME_ROW = re.compile(r"(?m)^\| Last edited \| ([^\n|]+) \|$")
 EDITION_ROW = re.compile(r"(?m)^\| External document version \| [^\n|]+ \|$")
 
 
+def decode_document(raw):
+    """Accept only uniform LF or CRLF; preserve the original encoding on save."""
+    if len(raw) > formats.MAX_TEXT:
+        raise DocumentError("controlled Markdown exceeds text limit")
+    text = raw.decode("utf-8")
+    style = "\r\n" if "\r\n" in text else "\n"
+    logical = text.replace("\r\n", "\n") if style == "\r\n" else text
+    if style == "\r\n" and logical.replace("\n", "\r\n") != text:
+        raise DocumentError("mixed or lone-CR line endings require manual reconciliation")
+    formats.validate_text(logical)
+    return logical, style
+
+
+def encode_document(text, style):
+    """Serialize the validated logical text without silently changing line endings."""
+    formats.validate_text(text)
+    raw = text.replace("\n", style).encode("utf-8")
+    if len(raw) > formats.MAX_TEXT:
+        raise DocumentError("controlled Markdown exceeds text limit")
+    return raw
+
+
 def controlled(text, now):
     """Require an explicit canonical header; never infer or rewrite legacy fields."""
     formats.validate_text(text)
@@ -72,16 +94,17 @@ def controlled_patch(workspace, path, expected, edits, apply=False, expected_pla
         raw = workspace.raw(fd, name)
         if digest(raw) != expected:
             raise DocumentError("revision conflict; read the current document and retry")
-        text = raw.decode("utf-8")
+        text, style = decode_document(raw)
         now = dt.datetime.now(dt.timezone.utc)
         planned, next_revision, previous, changed = plan(text, edits, now)
         # Bind source identity, exact target and planned content; no private text in receipt.
-        payload = json.dumps(["metadata-patch-v1", path, expected, digest(planned.encode())],
+        payload = json.dumps(["metadata-patch-v1", path, expected, digest(encode_document(planned, style))],
                              ensure_ascii=True, separators=(",", ":")).encode()
         plan_sha = digest(payload)
         result = {"schema_version": 1, "plan_sha256": plan_sha, "previous_revision": expected,
                   "internal_revision": next_revision, "changed": changed, "applied": False,
-                  "timestamp_policy": "assigned at controlled save"}
+                  "timestamp_policy": "assigned at controlled save",
+                  "line_endings": "CRLF" if style == "\r\n" else "LF"}
         if not apply:
             return result
         if expected_plan != plan_sha:
@@ -109,7 +132,7 @@ def controlled_patch(workspace, path, expected, edits, apply=False, expected_pla
         start = match.start("rows") + stamp_row.start(1)
         end = match.start("rows") + stamp_row.end(1)
         timestamp = stamp.isoformat(timespec="seconds").replace("+00:00", "Z")
-        final = formats.validate_text(planned[:start] + timestamp + planned[end:]).encode()
+        final = encode_document(planned[:start] + timestamp + planned[end:], style)
         if not metadata.evaluate(final, raw, stamp)["ok"]:
             raise DocumentError("controlled transition validation failed")
         if digest(workspace.raw(fd, name)) != expected:
