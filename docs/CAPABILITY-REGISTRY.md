@@ -46,3 +46,17 @@ schema, bounded output, deny-first policy, and outage/recovery. A public
 catalog is never a grant to run a command. The local incident validator is
 required-unqualified; it does not expose incident contents to Mesh. See
 [incident lifecycle](INCIDENT-LIFECYCLE.md).
+
+ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`. See [its bounded contract](ZIP-AUDIT.md). Mesh qualification is outstanding.
+
+The [first-party gap record review](CAPABILITY-GAP-REVIEW.md) is separate from
+static Mesh qualification gaps: `ucli.capability.review-gaps` is owner-local and
+read-only, with a development-qualified fixed synthetic status/time contract
+via [Mesh PR #165](https://github.com/GoreeCloud/mesh/pull/165), protected merge
+34a989e3e13ce8238a93faf69e9f20d90c6771de. All four post-merge workflows passed,
+including the actual-source smoke pinned to UCLI 29ed1cd935a24b762be2092d37a79254e921ae23.
+No private record, path or digest is a remote input; no provider access or production authorization.
+
+`ucli.capability.review-references` is a separate local-read evidence review,
+required-unqualified for Mesh. It accepts no remote inputs and grants no
+provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE-REVIEW.md).
