@@ -49,6 +49,7 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual({row["id"]:row["scope"] for row in qualified}, {
             "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only",
             "ucli.wiki.audit":"synthetic-status-only",
+            "ucli.file.zip-audit":"synthetic-status-only",
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
             "ucli.fleet.selection":"synthetic-status-only",
@@ -83,6 +84,23 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual(row["arguments"], ["path", "expected_sha256"])
         self.assertEqual(row["mesh"]["contract"], "ucli.capability.review-gaps")
         self.assertFalse(row["mesh"]["production_authorized"])
+        self.assertFalse(row["remote_execution_allowed"])
+        self.assertNotIn(row["id"], {item["id"] for item in registry.gaps()["capabilities"]})
+
+    def test_zip_audit_projects_development_scope_without_authorization(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["capability", "show", "ucli.file.zip-audit"]), 0)
+        row, = json.loads(out.getvalue())["capabilities"]
+        self.assertEqual(row["arguments"], ["path"])
+        self.assertEqual(row["risk"], "local-read")
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["mesh"], {
+            "required": True,
+            "state": "development-qualified",
+            "contract": "ucli.file.zip-audit",
+            "production_authorized": False,
+        })
         self.assertFalse(row["remote_execution_allowed"])
         self.assertNotIn(row["id"], {item["id"] for item in registry.gaps()["capabilities"]})
 
