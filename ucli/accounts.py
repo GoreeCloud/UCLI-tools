@@ -25,7 +25,7 @@ def _profiles(model):
             or not isinstance(model["profiles"], list)
             or not 1 <= len(model["profiles"]) <= MAX_PROFILES):
         raise ValueError("invalid account profile envelope")
-    routes, slots = set(), set()
+    routes, slots, cloudflare_tokens = set(), set(), set()
     for row in model["profiles"]:
         if not isinstance(row, dict) or set(row) != FIELDS:
             raise ValueError("invalid account profile fields")
@@ -45,6 +45,10 @@ def _profiles(model):
         key = (row["owner"], row["alias"])
         if key in routes or row["credential_slot"] in slots:
             raise ValueError("duplicate profile route or credential slot")
+        if provider == "cloudflare":
+            if row["principal_id"] in cloudflare_tokens:
+                raise ValueError("duplicate Cloudflare account-token identity")
+            cloudflare_tokens.add(row["principal_id"])
         routes.add(key)
         slots.add(row["credential_slot"])
     return model["profiles"]
@@ -66,8 +70,8 @@ def list_profiles(path, expected_sha256):
                 provider_counts=counts)
 
 
-def plan(path, expected_sha256, owner, alias, provider, operation):
-    """Resolve exactly one pinned row. Never access a credential or run a command."""
+def _resolve(path, expected_sha256, owner, alias, provider, operation):
+    """Internal exact route resolution. Never expose the selected row to stdout."""
     rows = _profiles(gap_review._read(path, expected_sha256))
     if (not _match(LABEL, owner) or not _match(LABEL, alias)
             or not isinstance(provider, str) or provider not in OPERATIONS
@@ -77,6 +81,12 @@ def plan(path, expected_sha256, owner, alias, provider, operation):
         if row["owner"] == owner and row["alias"] == alias:
             if row["provider"] != provider or operation not in row["operations"]:
                 raise ValueError("account route not permitted")
-            return dict(_base(expected_sha256), kind="local-account-route-plan",
-                        profile_position=index, provider=provider, operation=operation)
+            return index, row
     raise ValueError("account route not found")
+
+
+def plan(path, expected_sha256, owner, alias, provider, operation):
+    """Resolve exactly one pinned row. Never access a credential or run a command."""
+    index, _ = _resolve(path, expected_sha256, owner, alias, provider, operation)
+    return dict(_base(expected_sha256), kind="local-account-route-plan",
+                profile_position=index, provider=provider, operation=operation)
