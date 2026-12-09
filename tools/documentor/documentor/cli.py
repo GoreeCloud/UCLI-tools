@@ -39,7 +39,7 @@ def schema(props, required):
     return {"type": "object", "properties": {k: ({"type": v} if isinstance(v, str) else v) for k, v in props.items()}, "required": required, "additionalProperties": False}
 
 
-def tools(writable, history_enabled=False, workflow_tools=False, metadata_tools=False):
+def tools(writable, history_enabled=False, workflow_tools=False, metadata_tools=False, metadata_writes=False):
     def item(name, desc, props, required, read_only):
         return {"name": name, "description": desc, "inputSchema": schema(props, required), "annotations": {"readOnlyHint": read_only, "destructiveHint": not read_only, "openWorldHint": False}}
     read = [
@@ -50,6 +50,18 @@ def tools(writable, history_enabled=False, workflow_tools=False, metadata_tools=
     if metadata_tools:
         read.append(item("document_check_metadata", "Validate structural control fields and optional revision transition on explicitly granted, digest-pinned Markdown files; no contents or metadata values returned.",
             {"path":"string","expected":"string","previous":"string","previous_expected":"string"}, ["path","expected"], True))
+    if metadata_writes:
+        if not (writable and history_enabled and metadata_tools) or workflow_tools:
+            raise DocumentError("controlled MCP writes require metadata tools, write mode and private history, without workflow tools")
+        common = {"path":"string","apply":"boolean","expected_plan":"string"}
+        edits = {"type":"array","minItems":1,"maxItems":32,"items":schema({"old":"string","new":"string"},["old","new"])}
+        read.append(item("document_revisions", "List private snapshot IDs and sizes for a permitted file.", {"path":"string"}, ["path"], True))
+        return read + [
+            item("document_metadata_create", "Preview or apply controlled creation without overwrite. Apply requires reviewed plan digest.", {**common,"text":"string","edition":"string"}, ["path","text","edition"], False),
+            item("document_metadata_init", "Preview or apply first controlled baseline for an unnumbered document. Apply requires reviewed plan digest.", {**common,"expected":"string","edition":"string"}, ["path","expected","edition"], False),
+            item("document_metadata_patch", "Preview or apply exact body replacements as a new revision. Apply requires reviewed plan digest.", {**common,"expected":"string","edits":edits}, ["path","expected","edits"], False),
+            item("document_metadata_restore", "Preview or apply recovery of a historical body as a new revision. Apply requires reviewed plan digest.", {**common,"expected":"string","snapshot_revision":"string"}, ["path","expected","snapshot_revision"], False),
+        ]
     write = [
         item("document_create", "Create a new editable document; managed=true for embedded-source DOCX/ODT/XLSX/PPTX. Never overwrite.", {"path":"string","text":"string","managed":"boolean"}, ["path","text"], False),
         item("document_replace", "Replace exactly one occurrence, with a current SHA-256 revision. Dry run previews resulting revision.", {"path":"string","expected":"string","old":"string","new":"string","dry_run":"boolean"}, ["path","expected","old","new"], False),
@@ -73,8 +85,8 @@ def tools(writable, history_enabled=False, workflow_tools=False, metadata_tools=
     return read + write if writable else read
 
 
-def dispatch(ws, name, args, writable, allowed=None, write_paths=None, workflow_tools=False, metadata_tools=False):
-    available = {t["name"]:t for t in tools(writable, ws.history_enabled,workflow_tools,metadata_tools)}
+def dispatch(ws, name, args, writable, allowed=None, write_paths=None, workflow_tools=False, metadata_tools=False, metadata_writes=False):
+    available = {t["name"]:t for t in tools(writable, ws.history_enabled,workflow_tools,metadata_tools,metadata_writes)}
     if name not in available:
         raise DocumentError("tool is not enabled")
     spec = available[name]["inputSchema"]
@@ -84,6 +96,15 @@ def dispatch(ws, name, args, writable, allowed=None, write_paths=None, workflow_
     for key, value in args.items():
         if type(value) is not types[spec["properties"][key]["type"]]:
             raise DocumentError("invalid argument type")
+    if metadata_writes and name.startswith("document_metadata_"):
+        if allowed is None or write_paths is None or args["path"] not in allowed or args["path"] not in write_paths:
+            raise DocumentError("controlled metadata operations require exact read and write grants")
+        from . import metadata_create, metadata_init, metadata_edit, metadata_restore
+        operation = {"document_metadata_create":metadata_create.create,
+                     "document_metadata_init":metadata_init.initialize,
+                     "document_metadata_patch":metadata_edit.controlled_patch,
+                     "document_metadata_restore":metadata_restore.restore}[name]
+        return operation(ws, **args)
     if name == "document_check_metadata":
         from .metadata import check
         if allowed is None or args["path"] not in allowed or ("previous" in args and args["previous"] not in allowed):
@@ -134,11 +155,11 @@ def dispatch(ws, name, args, writable, allowed=None, write_paths=None, workflow_
     return getattr(ws, name.removeprefix("document_"))(**args)
 
 
-def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=None, workflow_tools=False, metadata_tools=False):
+def mcp(ws, writable, allowed=None, write_paths=None, *, tool_list=None, invoke=None, workflow_tools=False, metadata_tools=False, metadata_writes=False):
     if tool_list is None:
-        tool_list = tools(writable, ws.history_enabled,workflow_tools,metadata_tools)
+        tool_list = tools(writable, ws.history_enabled,workflow_tools,metadata_tools,metadata_writes)
     if invoke is None:
-        invoke = lambda name,args: dispatch(ws,name,args,writable,allowed,write_paths,workflow_tools,metadata_tools)
+        invoke = lambda name,args: dispatch(ws,name,args,writable,allowed,write_paths,workflow_tools,metadata_tools,metadata_writes)
     state = "new"
     negotiated = None
     supported = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -405,6 +426,7 @@ def parser():
     a.add_argument("--token-file",required=True)
     a.add_argument("--port",type=int,default=0)
     a = s.add_parser("mcp")
+    a.add_argument("--metadata-writes",action="store_true",help="Opt in to controlled-only writes; requires metadata tools, history and exact write grants")
     a.add_argument("--metadata-tools",action="store_true",help="Opt in to read-only exact-grant metadata checks")
     a.add_argument("--workflow-tools",action="store_true",help="Opt in to exact-scope search/custom templates/batch exports")
     a.add_argument("--allow-write", action="store_true", help="Enable mutation tools with an explicit write subset")
@@ -492,7 +514,7 @@ def main(argv=None):
             for path in allowed:
                 with ws.parent(path):
                     pass
-            mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools,metadata_tools=a.metadata_tools)
+            mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools,metadata_tools=a.metadata_tools,metadata_writes=a.metadata_writes)
             return 0
         if a.command=="metadata-restore":
             from .metadata_restore import restore
