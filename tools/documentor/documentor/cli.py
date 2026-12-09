@@ -336,6 +336,12 @@ def parser():
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed Office with verified embedded source")
     a.add_argument("--language",help="Explicit document language tag for HTML/EPUB only")
+    a=s.add_parser("metadata-patch",help="Preview or apply a recovery-protected body edit and advance canonical metadata")
+    a.add_argument("path")
+    a.add_argument("--expected",required=True)
+    a.add_argument("--patch-file",default="-")
+    a.add_argument("--apply",action="store_true")
+    a.add_argument("--expected-plan")
     a=s.add_parser("check-metadata",help="Read-only revision-pinned Markdown metadata and optional transition check")
     a.add_argument("path")
     a.add_argument("--expected",required=True)
@@ -459,6 +465,11 @@ def main(argv=None):
                 with ws.parent(path):
                     pass
             mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
+            return 0
+        if a.command=="metadata-patch":
+            from .metadata_edit import controlled_patch
+            result=controlled_patch(ws,a.path,a.expected,strict_json(input_file(a.patch_file)),a.apply,a.expected_plan)
+            output(result)
             return 0
         if a.command=="check-metadata":
             from .metadata import check
