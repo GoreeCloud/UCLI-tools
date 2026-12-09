@@ -336,6 +336,11 @@ def parser():
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed Office with verified embedded source")
     a.add_argument("--language",help="Explicit document language tag for HTML/EPUB only")
+    a=s.add_parser("check-metadata",help="Read-only revision-pinned Markdown metadata and optional transition check")
+    a.add_argument("path")
+    a.add_argument("--expected",required=True)
+    a.add_argument("--previous")
+    a.add_argument("--previous-expected")
     a=s.add_parser("check-accessibility",help="Review static HTML/EPUB source structure locally; no content output")
     a.add_argument("path")
     a.add_argument("--expected",required=True)
@@ -455,6 +460,11 @@ def main(argv=None):
                     pass
             mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
             return 0
+        if a.command=="check-metadata":
+            from .metadata import check
+            result=check(ws,a.path,a.expected,a.previous,a.previous_expected)
+            output(result)
+            return 0 if result["ok"] else 1
         if a.command=="check-accessibility":
             from .accessibility import review
             result=review(ws,a.path,a.expected,a.language)
