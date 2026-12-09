@@ -21,10 +21,19 @@ HEADERS = {"document control", "document metadata", "field", "metadata"}
 def fields(text):
     """Recognize only explicit two-column control tables before the body."""
     found = {"revision": [], "timestamp": []}
+    tables = []
+    active = None
+    comment = False
     header = None
     in_table = False
     fence = None
     for line in text.splitlines():
+        if not fence and (comment or "<!--" in line):
+            # Treat comment-containing lines as inert, not document metadata.
+            tail = line if comment else line.split("<!--", 1)[1]
+            comment = "-->" not in tail
+            header, in_table, active = None, False, None
+            continue
         m = FENCE.match(line)
         if fence:
             if m and set(m[1]) == {fence[0]} and len(m[1]) >= fence[1] and not m[2].strip():
@@ -32,24 +41,32 @@ def fields(text):
             continue
         if m and len(set(m[1])) == 1:
             fence = (m[1][0], len(m[1]))
-            header, in_table = None, False
+            header, in_table, active = None, False, None
             continue
         if re.match(r"^ {0,3}#{2,6}(?:\s|$)", line):
             break
         m = ROW.match(line)
         if not m:
-            header, in_table = None, False
+            header, in_table, active = None, False, None
             continue
         key, value = (part.strip().strip("*").strip() for part in m.groups())
         key = key.casefold()
         if in_table:
             if key in KEYS:
-                found[KEYS[key]].append(value)
+                active[KEYS[key]].append(value)
         elif header and SEP.fullmatch(key) and SEP.fullmatch(value):
             in_table = True
+            active = {"revision": [], "timestamp": []}
+            tables.append(active)
         else:
             header = key in HEADERS and value.casefold() in {"value", "details", "description"}
-    return found
+    candidates = [table for table in tables if any(table.values())]
+    if len(candidates) > 1:
+        # Do not combine unrelated metadata tables into a synthetic pass.
+        return {"revision": [], "timestamp": []}, True
+    if candidates:
+        found = candidates[0]
+    return found, False
 
 
 def assess(raw, now):
@@ -58,7 +75,9 @@ def assess(raw, now):
     text = raw.decode("utf-8")
     if "\x00" in text or "\r" in text.replace("\r\n", ""):
         raise DocumentError("unsupported Markdown text")
-    values = fields(text)
+    values, ambiguous = fields(text)
+    if ambiguous:
+        return {"revision": "ambiguous_tables", "timestamp": "ambiguous_tables"}, {}
     statuses = {}
     parsed = {}
     for key, entries in values.items():
