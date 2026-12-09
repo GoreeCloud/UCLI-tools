@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, isolation_audit
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -27,6 +27,7 @@ def parser():
     add(f,"compare","compare two files by SHA-256 and size",files.compare,("left","right"))
     add(f,"copy","preview or create a new copy; never overwrite",files.copy,("source","destination"),True)
     add(f,"manifest","emit a bounded regular-file SHA-256 tree manifest",manifest.snapshot,("root",))
+    add(f,"isolation-screen","screen a reviewed ZIP snapshot; advisory counts only",isolation_audit.audit,("path","domain"))
     add(f,"zip-audit","preflight ZIP metadata without extracting or showing names",zip_audit.audit,("path",))
     add(f,"verify-manifest","compare a tree with an existing manifest",manifest.verify,("root","manifest_path"))
     s=group("system","local platform and resource inspection")
@@ -80,7 +81,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, isolation_audit.audit, gap_review.review, reference_review.review) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
