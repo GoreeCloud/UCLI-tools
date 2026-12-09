@@ -3,7 +3,7 @@ import datetime as dt
 import json
 from . import formats, history, metadata
 from .formats import DocumentError
-from .metadata_edit import controlled, PROFILE, TIME_ROW
+from .metadata_edit import controlled, PROFILE, TIME_ROW, decode_document, encode_document
 from .workspace import digest
 
 
@@ -19,10 +19,13 @@ def restore(workspace, path, expected, snapshot_revision, apply=False, expected_
         if digest(raw) != expected:
             raise DocumentError("revision conflict; read the current document")
         now = dt.datetime.now(dt.timezone.utc)
-        text = raw.decode("utf-8")
+        text, style = decode_document(raw)
         current, rev, _, prior_time = controlled(text, now)
         recovered = history.load(workspace, path, snapshot_revision)
-        old, old_rev, _, old_time = controlled(recovered.decode("utf-8"), now)
+        historical_text, historical_style = decode_document(recovered)
+        if historical_style != style:
+            raise DocumentError("snapshot line endings differ; manual reconciliation required")
+        old, old_rev, _, old_time = controlled(historical_text, now)
         number = int(rev[1].removeprefix("rev."))
         old_number = int(old_rev[1].removeprefix("rev."))
         if recovered != raw and (old_number >= number or old_time >= prior_time):
@@ -38,12 +41,13 @@ def restore(workspace, path, expected, snapshot_revision, apply=False, expected_
             start = current.start("rows") + rev.start(1)
             end = current.start("rows") + rev.end(1)
             planned = formats.validate_text(text[:start] + next_revision + text[end:current.start("body")] + body)
-        payload = json.dumps(["metadata-restore-v1", path, expected, snapshot_revision, digest(planned.encode())],
+        payload = json.dumps(["metadata-restore-v1", path, expected, snapshot_revision, digest(encode_document(planned, style))],
                              ensure_ascii=True, separators=(",", ":")).encode()
         plan_sha = digest(payload)
         result = {"schema_version": 1, "plan_sha256": plan_sha, "previous_revision": expected,
                   "restored_from_revision": snapshot_revision, "internal_revision": next_revision,
-                  "changed": changed, "applied": False, "timestamp_policy": "assigned at controlled save"}
+                  "changed": changed, "applied": False, "timestamp_policy": "assigned at controlled save",
+                  "line_endings": "CRLF" if style == "\r\n" else "LF"}
         if not apply:
             return result
         if expected_plan != plan_sha:
@@ -68,7 +72,7 @@ def restore(workspace, path, expected, snapshot_revision, apply=False, expected_
         start = match.start("rows") + stamp_row.start(1)
         end = match.start("rows") + stamp_row.end(1)
         timestamp = stamp.isoformat(timespec="seconds").replace("+00:00", "Z")
-        final = formats.validate_text(planned[:start] + timestamp + planned[end:]).encode()
+        final = encode_document(planned[:start] + timestamp + planned[end:], style)
         if not metadata.evaluate(final, raw, stamp)["ok"]:
             raise DocumentError("controlled restoration transition failed")
         if digest(workspace.raw(fd, name)) != expected:
