@@ -46,3 +46,7 @@ schema, bounded output, deny-first policy, and outage/recovery. A public
 catalog is never a grant to run a command.
 
 ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`. See [its bounded contract](ZIP-AUDIT.md). Mesh qualification is outstanding.
+
+The [first-party gap record review](CAPABILITY-GAP-REVIEW.md) is separate from
+static Mesh qualification gaps: `ucli.capability.review-gaps` is owner-local,
+read-only and required-unqualified. No private record is a remote input.
