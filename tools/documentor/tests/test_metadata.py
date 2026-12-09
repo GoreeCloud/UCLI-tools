@@ -44,6 +44,28 @@ class MetadataTests(unittest.TestCase):
         self.assertFalse(self.evaluate(raw)["ok"])
         self.assertFalse(self.evaluate(b"# Example\n## Body\n" + fixture())["ok"])
 
+    def test_comment_and_disjoint_tables(self):
+        self.assertFalse(self.evaluate(b"<!--\n" + fixture() + b"-->\n")["ok"])
+        separated = fixture().replace(b"| Last edited |", b"\n| Document metadata | Details |\n| --- | --- |\n| Last edited |")
+        self.assertEqual(self.evaluate(separated)["fields"]["revision"], "ambiguous_tables")
+
+    def test_cli_contract(self):
+        import json
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as root:
+            raw = fixture(stamp="2025-01-01T00:00:00Z")
+            Path(root, "example.md").write_bytes(raw)
+            command = [sys.executable, "-B", "-m", "documentor", "--root", root,
+                       "check-metadata", "example.md", "--expected"]
+            result = subprocess.run(command + [hashlib.sha256(raw).hexdigest()], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(json.loads(result.stdout)["ok"])
+            result = subprocess.run(command + ["0" * 64], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn(root, result.stderr)
+            self.assertEqual(Path(root, "example.md").read_bytes(), raw)
+
     def test_noop_and_advance(self):
         old = fixture()
         self.assertEqual(self.evaluate(old, old)["transition"], "unchanged")
