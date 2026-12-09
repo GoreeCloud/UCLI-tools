@@ -60,7 +60,7 @@ Use `ucli file zip-audit ARCHIVE.zip` for a [read-only ZIP metadata preflight](d
 The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
 
 
-Use `ucli capability review-gaps PRIVATE_JSON REVIEWED_SHA256` for an [offline first-party capability-gap record review](docs/CAPABILITY-GAP-REVIEW.md). It checks bounded private records for completeness without verifying claims, creating work items, or enabling Mesh access.
+Use `ucli capability review-gaps PRIVATE_JSON REVIEWED_SHA256` for an [offline first-party capability-gap record review](docs/CAPABILITY-GAP-REVIEW.md). It checks bounded private records for completeness without verifying claims or creating work items. Mesh development qualification is fixed synthetic status/time only; it grants no private-record or remote execution access.
 
 ## Crypto readiness foundation (development candidate)
 

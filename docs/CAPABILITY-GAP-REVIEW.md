@@ -86,10 +86,15 @@ registration, closure, approval, deployment or remote execution is performed.
 
 ## Mesh qualification boundary
 
-Registry ID ucli.capability.review-gaps, local-read, owner-local-record-review,
-required-unqualified. A future Mesh adapter must not accept caller-supplied
-paths, raw records or reference values. Qualify a separately pinned, bounded,
-synthetic-only status projection first with deny-first authorization,
-privacy-minimized output, malformed-input and outage/recovery tests. Real
-record access or provider mutation requires separate owner-controlled
-scope and qualification; this document is not an active adapter.
+Registry ID ucli.capability.review-gaps is local-read, development-qualified
+only for fixed synthetic status/time projection through [Mesh PR #165](https://github.com/GoreeCloud/mesh/pull/165).
+Protected Mesh merge 34a989e3e13ce8238a93faf69e9f20d90c6771de pins the exact
+protected UCLI source 29ed1cd935a24b762be2092d37a79254e921ae23. All six focused
+contract tests, actual-source smoke, four required PR checks and all four
+post-merge workflows passed; synthetic workflow run 48220594656 verified the
+actual protected UCLI fixture. The local command still accepts only an explicitly
+selected local record and digest. Its arguments are never remote inputs. The
+contract exposes no private records, raw receipts, provider references, paths,
+digests, arbitrary commands, live authorization or production execution.
+Real provider verification and access require separate owner-controlled scope
+and qualification. Registry metadata is not runtime authorization.
