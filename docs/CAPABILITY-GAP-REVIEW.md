@@ -98,3 +98,7 @@ contract exposes no private records, raw receipts, provider references, paths,
 digests, arbitrary commands, live authorization or production execution.
 Real provider verification and access require separate owner-controlled scope
 and qualification. Registry metadata is not runtime authorization.
+
+For the separate, offline comparison of scoped provider observations, see
+[reference evidence review](REFERENCE-EVIDENCE-REVIEW.md). Neither command
+authenticates providers or verifies completion claims.
