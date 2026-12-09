@@ -1,6 +1,6 @@
 # UCLI Account Manager — development contract
 
-Status: offline routing foundation, not an authentication broker, credential store, release or deployment. Internal document revision: rev.3. Last edited: 2026-12-09T03:07:27-06:00.
+Status: offline routing foundation, not an authentication broker, credential store, release or deployment. Internal document revision: rev.4. Last edited: 2026-12-09T04:13:07-06:00.
 
 ## Required architecture
 
@@ -35,6 +35,10 @@ GitHub IDs here denote expected numeric user and resource-owner IDs. For Cloudfl
 Provider references: [account-owned tokens](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/), [verify account token](https://developers.cloudflare.com/api/resources/accounts/subresources/tokens/methods/verify/), [Pages list](https://developers.cloudflare.com/api/pages/methods/list/).
 
 The internal cloudflare_account.exercise function resolves a digest-pinned exact profile, binds one synthetic fixture by its separate credential slot, verifies the expected token identifier and active validity at GET /accounts/{account_id}/tokens/verify, then reads page 1 of Pages projects (maximum ten) for the same account. Wrong token ID, disabled/expired/not-yet-valid token, malformed response, wrong route, duplicate token identity or unexpected page metadata fails closed. No second request follows a failed identity check. Responses are capped at 4 MiB after transport return; a concrete transport must independently enforce its own streaming byte/time bounds. Only a sample count and synthetic status are returned; no project content or identifiers. This is not a CLI command, public adapter, credential broker or live authorization mechanism. Synthetic callbacks are trusted test code and not a security boundary. No actual provider transport is installed. Reuse the existing gc-pages transport after independent review and explicit per-slot credential binding; do not migrate its current credential or assume a user token is account-owned. Require fixed origin, TLS, no redirects, deadline, strict response handling, least privilege, private owner-local enrollment and independent review before connecting. No inference of token scope from a successful read.
+
+## GitHub immutable identity exchange candidate
+
+The internal github_account.exercise resolves a pinned explicit GitHub identity-read route and binds a distinct synthetic transport fixture. It uses the fixed GET https://api.github.com/user response contract and accepts only a positive JSON integer user ID exactly matching the profile principal_id. Login labels can change and are not identity keys. Duplicate keys, nonfinite values, oversized responses, wrong numeric IDs, wrong selectors and disallowed operations are refused; outputs exclude identifiers, login names and credential slots. Concurrent synthetic fixtures exercise distinct account routes with no process or network activity. This does not verify the target_id, token scopes, repository authorization, actual credentials or OS-user isolation. Repository operations are not implemented. Reuse the existing bounded native gh runner in PR #33 after reconciliation and independent acceptance, using its existing private owner-local safeguards; no additional credential broker. Provider reference: https://docs.github.com/en/rest/users/users#get-the-authenticated-user.
 
 ## Next acceptance gates
 
