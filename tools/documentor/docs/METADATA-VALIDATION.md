@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.4 |
+| Internal document revision | rev.5 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T04:44:32Z |
+| Last edited | 2026-12-09T04:50:54Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -44,3 +44,10 @@ The edition above is illustrative; the operator must supply an explicitly review
     ucli documentor --root PRIVATE_WORKSPACE metadata-create DOCUMENT.md --edition REVIEWED_EDITION --text-file PRIVATE_SOURCE.md --apply --expected-plan REVIEWED_PLAN_SHA256
 
 The command reuses the strict LF H1/H2 source profile and explicit edition validation from initialization. Preview creates nothing and returns a plan digest bound to the exact destination, source bytes and intended metadata. Apply requires that reviewed digest, refuses any existing entry (including a dangling symlink), and uses the workspace's atomic create-if-absent primitive. It assigns rev.1 and a UTC save-time timestamp, validates the resulting metadata and independently reads the exact saved bytes back. Source content is not emitted or changed. Keep the original reviewed input securely; there is no prior destination revision to snapshot. Subsequent controlled edits require private recovery history. Existing creation commands are unchanged; no remote creation, automatic migration or broad enforcement is admitted. On failure, inspect the destination before retrying, especially after a possible completed write.
+
+## Recover an earlier body without rewinding document control
+
+    ucli documentor --root PRIVATE_WORKSPACE --history metadata-restore DOCUMENT.md --expected CURRENT_SHA256 --snapshot HISTORICAL_SHA256
+    ucli documentor --root PRIVATE_WORKSPACE --history metadata-restore DOCUMENT.md --expected CURRENT_SHA256 --snapshot HISTORICAL_SHA256 --apply --expected-plan REVIEWED_PLAN_SHA256
+
+Select the snapshot using the existing revision inventory; use the established history mode and key where encrypted. The command reads a digest-verified same-path snapshot in private history; both current and historical documents must satisfy the strict controlled LF profile. Except for identical bytes, the snapshot must have an earlier internal revision and timestamp. This is a consistency check, not proof of historical provenance or authorization. Preview binds the current bytes, exact destination, snapshot and proposed recovered body without writing. Apply requires the exact reviewed plan and preserves the current title, external edition and other control rows; only the historical body is recovered. A changed body advances rev.N and receives a new UTC save-time timestamp. Identical bodies are no-ops. Current bytes are preserved in verified private history before writing; the selected original snapshot is not modified. The result identifies both source snapshot and new revision, and exact persisted bytes are verified. Corrupt, wrong-path, unsupported, nonhistorical or stale inputs fail closed. Existing exact-byte restore is unchanged; use controlled restoration for a new governed edit, not to replace immutable evidence. Remote mutation and mixed-format or CRLF restoration remain outside this profile.
