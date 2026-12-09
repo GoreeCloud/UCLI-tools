@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.1 |
+| Internal document revision | rev.2 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T04:20:00Z |
+| Last edited | 2026-12-09T04:27:35Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -20,4 +20,13 @@ The initial profile supports explicit two-column Markdown document-control table
 
 ## Boundaries and follow-up
 
-This is an opt-in CLI check for explicitly selected snapshots, not an automatic writer, recursive scanner, external edition validator, remote MCP/API operation or production enforcement policy. It creates no document or snapshot and does not replace the manifest-based wiki audit. Issue #47 tracks remaining revision-aware authoring, controlled timestamp assignment, legacy schema support, scoped Mesh admission and regression tests. Never expose private contents or receipts through public CI. Existing write and recovery paths are unchanged.
+The check is an opt-in CLI for explicitly selected snapshots, not a recursive scanner, external edition validator, remote MCP/API operation or production enforcement policy. It creates no document or snapshot and does not replace the manifest-based wiki audit. Issue #47 tracks broader authoring and legacy schema support, scoped Mesh admission and remaining qualification. Never expose private contents or receipts through public CI. Existing write and recovery paths are unchanged.
+
+## Controlled local body edits
+
+The separate opt-in command supports a strict LF Markdown profile: one H1, a canonical document-control table immediately below it, exactly one canonical rev.N, external edition and last-edited row, and a body beginning with an H2. Unsupported or ambiguous profiles are refused. The input patch is a private JSON array of 1–32 exact body-only old/new replacements.
+
+    ucli documentor --root PRIVATE_WORKSPACE metadata-patch DOCUMENT.md --expected SOURCE_SHA256 --patch-file PRIVATE_PATCH.json
+    ucli documentor --root PRIVATE_WORKSPACE --history metadata-patch DOCUMENT.md --expected SOURCE_SHA256 --patch-file PRIVATE_PATCH.json --apply --expected-plan REVIEWED_PLAN_SHA256
+
+Preview is read-only. Apply requires the preview's plan digest, current source digest and explicit private recovery history. For sensitive sources, use the existing encrypted history-key option rather than plaintext history. The plan binds the exact path, source and planned content; timestamp is generated in UTC at the controlled save, not copied from the preview. The editor requires a strictly advancing clock, increments rev.N once, preserves external edition, saves and checks the original snapshot, and verifies exact new bytes after the write. A net no-op leaves revision, timestamp and history unchanged. Cooperating clients are serialized by existing workspace locks; this is not a distributed transaction or protection against hostile concurrent writers. On ambiguous failure inspect current bytes and recovery before retrying. Do not use on immutable evidence or unreviewed live mounts. CRLF writes, metadata/header edits, initial baseline creation, alternate schemas, remote authoring and API/MCP/Mesh admission remain unqualified. Existing general-purpose authoring commands are unchanged; this is not mandatory enforcement across all writers.
