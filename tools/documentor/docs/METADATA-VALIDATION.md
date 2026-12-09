@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.3 |
+| Internal document revision | rev.4 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T04:36:24Z |
+| Last edited | 2026-12-09T04:44:32Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -37,3 +37,10 @@ Preview is read-only. Apply requires the preview's plan digest, current source d
     ucli documentor --root PRIVATE_WORKSPACE --history metadata-init DOCUMENT.md --expected SOURCE_SHA256 --edition 1.0.0 --apply --expected-plan REVIEWED_PLAN_SHA256
 
 The edition above is illustrative; the operator must supply an explicitly reviewed edition and verify that the document has no established internal numbering or prior metadata to preserve. The narrow supported source is LF UTF-8 Markdown containing an H1, a blank line and an H2-led body, without recognized existing document-control markers. Possible legacy metadata, even in the body, causes conservative refusal; unsupported sources require manual reconciliation. Preview binds source bytes, exact path and edition. Apply requires private recovery history (prefer encrypted history for sensitive material), records rev.1 as the first controlled baseline, assigns the actual save-time UTC timestamp, preserves the existing title and body, and verifies the original snapshot and final bytes. This is not a historical edit date or evidence that no earlier version existed. No automatic initialization of an entire directory, remote mutation, or approval bypass. After initialization the supported document is eligible for the separate metadata-patch command. Do not retry an uncertain write; inspect persisted state and recovery first.
+
+## Create a new controlled Markdown document
+
+    ucli documentor --root PRIVATE_WORKSPACE metadata-create DOCUMENT.md --edition REVIEWED_EDITION --text-file PRIVATE_SOURCE.md
+    ucli documentor --root PRIVATE_WORKSPACE metadata-create DOCUMENT.md --edition REVIEWED_EDITION --text-file PRIVATE_SOURCE.md --apply --expected-plan REVIEWED_PLAN_SHA256
+
+The command reuses the strict LF H1/H2 source profile and explicit edition validation from initialization. Preview creates nothing and returns a plan digest bound to the exact destination, source bytes and intended metadata. Apply requires that reviewed digest, refuses any existing entry (including a dangling symlink), and uses the workspace's atomic create-if-absent primitive. It assigns rev.1 and a UTC save-time timestamp, validates the resulting metadata and independently reads the exact saved bytes back. Source content is not emitted or changed. Keep the original reviewed input securely; there is no prior destination revision to snapshot. Subsequent controlled edits require private recovery history. Existing creation commands are unchanged; no remote creation, automatic migration or broad enforcement is admitted. On failure, inspect the destination before retrying, especially after a possible completed write.
