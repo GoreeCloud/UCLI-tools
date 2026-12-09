@@ -41,6 +41,8 @@ CAPABILITIES = (
     Capability("ucli.wiki.audit", ("wiki", "audit"), ("root", "manifest"), "local-read", "supported-hosts", "development-qualified", "ucli.wiki.audit", "synthetic-status-only"),
     Capability("ucli.wiki.audit-opencloud", ("wiki", "audit-opencloud"), ("config",), "local-read", "linux-only"),
     Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", "development-qualified", "ucli.credential.name", "synthetic-status-only"),
+    Capability("ucli.accounts.list", ("accounts", "list"), ("path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-account-metadata"),
+    Capability("ucli.accounts.plan", ("accounts", "plan"), ("path", "expected_sha256", "owner", "alias", "provider", "operation"), "local-read", "supported-hosts", scope="owner-local-account-route-plan"),
     Capability("ucli.crypto.inventory", ("crypto", "inventory"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.crypto.classify", ("crypto", "classify"), ("purpose", "algorithm"), "local-compute", "supported-hosts", "development-qualified", "ucli.crypto.classify", "synthetic-status-only"),
     Capability("ucli.crypto.discover", ("crypto", "discover"), (), "local-read", "linux-only"),
