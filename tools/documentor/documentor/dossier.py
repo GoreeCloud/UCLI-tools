@@ -50,6 +50,8 @@ def classify(directory, listing):
     roles = []
     for role in ROLES:
         accepted = {role.upper(), role.replace("-", " ").upper()}
+        if role == "CHANGELOGS.md":
+            accepted.add("CHANGELOG.MD")
         matches = sorted(name for name in files if name.upper() in accepted)
         status = "present" if len(matches) == 1 else "ambiguous" if matches else "missing"
         roles.append({"role": role, "status": status, "matches": matches})

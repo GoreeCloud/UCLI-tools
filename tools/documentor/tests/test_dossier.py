@@ -40,6 +40,15 @@ class DossierTests(unittest.TestCase):
         self.assertFalse(report["structure_complete"])
         self.assertNotIn("unknown.md", json.dumps(report))
 
+    def test_singular_changelog_is_equivalent_but_duplicates_remain_ambiguous(self):
+        for names, status in ((["CHANGELOG.md"], "present"),
+                              (["changelog.md", "CHANGELOGS.md"], "ambiguous"),
+                              (["CHANGELOG.txt", "RELEASE-NOTES.md"], "missing")):
+            report = dossier.classify(DIRECTORY, listing(names))
+            row = next(r for r in report["roles"] if r["role"] == "CHANGELOGS.md")
+            self.assertEqual(row["status"], status)
+            self.assertFalse(report["compliance_verified"])
+
     def test_scope_refusal_before_provider_call(self):
         with patch("documentor.dossier.cloud.list_directory") as provider:
             for value in (".", "Projects", "Private/Example", "Projects/../Other",
