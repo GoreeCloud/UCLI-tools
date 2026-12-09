@@ -1,6 +1,6 @@
 # UCLI Account Manager — development contract
 
-Status: offline routing foundation, not an authentication broker, credential store, release or deployment. Revision 1; last edited 2026-12-09.
+Status: offline routing foundation, not an authentication broker, credential store, release or deployment. Internal document revision: rev.2. Last edited: 2026-12-09T03:03:38-06:00.
 
 ## Required architecture
 
