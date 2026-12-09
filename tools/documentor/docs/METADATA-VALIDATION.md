@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.2 |
+| Internal document revision | rev.3 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T04:27:35Z |
+| Last edited | 2026-12-09T04:36:24Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -29,4 +29,11 @@ The separate opt-in command supports a strict LF Markdown profile: one H1, a can
     ucli documentor --root PRIVATE_WORKSPACE metadata-patch DOCUMENT.md --expected SOURCE_SHA256 --patch-file PRIVATE_PATCH.json
     ucli documentor --root PRIVATE_WORKSPACE --history metadata-patch DOCUMENT.md --expected SOURCE_SHA256 --patch-file PRIVATE_PATCH.json --apply --expected-plan REVIEWED_PLAN_SHA256
 
-Preview is read-only. Apply requires the preview's plan digest, current source digest and explicit private recovery history. For sensitive sources, use the existing encrypted history-key option rather than plaintext history. The plan binds the exact path, source and planned content; timestamp is generated in UTC at the controlled save, not copied from the preview. The editor requires a strictly advancing clock, increments rev.N once, preserves external edition, saves and checks the original snapshot, and verifies exact new bytes after the write. A net no-op leaves revision, timestamp and history unchanged. Cooperating clients are serialized by existing workspace locks; this is not a distributed transaction or protection against hostile concurrent writers. On ambiguous failure inspect current bytes and recovery before retrying. Do not use on immutable evidence or unreviewed live mounts. CRLF writes, metadata/header edits, initial baseline creation, alternate schemas, remote authoring and API/MCP/Mesh admission remain unqualified. Existing general-purpose authoring commands are unchanged; this is not mandatory enforcement across all writers.
+Preview is read-only. Apply requires the preview's plan digest, current source digest and explicit private recovery history. For sensitive sources, use the existing encrypted history-key option rather than plaintext history. The plan binds the exact path, source and planned content; timestamp is generated in UTC at the controlled save, not copied from the preview. The editor requires a strictly advancing clock, increments rev.N once, preserves external edition, saves and checks the original snapshot, and verifies exact new bytes after the write. A net no-op leaves revision, timestamp and history unchanged. Cooperating clients are serialized by existing workspace locks; this is not a distributed transaction or protection against hostile concurrent writers. On ambiguous failure inspect current bytes and recovery before retrying. Do not use on immutable evidence or unreviewed live mounts. CRLF writes, metadata/header edits, alternate schemas, remote authoring and API/MCP/Mesh admission remain unqualified. Existing general-purpose authoring commands are unchanged; this is not mandatory enforcement across all writers.
+
+## First controlled baseline for an existing document
+
+    ucli documentor --root PRIVATE_WORKSPACE metadata-init DOCUMENT.md --expected SOURCE_SHA256 --edition 1.0.0
+    ucli documentor --root PRIVATE_WORKSPACE --history metadata-init DOCUMENT.md --expected SOURCE_SHA256 --edition 1.0.0 --apply --expected-plan REVIEWED_PLAN_SHA256
+
+The edition above is illustrative; the operator must supply an explicitly reviewed edition and verify that the document has no established internal numbering or prior metadata to preserve. The narrow supported source is LF UTF-8 Markdown containing an H1, a blank line and an H2-led body, without recognized existing document-control markers. Possible legacy metadata, even in the body, causes conservative refusal; unsupported sources require manual reconciliation. Preview binds source bytes, exact path and edition. Apply requires private recovery history (prefer encrypted history for sensitive material), records rev.1 as the first controlled baseline, assigns the actual save-time UTC timestamp, preserves the existing title and body, and verifies the original snapshot and final bytes. This is not a historical edit date or evidence that no earlier version existed. No automatic initialization of an entire directory, remote mutation, or approval bypass. After initialization the supported document is eligible for the separate metadata-patch command. Do not retry an uncertain write; inspect persisted state and recovery first.
