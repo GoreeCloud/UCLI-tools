@@ -43,6 +43,8 @@ def tpm_access():
         return ("permitted-by-access-check" if os.access(
             TPM, os.R_OK | os.W_OK, effective_ids=True,
             follow_symlinks=False) else "restricted")
+    except FileNotFoundError:
+        return "device-not-present"
     except (OSError, NotImplementedError):
         return "not-confirmed"
 
@@ -52,9 +54,12 @@ def host_key_metadata():
     try:
         s = os.stat(HOST_KEY, follow_symlinks=False)
         if (stat.S_ISREG(s.st_mode) and s.st_uid == 0
-                and stat.S_IMODE(s.st_mode) == 0o400 and s.st_nlink == 1):
+                and stat.S_IMODE(s.st_mode) == 0o400 and s.st_nlink == 1
+                and s.st_size > 0):
             return "expected-metadata"
         return "unexpected-metadata"
+    except FileNotFoundError:
+        return "not-present"
     except OSError:
         return "not-confirmed"
 
@@ -77,10 +82,30 @@ def secure_boot():
     return "unknown"
 
 
+def canary_gate(support, access, host_key):
+    """Only a diagnostic disposition; never authorizes a root or user run."""
+    if support == "unavailable":
+        return "systemd-creds-unavailable"
+    if access == "device-not-present":
+        return "tpm-device-not-present"
+    if support != "reported-supported":
+        return "tpm-support-unconfirmed"
+    if host_key == "not-present":
+        return "existing-host-key-required"
+    if host_key != "expected-metadata":
+        return "host-key-metadata-unconfirmed"
+    if access == "restricted":
+        return "owner-admin-review-required"
+    if access != "permitted-by-access-check":
+        return "tpm-access-unconfirmed"
+    return "synthetic-review-required"
+
+
 def doctor():
     """No secrets, enrollment, mount, privilege elevation, or network calls."""
     result = {
-        "schema_version": 1, "status": "unsupported",
+        "schema_version": 2, "status": "unsupported",
+        "tpm_canary_gate": "unsupported",
         "tpm_support": "not-confirmed", "tpm_access": "not-confirmed",
         "host_key_metadata": "not-confirmed", "secure_boot": "unknown",
         "native_rclone_present": False, "native_davfs_present": False,
@@ -96,4 +121,6 @@ def doctor():
         native_rclone_present=native_binary("/usr/bin/rclone"),
         native_davfs_present=native_binary("/usr/sbin/mount.davfs"),
     )
+    result["tpm_canary_gate"] = canary_gate(result["tpm_support"], result["tpm_access"],
+                                           result["host_key_metadata"])
     return result
