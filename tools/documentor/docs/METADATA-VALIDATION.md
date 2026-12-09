@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.6 |
+| Internal document revision | rev.7 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T04:55:32Z |
+| Last edited | 2026-12-09T05:04:33Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -20,7 +20,7 @@ The initial profile supports explicit two-column Markdown document-control table
 
 ## Boundaries and follow-up
 
-The check is an opt-in CLI for explicitly selected snapshots, not a recursive scanner, external edition validator, remote MCP/API operation or production enforcement policy. It creates no document or snapshot and does not replace the manifest-based wiki audit. Issue #47 tracks broader authoring and legacy schema support, scoped Mesh admission and remaining qualification. Never expose private contents or receipts through public CI. Existing write and recovery paths are unchanged.
+The check is an opt-in CLI for explicitly selected snapshots, not a recursive scanner, external edition validator, remote production API or production enforcement policy. It creates no document or snapshot and does not replace the manifest-based wiki audit. Issue #47 tracks broader authoring and legacy schema support, scoped Mesh admission and remaining qualification. Never expose private contents or receipts through public CI. Existing write and recovery paths are unchanged.
 
 ## Controlled local body edits
 
@@ -55,3 +55,10 @@ Select the snapshot using the existing revision inventory; use the established h
 ## Uniform CRLF preservation for controlled local patch and restore
 
 Existing canonical Markdown with uniform CRLF is now accepted by metadata-patch and metadata-restore without changing its line-ending convention. The source digest and recovery snapshot cover original bytes. Parsing and exact body anchors use logical LF; write JSON old/new strings with LF (not CRLF). The reviewed plan binds the serialized planned bytes with the original line-ending convention. The final UTF-8 byte count is bounded, the saved timestamp and revision transition validated, and exact saved bytes independently checked. Restoration requires the historical snapshot to have the same line-ending convention as current content. Identical bodies remain byte-identical no-ops. Mixed endings, lone CR, BOM-prefixed controlled documents, unsafe controls and cross-style recovery refuse; no conversion is performed. New creation and first initialization still require LF. This is separate from cloud bridge issue #42 and PR #45; neither cloud nor general-purpose write paths are changed here.
+
+## Opt-in scoped MCP and loopback HTTP preview
+
+    ucli documentor --root PRIVATE_WORKSPACE mcp --metadata-tools --allow-path DOCUMENT.md --allow-path PREVIOUS.md
+    ucli documentor --root PRIVATE_WORKSPACE http-preview --metadata-tools --allow-path DOCUMENT.md --allow-path PREVIOUS.md --token-file PRIVATE_TOKEN_FILE
+
+The opt-in exposes document_check_metadata only as a read-only tool, with required string path and expected digest and optional paired previous and previous_expected strings. Both current and previous paths must have exact read grants before either file is opened. The existing bounded checker returns structural field status and transition verdict, not document contents, timestamps or revision values. The optional comparison is not proof of historical provenance. Default tool lists remain unchanged. Existing MCP request validation, path constraints and loopback-only HTTP preview authentication apply; no write tools are added. The HTTP preview is an experimental local MCP transport, not a production API or OAuth resource server: never proxy or expose it beyond loopback. No Mesh or MIPS operational admission is implied. Metadata-specific mutations remain CLI-only. Use the existing owner-only preview token provisioning procedure, without embedding secrets in command arguments, receipts or documentation.
