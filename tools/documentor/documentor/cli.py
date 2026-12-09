@@ -336,6 +336,12 @@ def parser():
     mode.add_argument("--rich",action="store_true",help="Rich Markdown to DOCX/ODT derivative")
     mode.add_argument("--managed",action="store_true",help="Managed Office with verified embedded source")
     a.add_argument("--language",help="Explicit document language tag for HTML/EPUB only")
+    a=s.add_parser("metadata-restore",help="Preview or recover a historical body as a new controlled revision")
+    a.add_argument("path")
+    a.add_argument("--expected",required=True)
+    a.add_argument("--snapshot",required=True)
+    a.add_argument("--apply",action="store_true")
+    a.add_argument("--expected-plan")
     a=s.add_parser("metadata-create",help="Preview or create a new controlled Markdown document without overwriting")
     a.add_argument("path")
     a.add_argument("--edition",required=True)
@@ -477,6 +483,11 @@ def main(argv=None):
                 with ws.parent(path):
                     pass
             mcp(ws, a.allow_write, allowed, write_paths,workflow_tools=a.workflow_tools)
+            return 0
+        if a.command=="metadata-restore":
+            from .metadata_restore import restore
+            result=restore(ws,a.path,a.expected,a.snapshot,a.apply,a.expected_plan)
+            output(result)
             return 0
         if a.command=="metadata-create":
             from .metadata_create import create
