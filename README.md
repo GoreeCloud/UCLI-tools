@@ -62,6 +62,8 @@ The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists comma
 
 Use `ucli capability review-gaps PRIVATE_JSON REVIEWED_SHA256` for an [offline first-party capability-gap record review](docs/CAPABILITY-GAP-REVIEW.md). It checks bounded private records for completeness without verifying claims or creating work items. Mesh development qualification is fixed synthetic status/time only; it grants no private-record or remote execution access.
 
+Use `ucli capability review-references GAP GAP_SHA SCOPE SCOPE_SHA RECEIPTS RECEIPT_SHA` for [offline scoped reference evidence review](docs/REFERENCE-EVIDENCE-REVIEW.md). It compares digest-bound, owner-reviewed identity observations, not live provider authentication or completion. The new command remains Mesh-required-unqualified.
+
 ## Crypto readiness foundation (development candidate)
 
 Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli crypto inventory`, `ucli crypto classify key-establishment X25519MLKEM768`, `ucli crypto runtime`. These do not probe deployed security or establish compliance. Use only public algorithm identifiers. See [scope and Mesh qualification gates](docs/CRYPTO-READINESS.md).

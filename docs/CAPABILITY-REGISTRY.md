@@ -54,3 +54,7 @@ via [Mesh PR #165](https://github.com/GoreeCloud/mesh/pull/165), protected merge
 34a989e3e13ce8238a93faf69e9f20d90c6771de. All four post-merge workflows passed,
 including the actual-source smoke pinned to UCLI 29ed1cd935a24b762be2092d37a79254e921ae23.
 No private record, path or digest is a remote input; no provider access or production authorization.
+
+`ucli.capability.review-references` is a separate local-read evidence review,
+required-unqualified for Mesh. It accepts no remote inputs and grants no
+provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE-REVIEW.md).

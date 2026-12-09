@@ -123,7 +123,11 @@ def _record_errors(row):
 
 def review(path, expected_sha256):
     """Return fixed finding codes and row numbers, never record contents."""
-    model = _read(path, expected_sha256)
+    return review_model(_read(path, expected_sha256))
+
+
+def review_model(model):
+    """Review a single already-loaded snapshot without a second file read."""
     if (not isinstance(model, dict) or set(model) != {"schema_version", "gaps"}
             or type(model["schema_version"]) is not int or model["schema_version"] != 1
             or not isinstance(model["gaps"], list) or len(model["gaps"]) > MAX_RECORDS):
