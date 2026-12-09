@@ -1,6 +1,6 @@
 # UCLI Account Manager — development contract
 
-Status: offline routing foundation, not an authentication broker, credential store, release or deployment. Internal document revision: rev.2. Last edited: 2026-12-09T03:03:38-06:00.
+Status: offline routing foundation, not an authentication broker, credential store, release or deployment. Internal document revision: rev.3. Last edited: 2026-12-09T03:07:27-06:00.
 
 ## Required architecture
 
@@ -28,7 +28,13 @@ Synthetic example:
 ]}
 ```
 
-GitHub IDs here denote expected numeric user and resource-owner IDs. Cloudflare IDs are placeholders for a qualified provider-specific immutable principal binding and account ID; the exact real token/user/account binding must be established before an adapter is enabled. Credential slots are non-secret routing labels, never tokens or vault IDs. Supported operations are fixed, read-only intent labels; they are not executable capabilities.
+GitHub IDs here denote expected numeric user and resource-owner IDs. For Cloudflare account-owned tokens, principal_id is the expected immutable token identifier (not the token value or a human user ID) and target_id is the account ID. Reusing one Cloudflare token identifier across distinct profiles is rejected. User-owned Cloudflare tokens require a separate future contract; they are not interchangeable. Credential slots are non-secret routing labels, never tokens or vault IDs. Supported operations are fixed, read-only intent labels; they are not executable capabilities.
+
+## Cloudflare account-token exchange candidate
+
+Provider references: [account-owned tokens](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/), [verify account token](https://developers.cloudflare.com/api/resources/accounts/subresources/tokens/methods/verify/), [Pages list](https://developers.cloudflare.com/api/pages/methods/list/).
+
+The internal cloudflare_account.exercise function resolves a digest-pinned exact profile, binds one synthetic fixture by its separate credential slot, verifies the expected token identifier and active validity at GET /accounts/{account_id}/tokens/verify, then reads page 1 of Pages projects (maximum ten) for the same account. Wrong token ID, disabled/expired/not-yet-valid token, malformed response, wrong route, duplicate token identity or unexpected page metadata fails closed. No second request follows a failed identity check. Responses are capped at 4 MiB after transport return; a concrete transport must independently enforce its own streaming byte/time bounds. Only a sample count and synthetic status are returned; no project content or identifiers. This is not a CLI command, public adapter, credential broker or live authorization mechanism. Synthetic callbacks are trusted test code and not a security boundary. No actual provider transport is installed. Reuse the existing gc-pages transport after independent review and explicit per-slot credential binding; do not migrate its current credential or assume a user token is account-owned. Require fixed origin, TLS, no redirects, deadline, strict response handling, least privilege, private owner-local enrollment and independent review before connecting. No inference of token scope from a successful read.
 
 ## Next acceptance gates
 
