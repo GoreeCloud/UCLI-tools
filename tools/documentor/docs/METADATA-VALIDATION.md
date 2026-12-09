@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.7 |
+| Internal document revision | rev.8 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T05:04:33Z |
+| Last edited | 2026-12-09T05:08:47Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -61,4 +61,10 @@ Existing canonical Markdown with uniform CRLF is now accepted by metadata-patch 
     ucli documentor --root PRIVATE_WORKSPACE mcp --metadata-tools --allow-path DOCUMENT.md --allow-path PREVIOUS.md
     ucli documentor --root PRIVATE_WORKSPACE http-preview --metadata-tools --allow-path DOCUMENT.md --allow-path PREVIOUS.md --token-file PRIVATE_TOKEN_FILE
 
-The opt-in exposes document_check_metadata only as a read-only tool, with required string path and expected digest and optional paired previous and previous_expected strings. Both current and previous paths must have exact read grants before either file is opened. The existing bounded checker returns structural field status and transition verdict, not document contents, timestamps or revision values. The optional comparison is not proof of historical provenance. Default tool lists remain unchanged. Existing MCP request validation, path constraints and loopback-only HTTP preview authentication apply; no write tools are added. The HTTP preview is an experimental local MCP transport, not a production API or OAuth resource server: never proxy or expose it beyond loopback. No Mesh or MIPS operational admission is implied. Metadata-specific mutations remain CLI-only. Use the existing owner-only preview token provisioning procedure, without embedding secrets in command arguments, receipts or documentation.
+The opt-in exposes document_check_metadata only as a read-only tool, with required string path and expected digest and optional paired previous and previous_expected strings. Both current and previous paths must have exact read grants before either file is opened. The existing bounded checker returns structural field status and transition verdict, not document contents, timestamps or revision values. The optional comparison is not proof of historical provenance. Default tool lists remain unchanged. Existing MCP request validation, path constraints and loopback-only HTTP preview authentication apply; no write tools are added. The HTTP preview is an experimental local MCP transport, not a production API or OAuth resource server: never proxy or expose it beyond loopback. No Mesh or MIPS operational admission is implied. Metadata-specific mutations are available in the separately opted-in controlled-only stdio session described below. Use the existing owner-only preview token provisioning procedure, without embedding secrets in command arguments, receipts or documentation.
+
+## Controlled-only MCP stdio mutations
+
+    ucli documentor --root PRIVATE_WORKSPACE --history mcp --metadata-tools --metadata-writes --allow-write --allow-path DOCUMENT.md --allow-write-path DOCUMENT.md
+
+For sensitive material prefer the existing encrypted-history mode instead of plaintext history. This mode requires metadata tools, explicit write mode, enabled private history, and matching exact read and write grants for every mutation target. Workflow tools cannot be combined with this mode. Ordinary create, replace, append, patch, restore, template and export mutations are excluded from its tool inventory; other sessions and CLI commands retain their existing behavior. Four tools are admitted: document_metadata_create (path, text, edition), document_metadata_init (path, expected, edition), document_metadata_patch (path, expected, edits), and document_metadata_restore (path, expected, snapshot_revision). All preview by default and require apply=true plus expected_plan matching the reviewed preview to mutate. Preview also requires write grants. The same native operations enforce bounded inputs, revisions, timestamps, recovery and readback. Plan digests bind intent; they are not human approval tokens or authorization credentials. Operators must independently review intent before apply. No HTTP write tool, cloud write integration, automatic policy enforcement across other sessions, production API or operational Mesh/MIPS admission is implied.
