@@ -39,6 +39,14 @@ documentor formats
 
 For optional PDF support install `.[pdf]` instead of `.` in a project environment after reviewing the dependency version/provenance. The source can also run directly without installation via `python3 -m documentor`.
 
+## Project dossier filename audit (development candidate)
+
+```sh
+documentor cloud-dossier 'Projects/Example' --helper /absolute/trusted/gc-opencloud-mcp
+```
+
+This read-only command uses the existing guarded directory-listing adapter for one exact direct child of Projects. It checks the nine mandatory Markdown roles (description, roadmap, implemented features, planned features, design plans, license, integrations, changelogs and competitive objectives), recognizes ASCII case and the established space/hyphen filename equivalents, and returns present, missing or ambiguous matches. Folders and text files do not count. A missing recognized name may still have a differently named canonical equivalent requiring manual content and ownership review. The report never reads content, follows child directories, creates documents, grants access or claims project compliance; structure_complete describes unambiguous filename matches only. A successful audit returns JSON even when gaps exist. Failures return a nonzero status. The scoped cloud MCP tool cloud_project_dossier is available only with directory discovery and an exact project directory grant; a parent Projects grant does not authorize children.
+
 ## CLI quick start
 
 Create a dedicated private directory, not a home directory or an entire drive. Existing subdirectories may be used; all paths within the workspace must be relative.
