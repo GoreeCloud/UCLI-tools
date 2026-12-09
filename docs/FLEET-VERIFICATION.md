@@ -199,3 +199,26 @@ No execution, installed bin changes, remote access, automatic retry or
 permission changes. Existing backup is a reconciliation fence; inspect
 after errors. Cooperating directory lock, bounded file sizes, fsync and
 readback; not a hostile same-UID or physical power-loss guarantee.
+
+## Independent default-launcher cutover transaction (development)
+
+Owner-local Linux only. Review and pin script independently of managed UCLI.
+Use system Python -I -B and an exact private plan directory named
+~/.local/state/ucli-default-cutover-*. plan.json is 0600, directory 0700.
+Schema 1 includes kind ucli-default-cutover, exact hostname, source_commit,
+default_sha256, preview_sha256, catalog_sha256 and boolean fixture.
+Require separate exact owner acceptance, not inferred by the digest.
+Commands: python3 -I -B tools/fleet_default_cutover.py PLAN_DIR PLAN_SHA256
+inspect|apply|rollback [--fixture]. Fixture mode targets only fixture-bin
+inside plan directory; nonfixture targets fixed ~/.local/bin names. No
+arbitrary paths or shell execution. Inspect before approval, verify trusted
+source, runtime, functional smoke and catalog externally. Apply stores a
+durable no-clobber last-good copy, atomically replaces only ucli, retains
+preview, verifies bytes. Rollback uses exact saved copy independent of
+managed runtime; no automatic rollback or retry; inspect after any uncertain
+failure. After either transaction, externally test actual version, catalog,
+module functions and runtime before acceptance. A repeated apply with backup
+is refused. No credentials, network, scheduler, runtime changes or privileges.
+Cooperative locks and quiescent owner-controlled filesystem only, not hostile
+same-UID or physical power-loss assurance. No production authorization
+inferred by this code or its plan hash.

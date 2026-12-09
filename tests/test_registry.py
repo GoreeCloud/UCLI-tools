@@ -51,7 +51,8 @@ class CapabilityRegistryTests(unittest.TestCase):
             "ucli.wiki.audit":"synthetic-status-only",
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
-            "ucli.fleet.selection":"synthetic-status-only"})
+            "ucli.fleet.selection":"synthetic-status-only",
+            "ucli.capability.review-gaps":"synthetic-status-only"})
         self.assertEqual(len(registry.gaps()["capabilities"]) + len(qualified), len(registry.CAPABILITIES))
 
     def test_wiki_mesh_scope_cannot_imply_remote_execution(self):
@@ -74,6 +75,16 @@ class CapabilityRegistryTests(unittest.TestCase):
                 self.assertEqual(item["mesh"]["state"], "required-unqualified")
                 self.assertFalse(item["remote_execution_allowed"])
                 self.assertFalse(item["mesh"]["production_authorized"])
+
+    def test_gap_review_mesh_scope_is_synthetic_only(self):
+        row = registry.describe("ucli.capability.review-gaps")["capabilities"][0]
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["risk"], "local-read")
+        self.assertEqual(row["arguments"], ["path", "expected_sha256"])
+        self.assertEqual(row["mesh"]["contract"], "ucli.capability.review-gaps")
+        self.assertFalse(row["mesh"]["production_authorized"])
+        self.assertFalse(row["remote_execution_allowed"])
+        self.assertNotIn(row["id"], {item["id"] for item in registry.gaps()["capabilities"]})
 
     def test_write_capability_not_advertised_as_read(self):
         row = registry.describe("ucli.file.copy")["capabilities"][0]
