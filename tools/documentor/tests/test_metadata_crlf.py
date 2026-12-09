@@ -82,4 +82,3 @@ class MetadataCRLFTests(unittest.TestCase):
             metadata_edit.encode_document("\n"*(formats.MAX_TEXT//2+1),"\r\n")
         with self.assertRaises(DocumentError):
             metadata_edit.decode_document(b"\r\n"*(formats.MAX_TEXT//2+1))
-
