@@ -95,7 +95,7 @@ class ControlledPatchTests(unittest.TestCase):
                       [{"old":"External document version","new":"edition"}]):
             with self.assertRaises(DocumentError):
                 self.patch(edits)
-        for raw in (SOURCE.replace(b"rev.1", b"1.2"), SOURCE.replace(b"\n", b"\r\n"),
+        for raw in (SOURCE.replace(b"rev.1", b"1.2"), SOURCE.replace(b"\n", b"\r\n", 1),
                     SOURCE.replace(b"| Last edited |", b"| Internal revision | rev.1 |\n| Last edited |"),
                     SOURCE.replace(b"# Example", b"# Example\n\nIntro")):
             self.path.write_bytes(raw)
