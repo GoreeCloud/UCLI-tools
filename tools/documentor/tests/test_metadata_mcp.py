@@ -11,7 +11,8 @@ from documentor.cli import dispatch, tools
 from documentor.formats import DocumentError
 from documentor.http_preview import server
 from documentor.workspace import Workspace, digest
-from test_v06 import request, HTTP as HTTPFixture
+import test_v06
+from test_v06 import request
 
 def doc(rev, stamp, body):
     return (f"# Example\n\n| Document control | Value |\n| --- | --- |\n"
@@ -81,7 +82,7 @@ class MetadataHTTP(unittest.TestCase):
         self.thread=threading.Thread(target=self.http.serve_forever,daemon=True)
         self.thread.start()
 
-    send=HTTPFixture.send
+    send=test_v06.HTTP.send
 
     def tearDown(self):
         self.http.shutdown()
