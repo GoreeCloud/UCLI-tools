@@ -75,3 +75,7 @@ See [development fleet lifecycle](docs/FLEET-VERIFICATION.md). Owner-local; no p
 ## ProofEngine digest evidence (development)
 
 See [bounded file verification](docs/PROOFENGINE.md): `ucli file verify-hash PATH EXPECTED_SHA256` verifies a local file against an independently trusted digest. No provenance or execution authorization is implied.
+
+## SafeExec advisory planning (development)
+
+See [SafeExec](docs/SAFEEXEC.md) for digest-bound local copy preview and recheck. Neither command executes or authorizes a copy.

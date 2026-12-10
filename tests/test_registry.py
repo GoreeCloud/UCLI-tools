@@ -52,7 +52,8 @@ class CapabilityRegistryTests(unittest.TestCase):
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
             "ucli.fleet.selection":"synthetic-status-only",
-            "ucli.capability.review-gaps":"synthetic-status-only"})
+            "ucli.capability.review-gaps":"synthetic-status-only",
+            "ucli.capability.summary":"synthetic-status-only"})
         self.assertEqual(len(registry.gaps()["capabilities"]) + len(qualified), len(registry.CAPABILITIES))
 
     def test_wiki_mesh_scope_cannot_imply_remote_execution(self):

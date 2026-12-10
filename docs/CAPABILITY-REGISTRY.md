@@ -65,8 +65,12 @@ provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE
 registered descriptors, core leaves, separately scoped module entry points,
 groups, risks, platforms, and Mesh states. It counts source metadata only:
 no module execution, host inspection, provider access or production readiness
-claim. Module internal leaves are excluded. This local public-metadata
-capability remains Mesh-required-unqualified; a future scoped contract must
-accept no arguments and validate exact output and denial boundaries.
+claim. Module internal leaves are excluded. Development qualification is limited to a fixed synthetic status/time projection
+via Mesh PR #180, protected merge 92c26ea8d7ba55df5a89663d529f043efb8927da.
+All four post-merge workflows passed. The contract pins UCLI source
+95f48dbba218afc160a83461079e69ab0555e83a, not the latest dynamic registry.
+No caller arguments, raw counts, installed-state inference or production grant.
 
 `ucli.file.verify-hash` is a local-read, owner-local digest-evidence capability, Mesh-required-unqualified. See [ProofEngine](PROOFENGINE.md). No remote paths or digest arguments admitted.
+
+SafeExec copy-plan and copy-recheck are owner-local advisory reads, Mesh-required-unqualified. See [SafeExec](SAFEEXEC.md); no mutation grant.
