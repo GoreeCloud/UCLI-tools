@@ -78,3 +78,5 @@ SafeExec copy-plan and copy-recheck are owner-local advisory reads, Mesh-require
 Universal Doctor system doctor is owner-local resource observation, Mesh-required-unqualified. See [Universal Doctor](UNIVERSAL-DOCTOR.md). No remote input or repair grant.
 
 FlowEngine workflow review is owner-local, read-only and Mesh-required-unqualified. See [FlowEngine](FLOWENGINE.md). No stage execution or remote inputs.
+
+Rewind recovery review is owner-local read-only and Mesh-required-unqualified. See [Rewind](REWIND.md). No restoration or remote input grant.
