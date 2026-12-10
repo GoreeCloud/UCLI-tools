@@ -4,16 +4,7 @@ import hmac
 import os
 import re
 import stat
-from .files import BYTE_LIMIT, regular, open_regular
-
-
-def _fingerprint(st):
-    return (st.st_dev, st.st_ino, st.st_mode, st.st_size,
-            st.st_mtime_ns, st.st_ctime_ns)
-
-
-def _reparse(st):
-    return bool(getattr(st, "st_file_attributes", 0) & 0x400)
+from .files import BYTE_LIMIT, regular, open_regular, _fingerprint, _reparse
 
 
 def verify_file(path, expected_sha256):

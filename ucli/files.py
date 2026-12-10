@@ -33,21 +33,40 @@ def open_regular(path, expected):
         os.close(fd)
         raise
 
+def _fingerprint(st):
+    return (st.st_dev, st.st_ino, st.st_mode, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+def _reparse(st):
+    return bool(getattr(st, "st_file_attributes", 0) &
+                getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
 def digest(path):
     p, s = regular(path)
+    if _reparse(s):
+        raise ValueError("reparse point is not a stable regular file")
     if s.st_size > BYTE_LIMIT:
         raise ValueError("file exceeds 256 MiB alpha limit")
     h = hashlib.sha256()
     total = 0
     with open_regular(p,s) as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            raise ValueError("not a regular file")
-        while chunk := stream.read(65536):
+        opened = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(opened.st_mode) or not os.path.samestat(s, opened)
+                or s.st_size != opened.st_size or _reparse(opened)):
+            raise ValueError("file changed before hashing")
+        while chunk := stream.read(min(65536, BYTE_LIMIT-total+1)):
             total += len(chunk)
             if total > BYTE_LIMIT:
                 raise ValueError("file grew beyond alpha limit")
             h.update(chunk)
+        after = os.fstat(stream.fileno())
+        final = p.lstat()
+        # Windows descriptor/path timestamps can differ; compare within APIs.
+        if (total != opened.st_size or _fingerprint(after) != _fingerprint(opened)
+                or _fingerprint(final) != _fingerprint(s)
+                or not os.path.samestat(final, after) or _reparse(after) or _reparse(final)):
+            raise ValueError("file changed during hashing")
     return {"path": str(p), "bytes": total, "sha256": h.hexdigest()}
+
 
 def walk(root):
     p = Path(root)
