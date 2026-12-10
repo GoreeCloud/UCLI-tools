@@ -24,3 +24,5 @@ deletion, overwrites, network requests, or execution grant. Keep results
 private when appropriate. Actual provider-backed restore and independent
 recovery verification require separate approval and tests. Mesh remains
 required-unqualified; no remote inputs or live deployment.
+
+Manifest validation refuses a file path that is also a directory ancestor of another listed file, before scanning the candidate tree. Lexically similar siblings remain valid.

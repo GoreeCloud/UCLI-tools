@@ -2,6 +2,7 @@
 
 Trusted, quiescent trees only: not an atomic snapshot or signature verifier.
 """
+from bisect import bisect_left
 import hashlib
 import json
 import os
@@ -116,6 +117,13 @@ def entries(obj):
         if total > BYTE_LIMIT:
             raise ValueError("manifest exceeds 256 MiB aggregate hashing budget")
         result[name] = (size,digest)
+    # A regular file cannot also be an ancestor directory of another file.
+    names = sorted(result)
+    for name in names:
+        prefix = name + "/"
+        index = bisect_left(names, prefix)
+        if index < len(names) and names[index].startswith(prefix):
+            raise ValueError("manifest file is also a directory ancestor")
     return result
 
 def verify(root, manifest_path):
