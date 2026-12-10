@@ -46,7 +46,8 @@ class CollectorTests(unittest.TestCase):
     def test_success_and_no_release(self):
         result=self.collect(fixture())
         self.assertEqual(result["required_checks_successful"],6)
-        self.assertTrue(result["provider_metadata_observed"])
+        self.assertFalse(result["provider_metadata_observed"])
+        self.assertEqual(result["kind"], "ci-metadata-structural-validation")
         self.assertFalse(result["release_authorized"])
         self.assertFalse(result["cryptographically_attested"])
         self.assertEqual(set(result["record"]),{"schema_version","source_sha","checks"})
@@ -168,3 +169,26 @@ class CollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^CI observation refused: unavailable, changed, incomplete or invalid evidence$"):
             g.collect(get, *ARGS)
         self.assertEqual(count, 3)
+
+
+    def test_fixture_verifier_never_claims_provider_origin(self):
+        routes = fixture()
+        with patch.object(g, "transport", side_effect=AssertionError("no provider access")):
+            result = self.collect(routes)
+        self.assertEqual(result["kind"], "ci-metadata-structural-validation")
+        self.assertFalse(result["provider_metadata_observed"])
+        self.assertFalse(result["cryptographically_attested"])
+        self.assertFalse(result["release_authorized"])
+        self.assertEqual(result["required_checks_successful"], 6)
+
+    def test_owner_local_wrapper_marks_only_its_own_successful_path(self):
+        # Simulates the fixed transport; does not constitute a live observation.
+        routes = fixture()
+        with patch.object(g, "transport", return_value=lambda key: copy.deepcopy(routes[key])) as transport:
+            result = g.github_collect(*ARGS)
+        transport.assert_called_once_with()
+        self.assertEqual(result["kind"], "owner-local-github-ci-observation")
+        self.assertTrue(result["provider_metadata_observed"])
+        self.assertFalse(result["cryptographically_attested"])
+        self.assertFalse(result["release_authorized"])
+        self.assertEqual(result["record"], self.collect(routes)["record"])

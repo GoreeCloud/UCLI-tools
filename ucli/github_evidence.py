@@ -148,7 +148,7 @@ def run_binding(run, run_id, workflow_id, path, number, head, base, branch):
     return attempt
 
 def collect(get, pr, head, base, core_run, adm_run, documentor_run):
-    """Internal fixture-injectable verifier; the CLI uses only fixed GET transport."""
+    """Validate supplied metadata; an injected reader never proves provider origin."""
     try:
         number = identifier(pr)
         ids = [identifier(x) for x in (core_run, adm_run, documentor_run)]
@@ -195,9 +195,9 @@ def collect(get, pr, head, base, core_run, adm_run, documentor_run):
         require(snapshot(get, number, head, base) == (branch, protection))
         record = {"schema_version": 1, "source_sha": head, "checks": sorted(rows, key=lambda r:r["name"])}
         result = evidence.validate_record(json.dumps(record), head, ",".join(sorted(REQUIRED)))
-        return {"schema_version": 1, "kind": "owner-local-github-ci-observation", "repository": REPO,
+        return {"schema_version": 1, "kind": "ci-metadata-structural-validation", "repository": REPO,
                 "pull_request": number, "expected_base": base, "required_checks_successful": result["required_checks_successful"],
-                "provider_metadata_observed": True, "cryptographically_attested": False,
+                "provider_metadata_observed": False, "cryptographically_attested": False,
                 "release_authorized": False, "runs": observed, "record": record}
     except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, subprocess.SubprocessError):
         reject()
@@ -208,6 +208,11 @@ def github_collect(pr, head, base, core_run, adm_run, documentor_run):
         identifier(pr)
         require(sha(head) and sha(base) and head != base)
         require(len({identifier(x) for x in (core_run, adm_run, documentor_run)}) == 3)
-        return collect(transport(), pr, head, base, core_run, adm_run, documentor_run)
+        result = collect(transport(), pr, head, base, core_run, adm_run, documentor_run)
+        # Only the explicit owner-local CLI entry point labels its own observation.
+        # This is a statement about the local execution path, not signed evidence.
+        result["kind"] = "owner-local-github-ci-observation"
+        result["provider_metadata_observed"] = True
+        return result
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         reject()
