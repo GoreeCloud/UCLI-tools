@@ -21,3 +21,5 @@ The existing file hash command is unchanged. Scope is owner-local only.
 Mesh connection required-unqualified; future contract must deny arbitrary
 paths/digests and separately qualify exact bounded synthetic projection.
 No release or installation implied.
+
+Windows pathname and descriptor timestamps may differ; verification compares identity and size across APIs, and checks metadata stability within each API. Reparse points are refused. This does not provide hostile-path or atomic guarantees.
