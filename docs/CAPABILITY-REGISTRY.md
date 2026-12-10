@@ -68,3 +68,5 @@ no module execution, host inspection, provider access or production readiness
 claim. Module internal leaves are excluded. This local public-metadata
 capability remains Mesh-required-unqualified; a future scoped contract must
 accept no arguments and validate exact output and denial boundaries.
+
+`ucli.file.verify-hash` is a local-read, owner-local digest-evidence capability, Mesh-required-unqualified. See [ProofEngine](PROOFENGINE.md). No remote paths or digest arguments admitted.
