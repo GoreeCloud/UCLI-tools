@@ -83,3 +83,7 @@ See [SafeExec](docs/SAFEEXEC.md) for digest-bound local copy preview and recheck
 ## Universal Doctor (development)
 
 See [local resource observations](docs/UNIVERSAL-DOCTOR.md): `ucli system doctor PATH` reports advisory CPU count, filesystem and Linux memory observations without repairs.
+
+## FlowEngine (development)
+
+See [offline workflow review](docs/FLOWENGINE.md): `ucli workflow review PATH EXPECTED_SHA256` validates a bounded dependency graph without executing stages.

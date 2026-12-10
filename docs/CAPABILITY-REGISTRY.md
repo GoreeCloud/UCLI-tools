@@ -76,3 +76,5 @@ No caller arguments, raw counts, installed-state inference or production grant.
 SafeExec copy-plan and copy-recheck are owner-local advisory reads, Mesh-required-unqualified. See [SafeExec](SAFEEXEC.md); no mutation grant.
 
 Universal Doctor system doctor is owner-local resource observation, Mesh-required-unqualified. See [Universal Doctor](UNIVERSAL-DOCTOR.md). No remote input or repair grant.
+
+FlowEngine workflow review is owner-local, read-only and Mesh-required-unqualified. See [FlowEngine](FLOWENGINE.md). No stage execution or remote inputs.
