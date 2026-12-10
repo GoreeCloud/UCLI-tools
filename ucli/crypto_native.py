@@ -13,12 +13,21 @@ _TOOLS = {
     "openssl-kem": ("/usr/bin/openssl", "list", "-kem-algorithms"),
     "openssl-tls-groups": ("/usr/bin/openssl", "list", "-tls-groups"),
     "openssh-kex": ("/usr/bin/ssh", "-F", "/dev/null", "-Q", "kex"),
+    "openssl-signature": ("/usr/bin/openssl", "list", "-signature-algorithms"),
 }
 _KEMS = frozenset(("ml-kem-512", "ml-kem-768", "ml-kem-1024",
                    "mlkem512", "mlkem768", "mlkem1024", "x25519mlkem768",
                    "x448mlkem1024", "secp256r1mlkem768", "secp384r1mlkem1024"))
 _KEX = frozenset(("mlkem768x25519-sha256", "sntrup761x25519-sha512",
                   "sntrup761x25519-sha512@openssh.com"))
+_ESTABLISHMENT_PROBES = ("openssl-kem", "openssl-tls-groups", "openssh-kex")
+_SIGNATURES = frozenset(
+    [f"ml-dsa-{level}" for level in (44, 65, 87)] +
+    [f"mldsa{level}" for level in (44, 65, 87)] +
+    [f"slh-dsa-{family}-{level}{variant}"
+     for family in ("sha2", "shake") for level in (128, 192, 256)
+     for variant in ("s", "f")]
+)
 _TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.@+-]{0,127}\Z", re.ASCII)
 
 
@@ -37,7 +46,7 @@ def _tokens(kind, raw):
     if not raw or len(raw) > _LIMIT:
         raise ValueError("invalid listing")
     text = raw.decode("ascii").strip()
-    if kind == "openssl-kem":
+    if kind in ("openssl-kem", "openssl-signature"):
         names = []
         for line in text.splitlines():
             left, sep, provider = line.strip().rpartition(" @ ")
@@ -53,9 +62,10 @@ def _tokens(kind, raw):
         names = text.splitlines()
     else:
         raise ValueError("invalid listing kind")
-    if not names or len(names) > 512 or any(not _TOKEN.fullmatch(x) for x in names):
+    slash_aliases = {"RSA-SHA2-512/224", "RSA-SHA2-512/256"} if kind == "openssl-signature" else set()
+    if not names or len(names) > 512 or any(not _TOKEN.fullmatch(x) and x not in slash_aliases for x in names):
         raise ValueError("unexpected listing shape")
-    known = _KEX if kind == "openssh-kex" else _KEMS
+    known = _SIGNATURES if kind == "openssl-signature" else (_KEX if kind == "openssh-kex" else _KEMS)
     return sorted({x.lower() for x in names} & known)
 
 
@@ -114,8 +124,17 @@ def _query(kind):
 
 def discover():
     """Report exact allowlisted listing observations, not enabled or negotiated state."""
+    return _discover(_ESTABLISHMENT_PROBES)
+
+
+def signatures():
+    """Separate signature listing; preserves the existing discovery receipt."""
+    return _discover(("openssl-signature",))
+
+
+def _discover(kinds):
     rows = []
-    for kind in _TOOLS:
+    for kind in kinds:
         if sys.platform != "linux":
             names, reason = None, "unsupported-platform"
         else:
