@@ -58,3 +58,13 @@ No private record, path or digest is a remote input; no provider access or produ
 `ucli.capability.review-references` is a separate local-read evidence review,
 required-unqualified for Mesh. It accepts no remote inputs and grants no
 provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE-REVIEW.md).
+
+## Static capability summary
+
+`python3 -B -m ucli capability summary` reports schema-versioned counts of
+registered descriptors, core leaves, separately scoped module entry points,
+groups, risks, platforms, and Mesh states. It counts source metadata only:
+no module execution, host inspection, provider access or production readiness
+claim. Module internal leaves are excluded. This local public-metadata
+capability remains Mesh-required-unqualified; a future scoped contract must
+accept no arguments and validate exact output and denial boundaries.
