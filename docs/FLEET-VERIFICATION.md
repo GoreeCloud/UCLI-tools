@@ -222,3 +222,21 @@ is refused. No credentials, network, scheduler, runtime changes or privileges.
 Cooperative locks and quiescent owner-controlled filesystem only, not hostile
 same-UID or physical power-loss assurance. No production authorization
 inferred by this code or its plan hash.
+
+
+### Runtime refusal classification (development)
+
+Both managed launcher variants distinguish two fixed refusal codes:
+`runtime-observation-refused` (the existing bounded fingerprint observer failed)
+and `runtime-fingerprint-mismatch` (the observed runtime is unequal to the
+independently approved policy). Both exit 1 and never print observed values,
+paths, raw exceptions, digests or arguments. Other failures remain generic.
+A system package update can change a valid fingerprint; these codes do not
+establish the cause, verify package provenance or authorize a new baseline.
+Keep the previous policy and known-good launcher; independently investigate
+package provenance and exact runtime changes before preparing a separately
+approved policy. Do not downgrade security updates, disable checks, repin
+automatically or retry a refused execution via a less restrictive launcher.
+The policy schema, digest checks, runtime equality, release verification,
+signature checks, locking and fixed smoke gates remain unchanged. The new
+codes are development-only until exact controller qualification and activation.
