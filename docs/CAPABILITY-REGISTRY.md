@@ -74,3 +74,5 @@ No caller arguments, raw counts, installed-state inference or production grant.
 `ucli.file.verify-hash` is a local-read, owner-local digest-evidence capability, Mesh-required-unqualified. See [ProofEngine](PROOFENGINE.md). No remote paths or digest arguments admitted.
 
 SafeExec copy-plan and copy-recheck are owner-local advisory reads, Mesh-required-unqualified. See [SafeExec](SAFEEXEC.md); no mutation grant.
+
+Universal Doctor system doctor is owner-local resource observation, Mesh-required-unqualified. See [Universal Doctor](UNIVERSAL-DOCTOR.md). No remote input or repair grant.
