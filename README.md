@@ -71,3 +71,7 @@ Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli
 ## Fleet verification, selection and managed launcher
 
 See [development fleet lifecycle](docs/FLEET-VERIFICATION.md). Owner-local; no production launcher replacement or remote execution.
+
+## ProofEngine digest evidence (development)
+
+See [bounded file verification](docs/PROOFENGINE.md): `ucli file verify-hash PATH EXPECTED_SHA256` verifies a local file against an independently trusted digest. No provenance or execution authorization is implied.
