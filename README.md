@@ -24,6 +24,10 @@ Use only invented or non-sensitive service and scope labels, never a password, t
 
 The command recommends a human-readable vault entry name without creating or accessing any vault entry. See [credential naming](docs/CREDENTIAL-NAMING.md) for purpose codes, independent recovery guidance and qualification boundaries. Mesh qualification is limited to fixed synthetic status/time projection; no remote label inputs, vault access or production authorization.
 
+## Private incident lifecycle checks
+
+Use `python3 -B -m ucli incident validate PRIVATE_RECORD.json` to check a bounded, sanitized incident record for required fields and event chronology. It never executes recorded commands or echoes record contents; a valid record does not prove that a fix happened. Mesh qualification is pending. See [incident lifecycle](docs/INCIDENT-LIFECYCLE.md).
+
 ## Tests
 
     python3 -m unittest discover -s tests -v

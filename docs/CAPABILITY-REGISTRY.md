@@ -43,7 +43,9 @@ contract. Tests enforce parser/registry coverage, argument-name alignment,
 stable identifiers, explicit write classification, and closed discovery
 behavior. A future Mesh consumer must pin the source and validate exact
 schema, bounded output, deny-first policy, and outage/recovery. A public
-catalog is never a grant to run a command.
+catalog is never a grant to run a command. The local incident validator is
+required-unqualified; it does not expose incident contents to Mesh. See
+[incident lifecycle](INCIDENT-LIFECYCLE.md).
 
 ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`. See [its bounded contract](ZIP-AUDIT.md). Mesh qualification is outstanding.
 
