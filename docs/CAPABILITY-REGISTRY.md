@@ -80,3 +80,5 @@ Universal Doctor system doctor is owner-local resource observation, Mesh-require
 FlowEngine workflow review is owner-local, read-only and Mesh-required-unqualified. See [FlowEngine](FLOWENGINE.md). No stage execution or remote inputs.
 
 Rewind recovery review is owner-local read-only and Mesh-required-unqualified. See [Rewind](REWIND.md). No restoration or remote input grant.
+
+SafeExec copy-reviewed is Linux-only explicit-write, local private workspace, Mesh-required-unqualified; no remote execution. See [SafeExec](SAFEEXEC.md).
