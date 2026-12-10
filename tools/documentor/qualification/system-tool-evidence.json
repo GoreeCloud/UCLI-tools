@@ -1,0 +1,124 @@
+{
+  "packages": [
+    {
+      "bytes": 7105,
+      "copyright_sha256": "9312e141afcad5d66f56b2d3f46fbbcaf67cd852fb0f733502fcb509ab36e612",
+      "evidence": "installed distribution copyright, exact version matches CI",
+      "license_labels": [
+        "Bitstream-License",
+        "GPL-2+",
+        "GPL-2-with-exception",
+        "ReportLab-License",
+        "Vanroose-License"
+      ],
+      "package": "python3-reportlab",
+      "version": "4.1.0-4"
+    },
+    {
+      "bytes": 3859,
+      "copyright_sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
+      "evidence": "installed distribution copyright, exact version matches CI",
+      "license_labels": [
+        "GPL-2+",
+        "bitstream-vera"
+      ],
+      "package": "fonts-dejavu-core",
+      "version": "2.37-8"
+    },
+    {
+      "bytes": 12730,
+      "copyright_sha256": "484de4197d7d27f12f5b18df19e557808fa0bbbd060004bd56385c5f7cbfd880",
+      "evidence": "installed distribution copyright, exact version matches CI",
+      "license_labels": [
+        "Apache-2.0",
+        "GPL-2",
+        "GPL-2 or GPL-3",
+        "GPL-3"
+      ],
+      "package": "poppler-utils",
+      "version": "24.02.0-1ubuntu9.11"
+    },
+    {
+      "bytes": 10957448,
+      "copyright_members": [
+        {
+          "bytes": 21830,
+          "sha256": "b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974",
+          "type": "regular"
+        }
+      ],
+      "evidence": "exact APT metadata SHA-256 and package identity/version verified; static copyright member inventory",
+      "filename": "pool/main/libr/libreoffice/libreoffice-writer_24.2.7-0ubuntu0.24.04.7_amd64.deb",
+      "package": "libreoffice-writer",
+      "sha256": "5d46bde2995b99fe06202b8e8cdad625fba37ddf9e8cfbdae009c82346a730b8",
+      "source": "libreoffice",
+      "version": "4:24.2.7-0ubuntu0.24.04.7"
+    },
+    {
+      "bytes": 8792162,
+      "copyright_members": [
+        {
+          "bytes": 21830,
+          "sha256": "b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974",
+          "type": "regular"
+        }
+      ],
+      "evidence": "exact APT metadata SHA-256 and package identity/version verified; static copyright member inventory",
+      "filename": "pool/main/libr/libreoffice/libreoffice-calc_24.2.7-0ubuntu0.24.04.7_amd64.deb",
+      "package": "libreoffice-calc",
+      "sha256": "dfbd0e1d0e36b0e1742d2d6ff3c86e8c5ebec6ec75ce872ea4045884db38c551",
+      "source": "libreoffice",
+      "version": "4:24.2.7-0ubuntu0.24.04.7"
+    },
+    {
+      "bytes": 903334,
+      "copyright_members": [
+        {
+          "bytes": 21830,
+          "sha256": "b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974",
+          "type": "regular"
+        }
+      ],
+      "evidence": "exact APT metadata SHA-256 and package identity/version verified; static copyright member inventory",
+      "filename": "pool/main/libr/libreoffice/libreoffice-impress_24.2.7-0ubuntu0.24.04.7_amd64.deb",
+      "package": "libreoffice-impress",
+      "sha256": "bce7ae83e3e86be9ac18b4cc306aa32a3a15ca30dd3ac1625fec78f8951dc014",
+      "source": "libreoffice",
+      "version": "4:24.2.7-0ubuntu0.24.04.7"
+    },
+    {
+      "bytes": 43021950,
+      "copyright_members": [
+        {
+          "bytes": 21830,
+          "sha256": "b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974",
+          "type": "regular"
+        }
+      ],
+      "evidence": "exact APT metadata SHA-256 and package identity/version verified; static copyright member inventory",
+      "filename": "pool/main/libr/libreoffice/libreoffice-core_24.2.7-0ubuntu0.24.04.7_amd64.deb",
+      "package": "libreoffice-core",
+      "sha256": "5b7dd970e81f3690aceb07587cf17ba746fc5cd86a4c0b1ea5499fcc4b59859a",
+      "source": "libreoffice",
+      "version": "4:24.2.7-0ubuntu0.24.04.7"
+    },
+    {
+      "bytes": 20298210,
+      "copyright_members": [
+        {
+          "bytes": 21830,
+          "sha256": "b4777b17031e763e0a0bd5684146a810040cad95ab4b098c84079e0708bfa974",
+          "type": "regular"
+        }
+      ],
+      "evidence": "exact APT metadata SHA-256 and package identity/version verified; static copyright member inventory",
+      "filename": "pool/main/libr/libreoffice/libreoffice-common_24.2.7-0ubuntu0.24.04.7_all.deb",
+      "package": "libreoffice-common",
+      "sha256": "374910adaeabb3415aa6c020388796f2761043c4cc0f53c0ace8bb3381a1da18",
+      "source": "libreoffice",
+      "version": "4:24.2.7-0ubuntu0.24.04.7"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Separate system qualification tools, not bundled in core wheel; exact version metadata and retained copyright files, not universal redistribution clearance"
+}

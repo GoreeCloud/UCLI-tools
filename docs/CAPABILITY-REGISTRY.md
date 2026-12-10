@@ -16,9 +16,21 @@ a claim that no other work remains. Metadata is independent of installed state.
 
 The inventory is deliberately not a tool-execution manifest. Every entry
 requires Mesh integration; none grants remote execution or production
-authorization. The ADM status, Documentor formats and wiki audit synthetic
-status projection contracts are development-qualified, based on Mesh PRs
-#149, #150 and #151 respectively. Wiki audit qualification is limited to
+authorization. The ADM status, Documentor formats, wiki audit synthetic
+status and credential naming synthetic status projection contracts are
+development-qualified, based on Mesh PRs #149, #150, #151 and #152 respectively.
+Crypto classification is also development-qualified **only for fixed synthetic status/time projection** via [Mesh PR #159](https://github.com/GoreeCloud/mesh/pull/159), protected merge 6fc2530b2a8420ab48e7ffcca88b2a23e6d579d7, all four post-merge workflows passed. The local purpose/algorithm arguments are not remote inputs. Native discovery, inventory and runtime remain required-unqualified.
+Fleet selection is development-qualified solely for fixed synthetic selection
+metadata and timestamp projection via [Mesh PR #158](https://github.com/GoreeCloud/mesh/pull/158), protected merge
+300d9165624f6eaa921dcdb083c541b37a859829, all four post-merge workflows passed.
+The contract pins protected UCLI 0d339df8ae9f7617443a73a918a9221034f9f4b7 and package tree
+13498832f70b80254755571e15d16af48a481f1e. An `ok` projection means two
+canonical distinct metadata references, not release, runtime, recovery or
+service health. The local workspace argument is never a remote input.
+All eight other fleet leaves remain required-unqualified; no live identity,
+transport, update, recovery, production authorization or remote execution.
+Credential naming is limited to fixed synthetic input and status/time projection;
+local service, purpose and scope argument names are not remote inputs. Wiki audit qualification is limited to
 synthetic status/time projection of a fixed owner-controlled snapshot; local
 argument names are not remote inputs. Module and core command surfaces are
 not collectively qualified. Other core and discovery commands remain
@@ -33,4 +45,18 @@ behavior. A future Mesh consumer must pin the source and validate exact
 schema, bounded output, deny-first policy, and outage/recovery. A public
 catalog is never a grant to run a command.
 
-The `authenticated-read` label identifies the explicit owner-local CI collector. It does not grant remote invocation, delegate provider authentication, or make the capability development-qualified. The offline evidence validator and collector retain `required-unqualified` until their respective scoped Mesh acceptance gates are satisfied.
+ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`. See [its bounded contract](ZIP-AUDIT.md). Mesh qualification is outstanding.
+
+The [first-party gap record review](CAPABILITY-GAP-REVIEW.md) is separate from
+static Mesh qualification gaps: `ucli.capability.review-gaps` is owner-local and
+read-only, with a development-qualified fixed synthetic status/time contract
+via [Mesh PR #165](https://github.com/GoreeCloud/mesh/pull/165), protected merge
+34a989e3e13ce8238a93faf69e9f20d90c6771de. All four post-merge workflows passed,
+including the actual-source smoke pinned to UCLI 29ed1cd935a24b762be2092d37a79254e921ae23.
+No private record, path or digest is a remote input; no provider access or production authorization.
+
+`ucli.capability.review-references` is a separate local-read evidence review,
+required-unqualified for Mesh. It accepts no remote inputs and grants no
+provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE-REVIEW.md).
+
+The offline engineering `ucli.text.evidence-check` validates required CI check record structure only. The explicit Linux owner-local `ucli.engineering.collect-ci` (`authenticated-read`) observes fixed UCLI GitHub PR and protected-check metadata via existing authorized `gh`. Neither is a substitute for gap/reference review or release authorization. Both remain required-unqualified for Mesh, with no remote arguments, provider credentials delegation or production authorization. See [CI evidence validation and observation](EVIDENCE-CHECK.md).
