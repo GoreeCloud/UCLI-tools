@@ -1,7 +1,7 @@
 # Ultimate Command Line Tools (UCLI)
 **One command. Many capabilities.**
 
-Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
+Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, implicit network calls, privilege elevation or background services. Explicit owner-authorized read-only provider operations are separately scoped. Development source, not an official release.
 
 ## Run from source
 
@@ -63,6 +63,10 @@ The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists comma
 Use `ucli capability review-gaps PRIVATE_JSON REVIEWED_SHA256` for an [offline first-party capability-gap record review](docs/CAPABILITY-GAP-REVIEW.md). It checks bounded private records for completeness without verifying claims or creating work items. Mesh development qualification is fixed synthetic status/time only; it grants no private-record or remote execution access.
 
 Use `ucli capability review-references GAP GAP_SHA SCOPE SCOPE_SHA RECEIPTS RECEIPT_SHA` for [offline scoped reference evidence review](docs/REFERENCE-EVIDENCE-REVIEW.md). It compares digest-bound, owner-reviewed identity observations, not live provider authentication or completion. The new command remains Mesh-required-unqualified.
+
+## Engineering evidence (development candidate)
+
+Use `ucli text evidence-check RECORD EXPECTED_HEAD REQUIRED_CHECKS` for offline CI record validation. The explicit Linux `ucli engineering collect-ci PR EXPECTED_HEAD EXPECTED_MAIN CORE_RUN ADM_RUN DOCUMENTOR_RUN` observes only the fixed UCLI protected repository through existing owner-local GitHub CLI authorization. See [CI evidence validation and observation](docs/EVIDENCE-CHECK.md). These are not remote tools, independent reviews, attestations, releases or substitutes for the existing gap/reference review commands.
 
 ## Crypto readiness foundation (development candidate)
 

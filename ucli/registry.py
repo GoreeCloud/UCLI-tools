@@ -38,6 +38,8 @@ CAPABILITIES = (
     Capability("ucli.text.count", ("text", "count"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.text.json-check", ("text", "json-check"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.text.json-format", ("text", "json-format"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.text.evidence-check", ("text", "evidence-check"), ("path", "expected_commit", "required_checks"), "local-read", "supported-hosts"),
+    Capability("ucli.engineering.collect-ci", ("engineering", "collect-ci"), ("pr", "head", "base", "core_run", "adm_run", "documentor_run"), "authenticated-read", "linux-only"),
     Capability("ucli.wiki.audit", ("wiki", "audit"), ("root", "manifest"), "local-read", "supported-hosts", "development-qualified", "ucli.wiki.audit", "synthetic-status-only"),
     Capability("ucli.wiki.audit-opencloud", ("wiki", "audit-opencloud"), ("config",), "local-read", "linux-only"),
     Capability("ucli.credential.name", ("credential", "name"), ("service", "purpose", "scope"), "local-compute", "supported-hosts", "development-qualified", "ucli.credential.name", "synthetic-status-only"),

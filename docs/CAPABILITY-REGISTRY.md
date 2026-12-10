@@ -58,3 +58,5 @@ No private record, path or digest is a remote input; no provider access or produ
 `ucli.capability.review-references` is a separate local-read evidence review,
 required-unqualified for Mesh. It accepts no remote inputs and grants no
 provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE-REVIEW.md).
+
+The offline engineering `ucli.text.evidence-check` validates required CI check record structure only. The explicit Linux owner-local `ucli.engineering.collect-ci` (`authenticated-read`) observes fixed UCLI GitHub PR and protected-check metadata via existing authorized `gh`. Neither is a substitute for gap/reference review or release authorization. Both remain required-unqualified for Mesh, with no remote arguments, provider credentials delegation or production authorization. See [CI evidence validation and observation](EVIDENCE-CHECK.md).
