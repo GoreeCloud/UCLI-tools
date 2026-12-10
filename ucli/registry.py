@@ -59,6 +59,7 @@ CAPABILITIES = (
     Capability("ucli.fleet.launch-check", ("fleet", "launch-check"), ("workspace", "approval", "expected_state", "catalog_sha256"), "module-mixed", "linux-amd64"),
     Capability("ucli.fleet.rehearse-switch", ("fleet", "rehearse-switch"), ("workspace", "old_sha", "new_sha", "--apply"), "explicit-write", "linux-amd64"),
     Capability("ucli.fleet.rehearse-rollback", ("fleet", "rehearse-rollback"), ("workspace", "old_sha", "new_sha", "--apply"), "explicit-write", "linux-amd64"),
+    Capability("ucli.workflow.review", ("workflow", "review"), ("path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-workflow-review"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
