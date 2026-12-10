@@ -61,7 +61,7 @@ CAPABILITIES = (
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
-    Capability("ucli.capability.summary", ("capability", "summary"), (), "public-metadata", "supported-hosts"),
+    Capability("ucli.capability.summary", ("capability", "summary"), (), "public-metadata", "supported-hosts", "development-qualified", "ucli.capability.summary", "synthetic-status-only"),
     Capability("ucli.capability.review-gaps", ("capability", "review-gaps"), ("path", "expected_sha256"), "local-read", "supported-hosts", "development-qualified", "ucli.capability.review-gaps", "synthetic-status-only"),
     Capability("ucli.capability.review-references", ("capability", "review-references"), ("gap_path", "gap_sha256", "scope_path", "scope_sha256", "receipt_path", "receipt_sha256"), "local-read", "supported-hosts", scope="owner-local-evidence-review"),
     Capability("ucli.adm.status", ("adm",), (), "module-mixed", "module-specific", "development-qualified", "cli-adm.status", "status-only"),
