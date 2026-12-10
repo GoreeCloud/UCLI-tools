@@ -79,3 +79,7 @@ See [bounded file verification](docs/PROOFENGINE.md): `ucli file verify-hash PAT
 ## SafeExec advisory planning (development)
 
 See [SafeExec](docs/SAFEEXEC.md) for digest-bound local copy preview and recheck. Neither command executes or authorizes a copy.
+
+## Universal Doctor (development)
+
+See [local resource observations](docs/UNIVERSAL-DOCTOR.md): `ucli system doctor PATH` reports advisory CPU count, filesystem and Linux memory observations without repairs.

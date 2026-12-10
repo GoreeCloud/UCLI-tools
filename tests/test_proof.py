@@ -73,6 +73,19 @@ class FileProofTests(unittest.TestCase):
         self.assertEqual(r["status"], "changed")
         self.assertIsNone(r["observed_sha256"])
 
+    def test_path_descriptor_timestamp_difference(self):
+        from types import SimpleNamespace
+        before = self.path.lstat()
+        values = {k: getattr(before, k) for k in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns")}
+        values["st_ctime_ns"] += 1
+        with patch("ucli.proof.os.fstat", return_value=SimpleNamespace(**values)):
+            self.assertTrue(proof.verify_file(self.path, self.sha)["ok"])
+
+    def test_reparse_refused_before_open(self):
+        from types import SimpleNamespace
+        with patch("ucli.proof.regular", return_value=(self.path, SimpleNamespace(st_file_attributes=0x400))), patch("ucli.proof.open_regular", side_effect=AssertionError("must not open")):
+            self.assertEqual(proof.verify_file(self.path, self.sha)["status"], "unreadable-or-unsafe")
+
     def test_cli_json_and_nonzero(self):
         for expected, code in ((self.sha, 0), ("0"*64, 1)):
             out, err = io.StringIO(), io.StringIO()
