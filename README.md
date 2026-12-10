@@ -1,4 +1,7 @@
 # Ultimate Command Line Tools (UCLI)
+
+**Internal document revision:** rev.1 (first controlled baseline)  
+**Last edited:** 2026-12-09T08:34:53-06:00
 **One command. Many capabilities.**
 
 Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
@@ -23,6 +26,12 @@ Use only invented or non-sensitive service and scope labels, never a password, t
     python3 -B -m ucli credential name "Example Backup" recovery-passphrase -
 
 The command recommends a human-readable vault entry name without creating or accessing any vault entry. See [credential naming](docs/CREDENTIAL-NAMING.md) for purpose codes, independent recovery guidance and qualification boundaries. Mesh qualification is limited to fixed synthetic status/time projection; no remote label inputs, vault access or production authorization.
+
+## Offline infrastructure-isolation screening (development candidate)
+
+    python3 -B -m ucli file isolation-screen /private/reviewed-source.zip owner.example
+
+Use only an explicitly reviewed, bounded ZIP snapshot and a non-secret domain suffix (never credentials in command arguments). The screen counts domain references, credential-like shapes and network configuration patterns without printing paths or matching values. Exit 1 means a review candidate, incomplete coverage or rejected input; exit 0 means no matching patterns in eligible archived text, not a security verdict. Existing ZIP metadata preflight is reused; binaries, non-UTF-8 text, large files, history, runtime traffic, generated artifacts outside the archive and other secret formats are not qualified. No network, extraction or writes. Mesh qualification and release admission remain pending.
 
 ## Tests
 
