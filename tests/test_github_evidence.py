@@ -114,3 +114,57 @@ class CollectorTests(unittest.TestCase):
     def test_json_bounds_and_duplicates(self):
         for raw in (b'{"a":1,"a":2}', b'{"a":NaN}', b'[]', b'x'*(g.MAX_RESPONSE+1)):
             with self.assertRaises(ValueError):g.read_json(raw)
+
+
+    def test_final_sweep_refuses_earlier_run_changed_late(self):
+        for mutate in (
+            lambda x: x.update(run_attempt=2),
+            lambda x: x.update(status="in_progress", conclusion=None),
+            lambda x: x.update(conclusion="failure"),
+            lambda x: x.update(head_sha=BASE),
+        ):
+            with self.subTest(mutate=mutate):
+                routes = fixture()
+                counts = {}
+                seen = []
+                def get(key):
+                    seen.append(key)
+                    counts[key] = counts.get(key, 0) + 1
+                    result = copy.deepcopy(routes[key])
+                    if key == "/actions/runs/101" and counts[key] == 3:
+                        # Both other workflows have already been collected.
+                        self.assertIn("/actions/runs/103/attempts/1/jobs?per_page=100", seen)
+                        mutate(result)
+                    return result
+                with self.assertRaisesRegex(ValueError, "CI observation refused"):
+                    g.collect(get, *ARGS)
+                self.assertEqual(counts["/actions/runs/101"], 3)
+
+    def test_final_sweep_stable_attempts_then_policy(self):
+        routes = fixture()
+        calls = []
+        def get(key):
+            calls.append(key)
+            return copy.deepcopy(routes[key])
+        result = g.collect(get, *ARGS)
+        self.assertEqual(result["required_checks_successful"], 6)
+        self.assertEqual(calls[-6:], [
+            "/actions/runs/101", "/actions/runs/102", "/actions/runs/103",
+            "/pulls/12", "/git/ref/heads/main", "/branches/main/protection",
+        ])
+        self.assertEqual([x["attempt"] for x in result["runs"]], [1, 1, 1])
+        self.assertFalse(result["release_authorized"])
+
+    def test_final_sweep_unavailable_fails_closed(self):
+        routes = fixture()
+        count = 0
+        def get(key):
+            nonlocal count
+            if key == "/actions/runs/102":
+                count += 1
+                if count == 3:
+                    raise TimeoutError("synthetic private transport detail")
+            return copy.deepcopy(routes[key])
+        with self.assertRaisesRegex(ValueError, "^CI observation refused: unavailable, changed, incomplete or invalid evidence$"):
+            g.collect(get, *ARGS)
+        self.assertEqual(count, 3)

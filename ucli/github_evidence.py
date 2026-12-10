@@ -186,6 +186,12 @@ def collect(get, pr, head, base, core_run, adm_run, documentor_run):
             require(run_binding(get(route), run_id, workflow_id, path, number, head, base, branch) == attempt)
             observed.append({"workflow_id": workflow_id, "run_id": str(run_id), "attempt": attempt})
         require(len(rows) == len(REQUIRED) and {r["name"] for r in rows} == REQUIRED)
+        # A run already checked may be rerun while another workflow is read.
+        # Re-observe the entire selected set before the final policy snapshot.
+        for row, (workflow_id, path, _) in zip(observed, WORKFLOWS):
+            run_id = identifier(row["run_id"])
+            require(run_binding(get("/actions/runs/" + row["run_id"]), run_id,
+                                workflow_id, path, number, head, base, branch) == row["attempt"])
         require(snapshot(get, number, head, base) == (branch, protection))
         record = {"schema_version": 1, "source_sha": head, "checks": sorted(rows, key=lambda r:r["name"])}
         result = evidence.validate_record(json.dumps(record), head, ",".join(sorted(REQUIRED)))
