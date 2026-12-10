@@ -66,6 +66,7 @@ def parser():
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
     add(c,"gaps","list missing Mesh development qualifications",registry.gaps)
+    add(c,"summary","count static source capabilities; not installed or release readiness",registry.summary)
     add(c,"review-gaps","review private gap-record structure; not evidence verification",gap_review.review,("path","expected_sha256"))
     add(c,"review-references","compare scoped reference observations; not provider authentication",reference_review.review,("gap_path","gap_sha256","scope_path","scope_sha256","receipt_path","receipt_sha256"))
     groups.add_parser("documentor",help="UCLI document creation and editing module")

@@ -58,6 +58,7 @@ CAPABILITIES = (
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
+    Capability("ucli.capability.summary", ("capability", "summary"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.review-gaps", ("capability", "review-gaps"), ("path", "expected_sha256"), "local-read", "supported-hosts", "development-qualified", "ucli.capability.review-gaps", "synthetic-status-only"),
     Capability("ucli.capability.review-references", ("capability", "review-references"), ("gap_path", "gap_sha256", "scope_path", "scope_sha256", "receipt_path", "receipt_sha256"), "local-read", "supported-hosts", scope="owner-local-evidence-review"),
     Capability("ucli.adm.status", ("adm",), (), "module-mixed", "module-specific", "development-qualified", "cli-adm.status", "status-only"),
@@ -104,3 +105,32 @@ def describe(capability_id):
 def gaps():
     """List entries lacking development qualification, not runtime health."""
     return _envelope(item for item in CAPABILITIES if item.mesh_state == "required-unqualified")
+
+
+def summary():
+    """Count static source descriptors, not installed or qualified utilities."""
+    from collections import Counter
+
+    rows = catalog()["capabilities"]
+    modules = [row for row in rows if len(row["command"]) == 1]
+    core = [row for row in rows if len(row["command"]) > 1]
+    def counts(values):
+        return dict(sorted(Counter(values).items()))
+    return {
+        "schema_version": 1,
+        "kind": "public-static-capability-summary",
+        "owner": OWNER,
+        "ucli_version": __version__,
+        "registered_descriptors": len(rows),
+        "core_command_leaves": len(core),
+        "module_entry_points": len(modules),
+        "by_group": counts(row["command"][0] for row in rows),
+        "by_risk": counts(row["risk"] for row in rows),
+        "by_platform": counts(row["platform"] for row in rows),
+        "by_mesh_state": counts(row["mesh"]["state"] for row in rows),
+        "production_authorized_descriptors": sum(row["mesh"]["production_authorized"] for row in rows),
+        "remote_execution_allowed_descriptors": sum(row["remote_execution_allowed"] for row in rows),
+        "installed_state_assessed": False,
+        "module_internal_commands_counted": False,
+        "release_readiness_assessed": False,
+    }
