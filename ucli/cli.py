@@ -51,6 +51,7 @@ def parser():
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
     add(q,"runtime","show Python TLS library metadata; no service or capability probe",crypto.runtime)
     add(q,"discover","Linux-only isolated native algorithm listings; no live connection",crypto_native.discover)
+    add(q,"signatures","Linux-only isolated native post-quantum signature listings; no key access",crypto_native.signatures)
     fl=group("fleet","local fleet verification and transactional selection")
     add(fl,"verify","compare staged bundle with independently approved manifest",fleet.verify,("root","approval","expected_sha256"))
     add(fl,"selection","inspect local selection state",selection.status,("workspace",))

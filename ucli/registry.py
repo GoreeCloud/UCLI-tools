@@ -44,6 +44,7 @@ CAPABILITIES = (
     Capability("ucli.crypto.inventory", ("crypto", "inventory"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.crypto.classify", ("crypto", "classify"), ("purpose", "algorithm"), "local-compute", "supported-hosts", "development-qualified", "ucli.crypto.classify", "synthetic-status-only"),
     Capability("ucli.crypto.discover", ("crypto", "discover"), (), "local-read", "linux-only"),
+    Capability("ucli.crypto.signatures", ("crypto", "signatures"), (), "local-read", "linux-only"),
     Capability("ucli.crypto.runtime", ("crypto", "runtime"), (), "local-read", "supported-hosts"),
     Capability("ucli.fleet.verify", ("fleet", "verify"), ("root", "approval", "expected_sha256"), "local-read", "linux-amd64"),
     Capability("ucli.fleet.selection", ("fleet", "selection"), ("workspace",), "local-read", "linux-amd64", "development-qualified", "ucli.fleet.selection", "synthetic-status-only"),
