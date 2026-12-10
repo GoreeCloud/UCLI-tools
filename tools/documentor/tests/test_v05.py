@@ -45,8 +45,11 @@ class V05(unittest.TestCase):
 
     def test_create_risk_and_path_scope(self):
         args={"path":"a.md","text":"Hello","accept_nonatomic":True}
-        self.assertEqual(len(cloud_tools(False)),2)
-        self.assertEqual(len(cloud_tools(True,True,True)),5)
+        self.assertEqual({t["name"] for t in cloud_tools(False)},
+                         {"cloud_document_read", "cloud_document_preview"})
+        self.assertEqual({t["name"] for t in cloud_tools(True,True,True)},
+                         {"cloud_document_read", "cloud_document_preview", "cloud_document_replace",
+                          "cloud_document_list", "cloud_document_create", "cloud_project_dossier"})
         with patch.object(cloud,"call") as call:
             for opts in (({"a.md"},set(),False),({"b.md"},{"b.md"},True)):
                 allowed,creates,accept=opts
