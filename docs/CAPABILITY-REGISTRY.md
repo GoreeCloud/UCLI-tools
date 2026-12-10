@@ -70,3 +70,5 @@ capability remains Mesh-required-unqualified; a future scoped contract must
 accept no arguments and validate exact output and denial boundaries.
 
 `ucli.file.verify-hash` is a local-read, owner-local digest-evidence capability, Mesh-required-unqualified. See [ProofEngine](PROOFENGINE.md). No remote paths or digest arguments admitted.
+
+SafeExec copy-plan and copy-recheck are owner-local advisory reads, Mesh-required-unqualified. See [SafeExec](SAFEEXEC.md); no mutation grant.

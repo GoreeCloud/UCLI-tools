@@ -22,6 +22,8 @@ class Capability:
 CAPABILITIES = (
     Capability("ucli.file.stat", ("file", "stat"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.file.hash", ("file", "hash"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.file.copy-plan", ("file", "copy-plan"), ("source", "destination"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),
+    Capability("ucli.file.copy-recheck", ("file", "copy-recheck"), ("source", "destination", "expected_plan_sha256"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),
     Capability("ucli.file.verify-hash", ("file", "verify-hash"), ("path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-digest-evidence"),
     Capability("ucli.file.find", ("file", "find"), ("root", "pattern"), "local-read", "supported-hosts"),
     Capability("ucli.file.usage", ("file", "usage"), ("root",), "local-read", "supported-hosts"),
