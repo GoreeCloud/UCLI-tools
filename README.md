@@ -1,6 +1,8 @@
 # Ultimate Command Line Tools (UCLI)
 **One command. Many capabilities.**
 
+Internal document revision: rev.1 (first explicitly tracked revision; prior revisions not inferred). Last edited: 2026-12-09T03:03:38-06:00.
+
 Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
 
 ## Run from source
@@ -23,6 +25,10 @@ Use only invented or non-sensitive service and scope labels, never a password, t
     python3 -B -m ucli credential name "Example Backup" recovery-passphrase -
 
 The command recommends a human-readable vault entry name without creating or accessing any vault entry. See [credential naming](docs/CREDENTIAL-NAMING.md) for purpose codes, independent recovery guidance and qualification boundaries. Mesh qualification is limited to fixed synthetic status/time projection; no remote label inputs, vault access or production authorization.
+
+## Account routing (development candidate)
+
+Use `ucli accounts list PROFILES_JSON REVIEWED_SHA256` and `ucli accounts plan PROFILES_JSON REVIEWED_SHA256 OWNER ALIAS PROVIDER OPERATION` to validate private synthetic profile metadata and plan an explicit read-only route. No authentication, credential access, network, execution or global account switching. See [Account Manager](docs/ACCOUNT-MANAGER.md) for boundaries and acceptance gates.
 
 ## Tests
 
