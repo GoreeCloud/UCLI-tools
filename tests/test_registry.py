@@ -49,6 +49,7 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual({row["id"]:row["scope"] for row in qualified}, {
             "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only",
             "ucli.wiki.audit":"synthetic-status-only",
+            "ucli.wiki.audit-opencloud":"synthetic-status-only",
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
             "ucli.fleet.selection":"synthetic-status-only",

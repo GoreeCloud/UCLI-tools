@@ -30,9 +30,13 @@ service health. The local workspace argument is never a remote input.
 All eight other fleet leaves remain required-unqualified; no live identity,
 transport, update, recovery, production authorization or remote execution.
 Credential naming is limited to fixed synthetic input and status/time projection;
-local service, purpose and scope argument names are not remote inputs. Wiki audit qualification is limited to
-synthetic status/time projection of a fixed owner-controlled snapshot; local
-argument names are not remote inputs. Module and core command surfaces are
+local service, purpose and scope argument names are not remote inputs. Local wiki audit qualification is limited to synthetic status/time projection of
+a fixed owner-controlled snapshot. The separate headless OpenCloud wiki audit
+is development-qualified solely for synthetic status/time projection via
+[Mesh PR #153](https://github.com/GoreeCloud/mesh/pull/153), protected merge
+6c9971ba39140975ff2ed4f0809c025ff793ad5a. Its smoke uses protected UCLI source
+and a disposable synthetic helper. Local argument names, including config,
+are not remote inputs; no live OpenCloud access or production authorization. Module and core command surfaces are
 not collectively qualified. Other core and discovery commands remain
 required-unqualified until actual scoped Mesh checks pass. No arbitrary
 command dispatch, credentials, filesystem paths, environment inspection,
