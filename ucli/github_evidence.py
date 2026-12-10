@@ -26,6 +26,8 @@ WORKFLOWS = (
 )
 REQUIRED = frozenset(name for _, _, jobs in WORKFLOWS for name in jobs)
 MAX_RESPONSE = 4 * 1024 * 1024
+REQUEST_SECONDS = 15
+OVERALL_SECONDS = 90
 
 def reject():
     raise ValueError("CI observation refused: unavailable, changed, incomplete or invalid evidence")
@@ -74,9 +76,9 @@ def transport():
            "LANG": "C.UTF-8", "GH_PROMPT_DISABLED": "1",
            "GH_NO_UPDATE_NOTIFIER": "1", "GH_NO_EXTENSION_UPDATE_NOTIFIER": "1",
            "GH_PAGER": "cat", "GIT_TERMINAL_PROMPT": "0"}
-    overall = time.monotonic() + 90
+    overall = time.monotonic() + OVERALL_SECONDS
     def get(route):
-        deadline = min(overall, time.monotonic() + 15)
+        deadline = min(overall, time.monotonic() + REQUEST_SECONDS)
         require(deadline > time.monotonic())
         with subprocess.Popen([gh, "api", "--hostname", "github.com", "--method", "GET", PREFIX + route],
                               cwd="/", env=env, stdin=subprocess.DEVNULL,
@@ -88,13 +90,17 @@ def transport():
                     while True:
                         remaining = deadline - time.monotonic()
                         require(remaining > 0 and bool(selector.select(remaining)))
-                        chunk = os.read(proc.stdout.fileno(), 65536)
+                        chunk = os.read(proc.stdout.fileno(), min(65536, MAX_RESPONSE + 1 - len(data)))
                         if not chunk:
                             break
                         data.extend(chunk)
                         require(len(data) <= MAX_RESPONSE)
-                require(proc.wait(timeout=max(0.01, deadline-time.monotonic())) == 0)
-                return read_json(data)
+                remaining = deadline - time.monotonic()
+                require(remaining > 0 and proc.wait(timeout=remaining) == 0)
+                require(time.monotonic() < deadline)
+                result = read_json(data)
+                require(time.monotonic() < deadline)
+                return result
             finally:
                 if proc.poll() is None:
                     proc.kill()

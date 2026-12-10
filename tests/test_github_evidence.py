@@ -192,3 +192,93 @@ class CollectorTests(unittest.TestCase):
         self.assertFalse(result["cryptographically_attested"])
         self.assertFalse(result["release_authorized"])
         self.assertEqual(result["record"], self.collect(routes)["record"])
+
+
+
+# Real local pipe/process boundary; the fixed gh launch is replaced only in
+# these tests by a disposable Python child emitting synthetic bytes.
+import os
+import subprocess
+import sys
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "Linux-only owner-local transport")
+class TransportTests(unittest.TestCase):
+    def exercise(self, code, maximum=64, seconds=3, overall=10, expected=None):
+        original = subprocess.Popen
+        children = []
+        def child(args, **kwargs):
+            self.assertEqual(args, ["/usr/bin/gh", "api", "--hostname", "github.com",
+                                    "--method", "GET", g.PREFIX + "/pulls/12"])
+            self.assertEqual(kwargs["cwd"], "/")
+            self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(kwargs["stdout"], subprocess.PIPE)
+            self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)
+            self.assertEqual(set(kwargs["env"]), {"HOME", "PATH", "LANG", "GH_PROMPT_DISABLED",
+                "GH_NO_UPDATE_NOTIFIER", "GH_NO_EXTENSION_UPDATE_NOTIFIER", "GH_PAGER", "GIT_TERMINAL_PROMPT"})
+            p = original([sys.executable, "-I", "-B", "-c", code],
+                         cwd="/", env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            children.append(p)
+            return p
+        try:
+            with patch.object(g, "trusted_gh", return_value="/usr/bin/gh"), \
+                 patch.object(g, "MAX_RESPONSE", maximum), \
+                 patch.object(g, "REQUEST_SECONDS", seconds), \
+                 patch.object(g, "OVERALL_SECONDS", overall), \
+                 patch.object(g.subprocess, "Popen", side_effect=child):
+                get = g.transport()
+                if expected is None:
+                    with self.assertRaises((ValueError, subprocess.SubprocessError)):
+                        get("/pulls/12")
+                else:
+                    self.assertEqual(get("/pulls/12"), expected)
+            self.assertEqual(len(children), 1)
+            self.assertIsNotNone(children[0].poll())
+            self.assertTrue(children[0].stdout.closed)
+        finally:
+            for p in children:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+                if p.stdout and not p.stdout.closed:
+                    p.stdout.close()
+
+    def test_stream_exact_limit_and_one_byte_over(self):
+        self.exercise("import sys;sys.stdout.buffer.write(b'{}'+b' '*62)", expected={})
+        self.exercise("import sys;sys.stdout.buffer.write(b'{}'+b' '*63)")
+        self.exercise("import sys;sys.stdout.buffer.write(b'{}'+b' '*65536)")
+
+    def test_stream_malformed_or_unsuccessful_exit(self):
+        for code in (
+            "import sys;sys.stdout.buffer.write(b'\\xff')",
+            "print('{\"a\":1,\"a\":2}')",
+            "print('{}');raise SystemExit(3)",
+            "print('not-json')",
+        ):
+            with self.subTest(code=code):
+                self.exercise(code)
+
+    def test_silent_child_and_open_pipe_timeout(self):
+        self.exercise("import time;time.sleep(20)", seconds=0.5)
+        self.exercise("import time;print('{}',flush=True);time.sleep(20)", seconds=0.5)
+
+    def test_early_eof_but_process_still_running(self):
+        self.exercise("import os,time;os.close(1);time.sleep(20)", seconds=0.5)
+
+    def test_overall_budget_caps_per_request(self):
+        self.exercise("import time;time.sleep(20)", seconds=3, overall=0.5)
+        with patch.object(g, "trusted_gh", return_value="/usr/bin/gh"), \
+             patch.object(g, "OVERALL_SECONDS", 0), \
+             patch.object(g.subprocess, "Popen", side_effect=AssertionError("expired budget must not launch")):
+            with self.assertRaisesRegex(ValueError, "CI observation refused"):
+                g.transport()("/pulls/12")
+
+    def test_process_launch_failure_sanitized_at_cli(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(g, "trusted_gh", return_value="/usr/bin/gh"), \
+             patch.object(g.subprocess, "Popen", side_effect=OSError("synthetic private detail")), \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(main(["engineering", "collect-ci", *ARGS]), 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertNotIn("synthetic private detail", err.getvalue())
+        self.assertIn("CI observation refused", err.getvalue())
