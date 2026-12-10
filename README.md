@@ -87,3 +87,7 @@ See [local resource observations](docs/UNIVERSAL-DOCTOR.md): `ucli system doctor
 ## FlowEngine (development)
 
 See [offline workflow review](docs/FLOWENGINE.md): `ucli workflow review PATH EXPECTED_SHA256` validates a bounded dependency graph without executing stages.
+
+## Rewind (development)
+
+See [offline recovery review](docs/REWIND.md): `ucli recovery review ROOT MANIFEST_PATH EXPECTED_SHA256` checks staged regular-file contents without restoring anything.

@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -66,6 +66,8 @@ def parser():
     add(fl,"launch-check","execute fixed checks through verified selected release",activation.launch_check,("workspace","approval","expected_state","catalog_sha256"))
     add(fl,"rehearse-switch","preview or switch private launcher fixture",launcher_rehearsal.switch,("workspace","old_sha","new_sha"),True)
     add(fl,"rehearse-rollback","preview or restore private launcher fixture",launcher_rehearsal.rollback,("workspace","old_sha","new_sha"),True)
+    rec=group("recovery","offline recovery candidate review; no restoration")
+    add(rec,"review","compare a staged tree to a digest-bound manifest; never restore",rewind.review,("root","manifest_path","expected_sha256"))
     wf=group("workflow","offline dependency plan review; no execution")
     add(wf,"review","validate a digest-bound workflow DAG without executing stages",flow.review,("path","expected_sha256"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
@@ -88,7 +90,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
