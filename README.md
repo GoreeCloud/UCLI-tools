@@ -1,7 +1,7 @@
 # Ultimate Command Line Tools (UCLI)
 **One command. Many capabilities.**
 
-Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
+Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, implicit network calls, privilege elevation or background services. Explicit opt-in network operations are individually scoped and unqualified for production unless documented otherwise. Development source, not an official release.
 
 ## Run from source
 
@@ -71,3 +71,7 @@ Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli
 ## Fleet verification, selection and managed launcher
 
 See [development fleet lifecycle](docs/FLEET-VERIFICATION.md). Owner-local; no production launcher replacement or remote execution.
+
+## GitHub identity verification (Linux development candidate)
+
+`ucli github doctor` inspects only the approved local executable metadata. `ucli github verify` is an explicit, owner-local, identity-only network probe for a fine-grained PAT, not persistent authentication. See [security scope and qualification gates](docs/GITHUB-IDENTITY.md). Do not use real credentials in CI, remote terminals, development fixtures or unqualified deployments.
