@@ -101,3 +101,18 @@ class RewindTests(unittest.TestCase):
         except (OSError,NotImplementedError):self.skipTest("symlink unavailable")
         with self.assertRaisesRegex(ValueError,"tree unavailable"):
             rewind.review(self.root,self.saved,sha)
+
+    def test_impossible_file_ancestor_refused_before_scan(self):
+        obj = manifest.snapshot(self.root)
+        obj["files"].append({"path": "private-a/child", "bytes": 0,
+                             "sha256": hashlib.sha256(b"").hexdigest()})
+        sha = self.put(obj)
+        with patch("ucli.rewind.manifest.snapshot", side_effect=AssertionError("scan")):
+            with self.assertRaisesRegex(ValueError, "invalid recovery manifest"):
+                rewind.review(self.root, self.saved, sha)
+
+    def test_lexically_similar_siblings_are_valid(self):
+        obj = manifest.snapshot(self.root)
+        obj["files"].append({"path": "private-a-other/child", "bytes": 0,
+                             "sha256": hashlib.sha256(b"").hexdigest()})
+        self.assertEqual(len(manifest.entries(obj)), 3)
