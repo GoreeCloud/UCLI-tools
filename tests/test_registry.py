@@ -52,7 +52,8 @@ class CapabilityRegistryTests(unittest.TestCase):
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
             "ucli.fleet.selection":"synthetic-status-only",
-            "ucli.capability.review-gaps":"synthetic-status-only"})
+            "ucli.capability.review-gaps":"synthetic-status-only",
+            "ucli.capability.summary":"synthetic-status-only"})
         self.assertEqual(len(registry.gaps()["capabilities"]) + len(qualified), len(registry.CAPABILITIES))
 
     def test_wiki_mesh_scope_cannot_imply_remote_execution(self):
@@ -104,3 +105,26 @@ class CapabilityRegistryTests(unittest.TestCase):
             self.assertEqual(main(["capability","show","private-unrecognized-value"]), 1)
         self.assertEqual(out.getvalue(), "")
         self.assertNotIn("private-unrecognized-value",err.getvalue())
+
+    def test_summary_counts_and_boundaries(self):
+        rows = registry.catalog()["capabilities"]
+        result = registry.summary()
+        self.assertEqual(result["registered_descriptors"], len(rows))
+        self.assertEqual(result["core_command_leaves"] + result["module_entry_points"], len(rows))
+        self.assertEqual(result["module_entry_points"], 2)
+        for key in ("by_group", "by_risk", "by_platform", "by_mesh_state"):
+            self.assertEqual(sum(result[key].values()), len(rows))
+            self.assertEqual(list(result[key]), sorted(result[key]))
+        self.assertEqual(result["by_mesh_state"]["required-unqualified"], len(registry.gaps()["capabilities"]))
+        self.assertEqual(result["production_authorized_descriptors"], 0)
+        self.assertEqual(result["remote_execution_allowed_descriptors"], 0)
+        for key in ("installed_state_assessed", "module_internal_commands_counted", "release_readiness_assessed"):
+            self.assertIs(result[key], False)
+        self.assertEqual(result, registry.summary())
+
+    def test_summary_is_inert_and_json_only(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch("ucli.cli.dispatch", side_effect=AssertionError("dispatch")), patch("subprocess.run", side_effect=AssertionError("process")), patch("socket.socket", side_effect=AssertionError("network")), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(main(["capability", "summary"]), 0)
+        self.assertEqual(json.loads(out.getvalue()), registry.summary())
+        self.assertEqual(err.getvalue(), "")

@@ -58,3 +58,27 @@ No private record, path or digest is a remote input; no provider access or produ
 `ucli.capability.review-references` is a separate local-read evidence review,
 required-unqualified for Mesh. It accepts no remote inputs and grants no
 provider or execution access. See [reference evidence review](REFERENCE-EVIDENCE-REVIEW.md).
+
+## Static capability summary
+
+`python3 -B -m ucli capability summary` reports schema-versioned counts of
+registered descriptors, core leaves, separately scoped module entry points,
+groups, risks, platforms, and Mesh states. It counts source metadata only:
+no module execution, host inspection, provider access or production readiness
+claim. Module internal leaves are excluded. Development qualification is limited to a fixed synthetic status/time projection
+via Mesh PR #180, protected merge 92c26ea8d7ba55df5a89663d529f043efb8927da.
+All four post-merge workflows passed. The contract pins UCLI source
+95f48dbba218afc160a83461079e69ab0555e83a, not the latest dynamic registry.
+No caller arguments, raw counts, installed-state inference or production grant.
+
+`ucli.file.verify-hash` is a local-read, owner-local digest-evidence capability, Mesh-required-unqualified. See [ProofEngine](PROOFENGINE.md). No remote paths or digest arguments admitted.
+
+SafeExec copy-plan and copy-recheck are owner-local advisory reads, Mesh-required-unqualified. See [SafeExec](SAFEEXEC.md); no mutation grant.
+
+Universal Doctor system doctor is owner-local resource observation, Mesh-required-unqualified. See [Universal Doctor](UNIVERSAL-DOCTOR.md). No remote input or repair grant.
+
+FlowEngine workflow review is owner-local, read-only and Mesh-required-unqualified. See [FlowEngine](FLOWENGINE.md). No stage execution or remote inputs.
+
+Rewind recovery review is owner-local read-only and Mesh-required-unqualified. See [Rewind](REWIND.md). No restoration or remote input grant.
+
+SafeExec copy-reviewed is Linux-only explicit-write, local private workspace, Mesh-required-unqualified; no remote execution. See [SafeExec](SAFEEXEC.md).

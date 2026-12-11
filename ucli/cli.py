@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, mount_guard
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -21,6 +21,10 @@ def parser():
     f=group("file","file inspection, storage and safe copying")
     add(f,"stat","inspect file metadata",files.inspect,("path",))
     add(f,"hash","compute SHA-256",files.digest,("path",))
+    add(f,"copy-plan","preview digest-bound advisory copy plan; never apply",safeexec.copy_plan,("source","destination"))
+    add(f,"copy-recheck","recheck advisory copy plan digest; never apply",safeexec.recheck_copy,("source","destination","expected_plan_sha256"))
+    add(f,"copy-reviewed","preview or explicitly apply a reviewed Linux private-workspace copy",safeexec_apply.copy_reviewed,("source","destination","expected_plan_sha256"),True)
+    add(f,"verify-hash","verify regular-file SHA-256 against an independently trusted digest",proof.verify_file,("path","expected_sha256"))
     add(f,"find","find regular files by filename glob",files.find,("root","pattern"))
     add(f,"usage","summarize logical bytes and largest files",files.usage,("root",))
     add(f,"duplicates","group potential duplicates by size and SHA-256",files.duplicates,("root",))
@@ -33,6 +37,7 @@ def parser():
     add(s,"info","show OS and CPU count",system.info)
     add(s,"disk","show filesystem capacity",system.disk,("path",))
     add(s,"mount-check","inspect an expected private writable Linux mount",mount_guard.check,("mount_path","expected_uuid","export_path"))
+    add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
     pk=group("package","package-manager discovery")
     add(pk,"detect","detect installed package managers without executing them",system.packages)
@@ -52,6 +57,7 @@ def parser():
     add(q,"classify","classify a NON-SECRET algorithm identifier by purpose; never pass keys or credentials",crypto.classify,("purpose","algorithm"))
     add(q,"runtime","show Python TLS library metadata; no service or capability probe",crypto.runtime)
     add(q,"discover","Linux-only isolated native algorithm listings; no live connection",crypto_native.discover)
+    add(q,"signatures","Linux-only isolated native post-quantum signature listings; no key access",crypto_native.signatures)
     fl=group("fleet","local fleet verification and transactional selection")
     add(fl,"verify","compare staged bundle with independently approved manifest",fleet.verify,("root","approval","expected_sha256"))
     add(fl,"selection","inspect local selection state",selection.status,("workspace",))
@@ -62,10 +68,15 @@ def parser():
     add(fl,"launch-check","execute fixed checks through verified selected release",activation.launch_check,("workspace","approval","expected_state","catalog_sha256"))
     add(fl,"rehearse-switch","preview or switch private launcher fixture",launcher_rehearsal.switch,("workspace","old_sha","new_sha"),True)
     add(fl,"rehearse-rollback","preview or restore private launcher fixture",launcher_rehearsal.rollback,("workspace","old_sha","new_sha"),True)
+    rec=group("recovery","offline recovery candidate review; no restoration")
+    add(rec,"review","compare a staged tree to a digest-bound manifest; never restore",rewind.review,("root","manifest_path","expected_sha256"))
+    wf=group("workflow","offline dependency plan review; no execution")
+    add(wf,"review","validate a digest-bound workflow DAG without executing stages",flow.review,("path","expected_sha256"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
     add(c,"gaps","list missing Mesh development qualifications",registry.gaps)
+    add(c,"summary","count static source capabilities; not installed or release readiness",registry.summary)
     add(c,"review-gaps","review private gap-record structure; not evidence verification",gap_review.review,("path","expected_sha256"))
     add(c,"review-references","compare scoped reference observations; not provider authentication",reference_review.review,("gap_path","gap_sha256","scope_path","scope_sha256","receipt_path","receipt_sha256"))
     groups.add_parser("documentor",help="UCLI document creation and editing module")
@@ -81,7 +92,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, mount_guard.check) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
