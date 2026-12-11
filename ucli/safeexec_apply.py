@@ -32,6 +32,45 @@ def _stat(fd, name):
     return os.stat(name, dir_fd=fd, follow_symlinks=False)
 
 
+STAGE = re.compile(r"\.ucli-stage-[0-9a-f]{32}")
+ENTRY_LIMIT = 4096
+
+
+def _fingerprint(st):
+    return safeexec._snapshot(st) + [st.st_uid, st.st_gid, st.st_nlink]
+
+
+def _lock_workspace(fd, exclusive):
+    # Linux-only advisory inode lock on the already-open directory.
+    # No persistent lock file, no blocking or retry, no remote lease claim.
+    import fcntl
+    try:
+        fcntl.flock(fd, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+
+
+def _stages(fd):
+    # Bound all entries, not just names matching the staging convention.
+    result = {}
+    with os.scandir(fd) as entries:
+        for i, entry in enumerate(entries, 1):
+            if i > ENTRY_LIMIT:
+                raise ValueError("workspace inventory exceeds bound")
+            if entry.name.startswith(".ucli-stage-"):
+                if not STAGE.fullmatch(entry.name):
+                    raise ValueError("unknown staging entry")
+                info = _stat(fd, entry.name)
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                        or stat.S_IMODE(info.st_mode) != 0o600
+                        or info.st_nlink not in (1, 2)
+                        or info.st_size > files.BYTE_LIMIT):
+                    raise ValueError("unsafe staging entry")
+                result[entry.name] = _fingerprint(info)
+    return result
+
+
 def _review_arguments(source, destination, expected_plan_sha256):
     if not isinstance(expected_plan_sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected_plan_sha256):
         raise ValueError("expected exactly 64 hexadecimal plan digest characters")
@@ -54,11 +93,15 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
     directory = source_fd = stage_fd = None
     stage = None
     try:
+        directory = _workspace(src.parent)
+        if not _lock_workspace(directory, exclusive=apply):
+            return dict(result, status="workspace-busy")
+        if _stages(directory):
+            return dict(result, status="unresolved-staging")
         current = safeexec.copy_plan(src, dst)
         if not hmac.compare_digest(current["plan_sha256"], expected_plan_sha256.lower()):
             return dict(result, status="plan-changed")
         plan = current["plan"]
-        directory = _workspace(src.parent)
         if safeexec._identity(os.fstat(directory)) != plan["destination_parent_identity"]:
             return dict(result, status="workspace-changed")
         source_fd = os.open(src.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
@@ -71,6 +114,8 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
             pass
         else:
             return dict(result, status="destination-exists")
+        if _stages(directory):
+            return dict(result, status="unresolved-staging")
         if not apply:
             return dict(result, ok=True, status="preview-matches")
         # Exclusive, private staging in the opened workspace. Do not publish
@@ -116,6 +161,8 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
                 or safeexec._snapshot(_stat(directory, src.name)) != plan["source_snapshot"]
                 or safeexec._snapshot(_stat(directory, stage)) != safeexec._snapshot(stage_before)):
             raise ValueError("workspace or stage changed")
+        if _stages(directory) != {stage: _fingerprint(stage_before)}:
+            raise ValueError("unexpected staging inventory before publication")
         # Atomic no-replace publication on a filesystem supporting hard links.
         os.link(stage, dst.name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
         result["published"] = True
@@ -150,6 +197,8 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
                 or safeexec._identity(safeexec._no_links(src.parent)) != plan["destination_parent_identity"]
                 or safeexec._identity(os.fstat(directory)) != plan["destination_parent_identity"]):
             raise ValueError("published destination readback changed")
+        if _stages(directory):
+            raise ValueError("unresolved staging after publication")
         result.update(ok=True, status="copied", durability_confirmed=True,
                       destination_readback_confirmed=True, bytes=total, sha256=plan["source_sha256"])
     except (OSError, ValueError):

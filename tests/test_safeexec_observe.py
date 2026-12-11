@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ucli import safeexec, safeexec_observe
+from ucli import safeexec, safeexec_observe, safeexec_apply
 from ucli.cli import main
 
 
@@ -59,6 +59,14 @@ m.copy_reviewed(src,dst,pin,apply=True)
         self.assertFalse(r["retry_authorized"])
         self.assertFalse(self.dst.exists())
         self.assertEqual(len(list(self.root.iterdir())), 2)
+        # A killed process releases its lock, but its retained stage
+        # blocks both reviewed preview and explicitly requested apply.
+        for apply in (False, True):
+            attempt = safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=apply)
+            self.assertEqual(attempt["status"], "unresolved-staging")
+            self.assertFalse(attempt["published"])
+            self.assertFalse(self.dst.exists())
+        self.assertEqual(len(list(self.root.iterdir())), 2)
 
     def test_interrupted_after_link(self):
         self.crash("link")
@@ -98,8 +106,37 @@ m.copy_reviewed(src,dst,pin,apply=True)
     def test_inventory_bound_and_unsafe_stage(self):
         (self.root/".ucli-stage-bad").mkdir()
         self.assertEqual(self.observe()["status"], "indeterminate")
-        with patch("ucli.safeexec_observe.ENTRY_LIMIT", 1):
+        with patch("ucli.safeexec_apply.ENTRY_LIMIT", 1):
             self.assertEqual(self.observe()["status"], "indeterminate")
+
+    def test_actual_advisory_lock_conflict_and_release(self):
+        import fcntl
+        fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(self.observe()["status"], "workspace-busy")
+            for apply in (False, True):
+                r = safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=apply)
+                self.assertEqual(r["status"], "workspace-busy")
+                self.assertFalse(r["published"])
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            self.assertEqual(self.observe()["status"], "destination-absent")
+            self.assertTrue(safeexec_apply.copy_reviewed(self.src, self.dst, self.pin)["ok"])
+            self.assertEqual(safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)["status"],
+                             "workspace-busy")
+        finally:
+            os.close(fd)
+        self.assertTrue(safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)["ok"])
+
+    def test_stage_inventory_refuses_unknown_or_excess(self):
+        q = self.root/".ucli-stage-unknown"
+        q.mkdir()
+        self.assertFalse(safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)["ok"])
+        self.assertTrue(q.is_dir())
+        q.rmdir()
+        with patch("ucli.safeexec_apply.ENTRY_LIMIT", 0):
+            self.assertFalse(safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)["ok"])
+        self.assertFalse(self.dst.exists())
 
     def test_absent_and_cli_no_apply(self):
         out = io.StringIO()
