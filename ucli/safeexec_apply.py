@@ -43,7 +43,8 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
         raise ValueError("source and destination must be distinct simple names in one private workspace")
     result = {"schema_version": 1, "kind": "safeexec-reviewed-local-copy",
               "ok": False, "status": "refused", "published": False,
-              "durability_confirmed": False, "staging_cleanup_confirmed": True,
+              "durability_confirmed": False, "destination_readback_confirmed": False,
+              "staging_cleanup_confirmed": True,
               "production_authorized": False, "remote_execution_allowed": False}
     directory = source_fd = stage_fd = None
     stage = None
@@ -118,8 +119,34 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
         stage = None
         result["staging_cleanup_confirmed"] = True
         os.fsync(directory)
+        # Confirm the published name, private permissions, single link and
+        # exact staged bytes after publication. A failed observation is not
+        # permission to delete or retry an already published destination.
+        final_before = os.fstat(stage_fd)
+        if (not stat.S_ISREG(final_before.st_mode)
+                or final_before.st_uid != os.geteuid()
+                or stat.S_IMODE(final_before.st_mode) != 0o600
+                or final_before.st_nlink != 1 or final_before.st_size != total
+                or safeexec._snapshot(_stat(directory, dst.name)) != safeexec._snapshot(final_before)):
+            raise ValueError("published destination changed")
+        os.lseek(stage_fd, 0, os.SEEK_SET)
+        final_hash = hashlib.sha256()
+        final_size = 0
+        while chunk := os.read(stage_fd, min(65536, files.BYTE_LIMIT - final_size + 1)):
+            final_size += len(chunk)
+            if final_size > total:
+                raise ValueError("published destination grew")
+            final_hash.update(chunk)
+        final_after = os.fstat(stage_fd)
+        if (final_size != total or not hmac.compare_digest(final_hash.hexdigest(), plan["source_sha256"])
+                or safeexec._snapshot(final_after) != safeexec._snapshot(final_before)
+                or final_after.st_nlink != 1
+                or safeexec._snapshot(_stat(directory, dst.name)) != safeexec._snapshot(final_after)
+                or safeexec._identity(safeexec._no_links(src.parent)) != plan["destination_parent_identity"]
+                or safeexec._identity(os.fstat(directory)) != plan["destination_parent_identity"]):
+            raise ValueError("published destination readback changed")
         result.update(ok=True, status="copied", durability_confirmed=True,
-                      bytes=total, sha256=plan["source_sha256"])
+                      destination_readback_confirmed=True, bytes=total, sha256=plan["source_sha256"])
     except (OSError, ValueError):
         # Never delete the destination, including after a durability failure.
         if not result["published"]:

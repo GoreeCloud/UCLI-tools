@@ -43,3 +43,5 @@ A staging cleanup failure requires manual inspection of private workspace.
 Do not use shared, hostile, concurrently modified, network or production
 trees. No crash-recovery guarantee; local owner-only fixture scope.
 No general execution engine, live Mesh or installed release.
+
+The reviewed-copy candidate now requires post-publication descriptor/path identity, private mode, single-link count and bounded SHA-256 readback before success. If the published name or content is changed, the operation reports published-unconfirmed, leaves the observed destination untouched and requires manual review. This is an additional observation, not an adversarial concurrency or crash-recovery guarantee.

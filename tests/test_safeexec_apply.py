@@ -34,6 +34,7 @@ class ReviewedCopyTests(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertTrue(r["published"])
         self.assertTrue(r["durability_confirmed"])
+        self.assertTrue(r["destination_readback_confirmed"])
         self.assertEqual(self.dst.read_bytes(),self.src.read_bytes())
         self.assertEqual(stat.S_IMODE(self.dst.stat().st_mode),0o600)
         self.assertEqual(sorted(p.name for p in self.root.iterdir()),["destination","source"])
@@ -100,6 +101,33 @@ class ReviewedCopyTests(unittest.TestCase):
         self.assertTrue(r["published"])
         self.assertFalse(r["durability_confirmed"])
         self.assertEqual(self.dst.read_bytes(),b"fixture")
+
+    def test_published_name_replaced_refuses_without_cleanup(self):
+        original = os.link
+        def replace(*args, **kwargs):
+            original(*args, **kwargs)
+            self.dst.unlink()
+            self.dst.write_bytes(b"preserve replacement")
+        with patch("ucli.safeexec_apply.os.link", side_effect=replace):
+            r = self.apply()
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["published"])
+        self.assertEqual(r["status"], "published-unconfirmed")
+        self.assertFalse(r["destination_readback_confirmed"])
+        self.assertEqual(self.dst.read_bytes(), b"preserve replacement")
+
+    def test_published_content_changed_refuses_without_cleanup(self):
+        original = os.fsync
+        def change(fd):
+            original(fd)
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                self.dst.write_bytes(b"changed")
+        with patch("ucli.safeexec_apply.os.fsync", side_effect=change):
+            r = self.apply()
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["published"])
+        self.assertFalse(r["destination_readback_confirmed"])
+        self.assertEqual(self.dst.read_bytes(), b"changed")
 
     def test_cli_preview_and_explicit_apply(self):
         for flags in ([],["--apply"]):
