@@ -82,3 +82,5 @@ FlowEngine workflow review is owner-local, read-only and Mesh-required-unqualifi
 Rewind recovery review is owner-local read-only and Mesh-required-unqualified. See [Rewind](REWIND.md). No restoration or remote input grant.
 
 SafeExec copy-reviewed is Linux-only explicit-write, local private workspace, Mesh-required-unqualified; no remote execution. See [SafeExec](SAFEEXEC.md).
+
+Mount-check is Linux-only local-read, owner-local mount observation, Mesh-required-unqualified. See [Mount admission](MOUNT-CHECK.md).

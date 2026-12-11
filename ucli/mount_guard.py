@@ -1,0 +1,117 @@
+"""Read-only Linux mount admission snapshot; never mounts or writes."""
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import stat
+import subprocess
+
+def _query(command):
+    try:
+        p = subprocess.run(command, capture_output=True, timeout=3, check=True,
+                           env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+        if len(p.stdout) > 16384:
+            raise ValueError("mount inspection output exceeds bound")
+        return p.stdout.decode("utf-8")
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        raise ValueError("mount inspection unavailable") from None
+
+def _directory(value):
+    if not isinstance(value, str) or len(value) > 4096 or any(ord(c) < 32 for c in value):
+        raise ValueError("invalid directory argument")
+    p = Path(value)
+    if not p.is_absolute() or p == Path("/") or str(p) != value or p.resolve(strict=True) != p or not p.is_dir():
+        raise ValueError("absolute canonical non-root directory required")
+    return p
+
+def _record(mount):
+    try:
+        rows = json.loads(_query(["/usr/bin/findmnt", "-J", "-M", str(mount),
+                                  "-o", "SOURCE,TARGET,OPTIONS,FSROOT"]))["filesystems"]
+        if len(rows) != 1:
+            raise ValueError
+        row = rows[0]
+        if row["target"] != str(mount) or row["fsroot"] != "/" or not isinstance(row["options"], str):
+            raise ValueError
+        return row
+    except (ValueError, KeyError, TypeError, IndexError):
+        raise ValueError("exact whole-filesystem mount not established") from None
+
+def _block_uuid(source):
+    if not isinstance(source, str) or not source.startswith("/dev/") or "[" in source:
+        raise ValueError("block-backed mount required")
+    if not stat.S_ISBLK(Path(source).stat().st_mode):
+        raise ValueError("block-backed mount required")
+    result = _query(["/usr/bin/lsblk", "-dn", "-o", "UUID", "--", source]).strip()
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,128}", result):
+        raise ValueError("filesystem identity unavailable")
+    return result
+
+def _mount_id(fd):
+    # Kernel observation tied to the opened directory, not a pathname or
+    # device number (bind mounts can share st_dev).
+    with open(f"/proc/self/fdinfo/{fd}", "rb") as stream:
+        raw = stream.read(4097)
+    if len(raw) > 4096:
+        raise ValueError("directory mount identity unavailable")
+    rows = [line for line in raw.splitlines() if line.startswith(b"mnt_id:")]
+    if len(rows) != 1 or not re.fullmatch(rb"mnt_id:[ \t]+[1-9][0-9]{0,19}", rows[0]):
+        raise ValueError("directory mount identity unavailable")
+    return int(rows[0].split()[1])
+
+def _snapshot(path):
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = os.open("/", flags)
+    try:
+        for part in path.parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        info = os.fstat(fd)
+        return info, _mount_id(fd)
+    finally:
+        os.close(fd)
+
+def _identity(observation):
+    st, mount_id = observation
+    return (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_gid, mount_id)
+
+def _verdict(expected, actual, options, mount_stat, export_stat, root_stat, uid, mount_id, export_id, root_id):
+    opts = set(options.split(","))
+    checks = {
+        "expected_uuid": expected == actual,
+        "writable": "rw" in opts and "ro" not in opts,
+        "safe_mount_flags": {"nodev", "nosuid", "noexec"} <= opts,
+        "separate_filesystem": mount_stat.st_dev == export_stat.st_dev != root_stat.st_dev,
+        "same_mount_instance": mount_id == export_id != root_id,
+        "owner_only": all(s.st_uid == uid and stat.S_IMODE(s.st_mode) & 0o077 == 0
+                          for s in (mount_stat, export_stat)),
+    }
+    return {"schema": "ucli.mount-check.v1", "ok": all(checks.values()),
+            "checks": checks, "snapshot_only": True, "writes_performed": False}
+
+def check(mount_path, expected_uuid, export_path):
+    if platform.system() != "Linux":
+        raise ValueError("mount inspection supports Linux only")
+    if not isinstance(expected_uuid, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", expected_uuid):
+        raise ValueError("invalid expected filesystem UUID")
+    try:
+        mount = _directory(mount_path)
+        export = _directory(export_path)
+        if mount not in export.parents:
+            raise ValueError("export must be a strict descendant of mount")
+        row = _record(mount)
+        actual = _block_uuid(row["source"])
+        paths = (mount, export, Path("/"))
+        observations = [_snapshot(path) for path in paths]
+        (ms, mid), (es, eid), (rs, rid) = observations
+        result = _verdict(expected_uuid, actual, row["options"], ms, es, rs,
+                          os.geteuid(), mid, eid, rid)
+        if (_record(mount) != row or _block_uuid(row["source"]) != actual
+                or any(_identity(_snapshot(path)) != _identity(previous)
+                       for path, previous in zip(paths, observations))):
+            raise ValueError("mount changed during inspection")
+        return result
+    except (OSError, RuntimeError, KeyError, TypeError):
+        raise ValueError("mount inspection failed") from None
