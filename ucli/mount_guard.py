@@ -25,17 +25,33 @@ def _directory(value):
         raise ValueError("absolute canonical non-root directory required")
     return p
 
+def _unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate mount evidence field")
+        result[key] = value
+    return result
+
 def _record(mount):
     try:
-        rows = json.loads(_query(["/usr/bin/findmnt", "-J", "-M", str(mount),
-                                  "-o", "SOURCE,TARGET,OPTIONS,FSROOT"]))["filesystems"]
-        if len(rows) != 1:
+        data = json.loads(_query(["/usr/bin/findmnt", "-J", "-M", str(mount),
+                                  "-o", "SOURCE,TARGET,OPTIONS,FSROOT,ID"]),
+                          object_pairs_hook=_unique_fields)
+        if type(data) is not dict or set(data) != {"filesystems"}:
+            raise ValueError
+        rows = data["filesystems"]
+        if type(rows) is not list or len(rows) != 1:
             raise ValueError
         row = rows[0]
-        if row["target"] != str(mount) or row["fsroot"] != "/" or not isinstance(row["options"], str):
+        if type(row) is not dict or set(row) != {"source", "target", "options", "fsroot", "id"}:
+            raise ValueError
+        if (row["target"] != str(mount) or row["fsroot"] != "/"
+                or not isinstance(row["options"], str) or not isinstance(row["source"], str)
+                or type(row["id"]) is not int or not 0 < row["id"] < 10**20):
             raise ValueError
         return row
-    except (ValueError, KeyError, TypeError, IndexError):
+    except (ValueError, KeyError, TypeError, IndexError, RecursionError):
         raise ValueError("exact whole-filesystem mount not established") from None
 
 def _block_uuid(source):
@@ -106,12 +122,15 @@ def check(mount_path, expected_uuid, export_path):
         paths = (mount, export, Path("/"))
         observations = [_snapshot(path) for path in paths]
         (ms, mid), (es, eid), (rs, rid) = observations
+        if row["id"] != mid:
+            raise ValueError("mount record does not match opened directory")
         result = _verdict(expected_uuid, actual, row["options"], ms, es, rs,
                           os.geteuid(), mid, eid, rid)
         if (_record(mount) != row or _block_uuid(row["source"]) != actual
                 or any(_identity(_snapshot(path)) != _identity(previous)
                        for path, previous in zip(paths, observations))):
             raise ValueError("mount changed during inspection")
+        result["checks"]["record_mount_identity"] = True
         return result
     except (OSError, RuntimeError, KeyError, TypeError):
         raise ValueError("mount inspection failed") from None
