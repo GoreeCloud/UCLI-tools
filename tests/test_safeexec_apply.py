@@ -82,6 +82,22 @@ class ReviewedCopyTests(unittest.TestCase):
         self.assertFalse(self.dst.exists())
         self.assertTrue(r["staging_cleanup_confirmed"])
 
+    def test_late_unrelated_stage_preserved_and_refuses(self):
+        original = os.fsync
+        other = self.root / (".ucli-stage-" + "a"*32)
+        def inject(fd):
+            original(fd)
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                other.write_bytes(b"unrelated")
+                other.chmod(0o600)
+        with patch("ucli.safeexec_apply.os.fsync", side_effect=inject):
+            r = self.apply()
+        self.assertFalse(r["ok"])
+        self.assertFalse(r["published"])
+        self.assertFalse(self.dst.exists())
+        self.assertEqual(other.read_bytes(), b"unrelated")
+        self.assertEqual(sorted(x.name for x in self.root.iterdir()), [other.name, "source"])
+
     def test_stage_error_never_publishes(self):
         with patch("ucli.safeexec_apply.os.write",side_effect=OSError("fixture")):
             r=self.apply()

@@ -2,16 +2,11 @@
 import hashlib
 import hmac
 import os
-import re
 import stat
 from . import files, safeexec, safeexec_apply
 
-STAGE = re.compile(r"\.ucli-stage-[0-9a-f]{32}")
-ENTRY_LIMIT = 4096
-
-
-def _fingerprint(st):
-    return safeexec._snapshot(st) + [st.st_uid, st.st_gid, st.st_nlink]
+_fingerprint = safeexec_apply._fingerprint
+_stages = safeexec_apply._stages
 
 
 def _optional(fd, name):
@@ -47,25 +42,6 @@ def _read(fd, name, private=False):
         os.close(handle)
 
 
-def _stages(fd):
-    # Bound all entries, not just names matching the staging convention.
-    result = {}
-    with os.scandir(fd) as entries:
-        for i, entry in enumerate(entries, 1):
-            if i > ENTRY_LIMIT:
-                raise ValueError("workspace inventory exceeds bound")
-            if entry.name.startswith(".ucli-stage-"):
-                if not STAGE.fullmatch(entry.name):
-                    raise ValueError("unknown staging entry")
-                info = safeexec_apply._stat(fd, entry.name)
-                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-                        or stat.S_IMODE(info.st_mode) != 0o600
-                        or info.st_nlink not in (1, 2)
-                        or info.st_size > files.BYTE_LIMIT):
-                    raise ValueError("unsafe staging entry")
-                result[entry.name] = _fingerprint(info)
-    return result
-
 
 def observe(source, destination, expected_plan_sha256):
     src, dst = safeexec_apply._review_arguments(source, destination, expected_plan_sha256)
@@ -79,6 +55,8 @@ def observe(source, destination, expected_plan_sha256):
     fd = None
     try:
         fd = safeexec_apply._workspace(src.parent)
+        if not safeexec_apply._lock_workspace(fd, exclusive=False):
+            return dict(result, status="workspace-busy")
         parent = os.fstat(fd)
         before, evidence = _read(fd, src.name)
         # Reconstruct the original advisory digest; this does not assert
