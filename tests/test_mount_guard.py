@@ -11,9 +11,9 @@ def sample(dev=7, uid=1000, mode=0o40700):
 
 class MountGuardTests(unittest.TestCase):
     def verdict(self, actual="TEST-UUID", options="rw,nodev,nosuid,noexec",
-                mount=None, export=None):
+                mount=None, export=None, mount_id=42, export_id=42, root_id=1):
         return mount_guard._verdict("TEST-UUID", actual, options,
-            mount or sample(), export or sample(), sample(dev=1), 1000)
+            mount or sample(), export or sample(), sample(dev=1), 1000, mount_id, export_id, root_id)
 
     def test_valid_snapshot(self):
         result = self.verdict()
@@ -41,6 +41,35 @@ class MountGuardTests(unittest.TestCase):
 
     def test_root_fallback(self):
         self.assertFalse(self.verdict(mount=sample(dev=1), export=sample(dev=1))["ok"])
+
+    def test_same_device_different_mount_refused(self):
+        result = self.verdict(export_id=43)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["checks"]["separate_filesystem"])
+        self.assertFalse(result["checks"]["same_mount_instance"])
+
+    def test_root_mount_id_refused(self):
+        self.assertFalse(self.verdict(mount_id=1, export_id=1)["ok"])
+
+    @unittest.skipUnless(__import__("sys").platform == "linux", "Linux fdinfo")
+    def test_real_descriptor_snapshot_on_private_fixture(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d).resolve()
+            first = mount_guard._snapshot(p)
+            self.assertGreater(first[1], 0)
+            self.assertEqual(mount_guard._identity(first),
+                             mount_guard._identity(mount_guard._snapshot(p)))
+            (p / "child").mkdir()
+            self.assertNotEqual(mount_guard._identity(first),
+                                mount_guard._identity(mount_guard._snapshot(p / "child")))
+
+    def test_mount_id_refuses_missing_duplicate_and_bad(self):
+        import io
+        for raw in (b"", b"mnt_id: 0\n", b"mnt_id: 42\nmnt_id: 43\n",
+                    b"mnt_id: nope\n", b"x"*4097):
+            with patch("builtins.open", return_value=io.BytesIO(raw)):
+                with self.assertRaises(ValueError):
+                    mount_guard._mount_id(0)
 
     def test_relative_path(self):
         with self.assertRaises(ValueError):

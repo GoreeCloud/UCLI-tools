@@ -48,13 +48,43 @@ def _block_uuid(source):
         raise ValueError("filesystem identity unavailable")
     return result
 
-def _verdict(expected, actual, options, mount_stat, export_stat, root_stat, uid):
+def _mount_id(fd):
+    # Kernel observation tied to the opened directory, not a pathname or
+    # device number (bind mounts can share st_dev).
+    with open(f"/proc/self/fdinfo/{fd}", "rb") as stream:
+        raw = stream.read(4097)
+    if len(raw) > 4096:
+        raise ValueError("directory mount identity unavailable")
+    rows = [line for line in raw.splitlines() if line.startswith(b"mnt_id:")]
+    if len(rows) != 1 or not re.fullmatch(rb"mnt_id:[ \t]+[1-9][0-9]{0,19}", rows[0]):
+        raise ValueError("directory mount identity unavailable")
+    return int(rows[0].split()[1])
+
+def _snapshot(path):
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = os.open("/", flags)
+    try:
+        for part in path.parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        info = os.fstat(fd)
+        return info, _mount_id(fd)
+    finally:
+        os.close(fd)
+
+def _identity(observation):
+    st, mount_id = observation
+    return (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_gid, mount_id)
+
+def _verdict(expected, actual, options, mount_stat, export_stat, root_stat, uid, mount_id, export_id, root_id):
     opts = set(options.split(","))
     checks = {
         "expected_uuid": expected == actual,
         "writable": "rw" in opts and "ro" not in opts,
         "safe_mount_flags": {"nodev", "nosuid", "noexec"} <= opts,
         "separate_filesystem": mount_stat.st_dev == export_stat.st_dev != root_stat.st_dev,
+        "same_mount_instance": mount_id == export_id != root_id,
         "owner_only": all(s.st_uid == uid and stat.S_IMODE(s.st_mode) & 0o077 == 0
                           for s in (mount_stat, export_stat)),
     }
@@ -73,9 +103,14 @@ def check(mount_path, expected_uuid, export_path):
             raise ValueError("export must be a strict descendant of mount")
         row = _record(mount)
         actual = _block_uuid(row["source"])
-        result = _verdict(expected_uuid, actual, row["options"], mount.stat(),
-                          export.stat(), Path("/").stat(), os.geteuid())
-        if _record(mount) != row or _block_uuid(row["source"]) != actual:
+        paths = (mount, export, Path("/"))
+        observations = [_snapshot(path) for path in paths]
+        (ms, mid), (es, eid), (rs, rid) = observations
+        result = _verdict(expected_uuid, actual, row["options"], ms, es, rs,
+                          os.geteuid(), mid, eid, rid)
+        if (_record(mount) != row or _block_uuid(row["source"]) != actual
+                or any(_identity(_snapshot(path)) != _identity(previous)
+                       for path, previous in zip(paths, observations))):
             raise ValueError("mount changed during inspection")
         return result
     except (OSError, RuntimeError, KeyError, TypeError):
