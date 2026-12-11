@@ -133,3 +133,31 @@ class MountGuardTests(unittest.TestCase):
         with patch("ucli.mount_guard._query", return_value='{"filesystems":[{"target":"/mount","fsroot":"/sub","options":"rw"}]}'):
             with self.assertRaises(ValueError):
                 mount_guard._record("/mount")
+
+@unittest.skipUnless(__import__("sys").platform == "linux", "Linux pipe selector")
+class QueryBoundsTests(unittest.TestCase):
+    def query(self, code):
+        import sys
+        return mount_guard._query([sys.executable, "-I", "-B", "-c", code])
+
+    def test_exact_bound_and_excess(self):
+        self.assertEqual(len(self.query("import sys;sys.stdout.write('x'*16384)")), 16384)
+        with self.assertRaisesRegex(ValueError, "exceeds bound"):
+            self.query("import os;os.write(1,b'x'*16385)")
+
+    def test_stderr_discard_and_error_refusal(self):
+        self.assertEqual(self.query("import os;os.write(2,b'x'*131072);os.write(1,b'ok')"), "ok")
+        for code in ("raise SystemExit(1)", "import os;os.write(1,b'\\xff')"):
+            with self.assertRaises(ValueError):
+                self.query(code)
+
+    def test_single_deadline_for_output_and_exit(self):
+        import time
+        with patch("ucli.mount_guard.QUERY_TIMEOUT", 0.15):
+            for code in ("import time;time.sleep(10)",
+                         "import os,time;os.close(1);time.sleep(10)",
+                         "import os,time;os.write(1,b'x');time.sleep(10)"):
+                start = time.monotonic()
+                with self.assertRaisesRegex(ValueError, "unavailable"):
+                    self.query(code)
+                self.assertLess(time.monotonic() - start, 2.0)

@@ -6,16 +6,56 @@ import platform
 import re
 import stat
 import subprocess
+import selectors
+import time
+
+QUERY_LIMIT = 16384
+QUERY_TIMEOUT = 3.0
 
 def _query(command):
+    # Linux-only fixed inspection utilities. Bound bytes as they arrive,
+    # share one monotonic deadline across read and exit, and do not capture
+    # untrusted diagnostic stderr. No shell or inherited input.
+    deadline = time.monotonic() + QUERY_TIMEOUT
+    process = None
     try:
-        p = subprocess.run(command, capture_output=True, timeout=3, check=True,
-                           env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
-        if len(p.stdout) > 16384:
-            raise ValueError("mount inspection output exceeds bound")
-        return p.stdout.decode("utf-8")
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                   env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+        data = bytearray()
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise subprocess.TimeoutExpired(command, QUERY_TIMEOUT)
+                chunk = os.read(process.stdout.fileno(),
+                                min(4096, QUERY_LIMIT - len(data) + 1))
+                if not chunk:
+                    break
+                data.extend(chunk)
+                if len(data) > QUERY_LIMIT:
+                    raise ValueError("mount inspection output exceeds bound")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(command, QUERY_TIMEOUT)
+        if process.wait(timeout=remaining) != 0:
+            raise ValueError("mount inspection unavailable")
+        return data.decode("utf-8")
     except (OSError, subprocess.SubprocessError, UnicodeError):
         raise ValueError("mount inspection unavailable") from None
+    finally:
+        if process is not None:
+            if process.stdout is not None:
+                process.stdout.close()
+            if process.poll() is None:
+                # Only the direct owned inspection process, never a shared
+                # service or unrelated process group. Reap after refusal.
+                try:
+                    process.kill()
+                    process.wait(timeout=1)
+                except (OSError, subprocess.SubprocessError):
+                    raise ValueError("mount inspection cleanup unconfirmed") from None
 
 def _directory(value):
     if not isinstance(value, str) or len(value) > 4096 or any(ord(c) < 32 for c in value):
