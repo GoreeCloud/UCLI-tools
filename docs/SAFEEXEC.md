@@ -22,3 +22,26 @@ reservation, proof of permissions or execution grant. No automated apply,
 rollback, remote parameters, or production claims. Future apply requires
 descriptor-bound operation, authorization, race/recovery tests and a
 separate reviewed interface. Mesh connection remains required-unqualified.
+
+## Separate reviewed private-workspace apply candidate
+
+    python3 -B -m ucli file copy-reviewed SOURCE DESTINATION EXPECTED_PLAN_SHA256
+    python3 -B -m ucli file copy-reviewed SOURCE DESTINATION EXPECTED_PLAN_SHA256 --apply
+
+Linux only. Use distinct simple names in the same trusted, quiescent,
+current-user-owned mode-0700 local workspace. Existing copy-plan and
+copy-recheck remain advisory. Digest is a reviewed-plan binding, not
+Identity authorization; explicit local --apply and OS permissions are
+required. No remote grant or production approval. Descriptor-relative
+no-follow traversal, exclusive mode-0600 staging, bounded copy (256 MiB),
+source metadata/digest checks, independent staged readback and no-replace
+hard-link publication; fsync file and directory. Filesystem must support
+these primitives. No automatic overwrite, destination deletion, rollback,
+source deletion or permission replication. On failure inspect receipt:
+published-unconfirmed means destination may exist; never blindly retry.
+A staging cleanup failure requires manual inspection of private workspace.
+Do not use shared, hostile, concurrently modified, network or production
+trees. No crash-recovery guarantee; local owner-only fixture scope.
+No general execution engine, live Mesh or installed release.
+
+The reviewed-copy candidate now requires post-publication descriptor/path identity, private mode, single-link count and bounded SHA-256 readback before success. If the published name or content is changed, the operation reports published-unconfirmed, leaves the observed destination untouched and requires manual review. This is an additional observation, not an adversarial concurrency or crash-recovery guarantee.
