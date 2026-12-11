@@ -32,7 +32,7 @@ def _stat(fd, name):
     return os.stat(name, dir_fd=fd, follow_symlinks=False)
 
 
-def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
+def _review_arguments(source, destination, expected_plan_sha256):
     if not isinstance(expected_plan_sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected_plan_sha256):
         raise ValueError("expected exactly 64 hexadecimal plan digest characters")
     if sys.platform != "linux":
@@ -41,6 +41,11 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
     if (src.parent != dst.parent or src.parent == src.parent.parent or src == dst
             or not NAME.fullmatch(src.name) or not NAME.fullmatch(dst.name)):
         raise ValueError("source and destination must be distinct simple names in one private workspace")
+    return src, dst
+
+
+def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
+    src, dst = _review_arguments(source, destination, expected_plan_sha256)
     result = {"schema_version": 1, "kind": "safeexec-reviewed-local-copy",
               "ok": False, "status": "refused", "published": False,
               "durability_confirmed": False, "destination_readback_confirmed": False,

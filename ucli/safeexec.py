@@ -56,6 +56,11 @@ def copy_plan(source, destination):
         _absent(dst)
     except OSError:
         raise ValueError("path unavailable for reviewed copy plan") from None
+    return _bound_plan(src, dst, before, parent, evidence)
+
+def _bound_plan(src, dst, before, parent, evidence):
+    # Shared exact schema for preview and historical plan reconstruction.
+    # Only copy_plan independently observes destination absence.
     plan = {
         "schema_version": 1,
         "kind": "safeexec-copy-plan",
