@@ -86,3 +86,5 @@ SafeExec copy-reviewed is Linux-only explicit-write, local private workspace, Me
 Mount-check is Linux-only local-read, owner-local mount observation, Mesh-required-unqualified. See [Mount admission](MOUNT-CHECK.md).
 
 SafeExec copy-observe is Linux-only owner-local read-only interruption evidence, Mesh-required-unqualified; no repair or retry grant.
+
+SafeExec copy-witness is an owner-local Linux read-only continuity evidence check against independently retained digests; Mesh-required-unqualified, no signing, repair, retry or remote authorization.

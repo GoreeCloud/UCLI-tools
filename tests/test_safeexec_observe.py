@@ -138,6 +138,55 @@ m.copy_reviewed(src,dst,pin,apply=True)
             self.assertFalse(safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)["ok"])
         self.assertFalse(self.dst.exists())
 
+    def test_continuity_witness_detects_identical_content_replacement(self):
+        r = safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)
+        self.assertTrue(r["ok"])
+        retained = r["continuity_witness_sha256"]
+        self.assertEqual(len(retained), 64)
+        self.assertEqual(self.observe()["continuity_witness_sha256"], retained)
+        def verify(pin=retained):
+            return safeexec_observe.witness(self.src, self.dst, self.pin, pin)
+        self.assertTrue(verify()["witness_matched"])
+        self.assertFalse(verify()["execution_provenance_verified"])
+        self.assertFalse(verify()["signer_authenticated"])
+        self.assertFalse(verify("0"*64)["ok"])
+        old = self.root/"prior"
+        self.dst.rename(old)
+        self.dst.write_bytes(old.read_bytes())
+        self.dst.chmod(0o600)
+        self.assertEqual(self.observe()["status"], "destination-matches")
+        changed = verify()
+        self.assertTrue(changed["content_matches"])
+        self.assertEqual(changed["status"], "witness-changed")
+        self.assertFalse(changed["ok"])
+        self.assertEqual(old.read_bytes(), self.dst.read_bytes())
+        self.assertFalse(changed["repair_authorized"])
+
+    def test_witness_metadata_and_cli_refusal(self):
+        r = safeexec_apply.copy_reviewed(self.src, self.dst, self.pin, apply=True)
+        retained = r["continuity_witness_sha256"]
+        with self.assertRaises(ValueError):
+            safeexec_observe.witness(self.src, self.dst, self.pin, "bad")
+        args = ["file", "copy-witness", str(self.src), str(self.dst), self.pin, retained]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(args), 0)
+        self.assertTrue(json.loads(out.getvalue())["witness_matched"])
+        before = self.dst.stat()
+        os.utime(self.dst, ns=(before.st_atime_ns, before.st_mtime_ns+1000000000))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(args), 1)
+        self.assertEqual(json.loads(out.getvalue())["status"], "witness-changed")
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(args+["--apply"])
+
+    def test_no_witness_for_interrupted_stage(self):
+        self.crash("stage")
+        self.assertNotIn("continuity_witness_sha256", self.observe())
+        r = safeexec_observe.witness(self.src, self.dst, self.pin, "0"*64)
+        self.assertEqual(r["status"], "destination-absent-with-staging")
+        self.assertFalse(r["witness_matched"])
+        self.assertFalse(r["retry_authorized"])
+
     def test_absent_and_cli_no_apply(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

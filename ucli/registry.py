@@ -25,6 +25,7 @@ CAPABILITIES = (
     Capability("ucli.file.copy-plan", ("file", "copy-plan"), ("source", "destination"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),
     Capability("ucli.file.copy-reviewed", ("file", "copy-reviewed"), ("source", "destination", "expected_plan_sha256", "--apply"), "explicit-write", "linux-only", scope="owner-local-private-workspace-copy"),
     Capability("ucli.file.copy-observe", ("file", "copy-observe"), ("source", "destination", "expected_plan_sha256"), "local-read", "linux-only", scope="owner-local-private-workspace-observation"),
+    Capability("ucli.file.copy-witness", ("file", "copy-witness"), ("source", "destination", "expected_plan_sha256", "expected_witness_sha256"), "local-read", "linux-only", scope="owner-local-continuity-evidence"),
     Capability("ucli.file.copy-recheck", ("file", "copy-recheck"), ("source", "destination", "expected_plan_sha256"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),
     Capability("ucli.file.verify-hash", ("file", "verify-hash"), ("path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-digest-evidence"),
     Capability("ucli.file.find", ("file", "find"), ("root", "pattern"), "local-read", "supported-hosts"),

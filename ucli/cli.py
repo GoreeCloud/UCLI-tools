@@ -25,6 +25,7 @@ def parser():
     add(f,"copy-recheck","recheck advisory copy plan digest; never apply",safeexec.recheck_copy,("source","destination","expected_plan_sha256"))
     add(f,"copy-reviewed","preview or explicitly apply a reviewed Linux private-workspace copy",safeexec_apply.copy_reviewed,("source","destination","expected_plan_sha256"),True)
     add(f,"copy-observe","observe interrupted reviewed copy without repair",safeexec_observe.observe,("source","destination","expected_plan_sha256"))
+    add(f,"copy-witness","compare independently retained local copy continuity evidence",safeexec_observe.witness,("source","destination","expected_plan_sha256","expected_witness_sha256"))
     add(f,"verify-hash","verify regular-file SHA-256 against an independently trusted digest",proof.verify_file,("path","expected_sha256"))
     add(f,"find","find regular files by filename glob",files.find,("root","pattern"))
     add(f,"usage","summarize logical bytes and largest files",files.usage,("root",))
@@ -93,7 +94,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
