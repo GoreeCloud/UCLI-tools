@@ -1,0 +1,112 @@
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ucli import safeexec, safeexec_observe
+from ucli.cli import main
+
+
+@unittest.skipUnless(sys.platform == "linux", "Linux private workspace")
+class ObserveTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.src = self.root / "source"
+        self.dst = self.root / "destination"
+        self.src.write_bytes(b"fixture")
+        self.pin = safeexec.copy_plan(self.src, self.dst)["plan_sha256"]
+
+    def observe(self):
+        return safeexec_observe.observe(self.src, self.dst, self.pin)
+
+    def crash(self, boundary):
+        # Kill the disposable copy process at an actual syscall boundary,
+        # without executing its cleanup. No host power interruption.
+        code = """
+import os, stat, sys
+from ucli import safeexec_apply as m
+src,dst,pin,boundary=sys.argv[1:]
+link,unlink,fsync=os.link,os.unlink,os.fsync
+def after_link(*a,**k):
+    link(*a,**k)
+    if boundary=="link":os._exit(77)
+def after_unlink(*a,**k):
+    unlink(*a,**k)
+    if boundary=="unlink":os._exit(77)
+def after_sync(fd):
+    fsync(fd)
+    if boundary=="stage" and stat.S_ISREG(os.fstat(fd).st_mode):os._exit(77)
+os.link,os.unlink,os.fsync=after_link,after_unlink,after_sync
+m.copy_reviewed(src,dst,pin,apply=True)
+"""
+        r = subprocess.run([sys.executable, "-B", "-c", code, str(self.src),
+                            str(self.dst), self.pin, boundary], timeout=15)
+        self.assertEqual(r.returncode, 77)
+
+    def test_interrupted_before_publication(self):
+        self.crash("stage")
+        r = self.observe()
+        self.assertEqual(r["status"], "destination-absent-with-staging")
+        self.assertEqual(r["staging_entries"], 1)
+        self.assertFalse(r["retry_authorized"])
+        self.assertFalse(self.dst.exists())
+        self.assertEqual(len(list(self.root.iterdir())), 2)
+
+    def test_interrupted_after_link(self):
+        self.crash("link")
+        r = self.observe()
+        self.assertEqual(r["status"], "destination-matches-with-staging")
+        self.assertTrue(r["linked_stage_observed"])
+        self.assertFalse(r["ok"])
+        self.assertEqual(self.dst.stat().st_nlink, 2)
+        self.assertFalse(r["repair_authorized"])
+
+    def test_interrupted_after_unlink(self):
+        self.crash("unlink")
+        r = self.observe()
+        self.assertEqual(r["status"], "destination-matches")
+        self.assertTrue(r["ok"])
+        self.assertFalse(r["durability_confirmed"])
+        self.assertFalse(r["execution_provenance_verified"])
+        self.assertEqual(self.dst.read_bytes(), b"fixture")
+
+    def test_conflict_and_plan_drift(self):
+        self.dst.write_bytes(b"different")
+        self.dst.chmod(0o600)
+        self.assertEqual(self.observe()["status"], "destination-conflict")
+        self.src.write_bytes(b"changed")
+        self.assertEqual(self.observe()["status"], "plan-changed")
+        self.assertEqual(self.dst.read_bytes(), b"different")
+
+    def test_symlink_and_unaccounted_links(self):
+        self.dst.symlink_to(self.src)
+        self.assertEqual(self.observe()["status"], "indeterminate")
+        self.dst.unlink()
+        self.dst.write_bytes(b"fixture")
+        self.dst.chmod(0o600)
+        os.link(self.dst, self.root/"other")
+        self.assertEqual(self.observe()["status"], "indeterminate")
+
+    def test_inventory_bound_and_unsafe_stage(self):
+        (self.root/".ucli-stage-bad").mkdir()
+        self.assertEqual(self.observe()["status"], "indeterminate")
+        with patch("ucli.safeexec_observe.ENTRY_LIMIT", 1):
+            self.assertEqual(self.observe()["status"], "indeterminate")
+
+    def test_absent_and_cli_no_apply(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["file","copy-observe",str(self.src),str(self.dst),self.pin]),1)
+        r = json.loads(out.getvalue())
+        self.assertEqual(r["status"], "destination-absent")
+        self.assertFalse(r["writes_performed"])
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(["file","copy-observe",str(self.src),str(self.dst),self.pin,"--apply"])

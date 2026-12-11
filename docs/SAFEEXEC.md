@@ -45,3 +45,9 @@ trees. No crash-recovery guarantee; local owner-only fixture scope.
 No general execution engine, live Mesh or installed release.
 
 The reviewed-copy candidate now requires post-publication descriptor/path identity, private mode, single-link count and bounded SHA-256 readback before success. If the published name or content is changed, the operation reports published-unconfirmed, leaves the observed destination untouched and requires manual review. This is an additional observation, not an adversarial concurrency or crash-recovery guarantee.
+
+## Read-only interruption observation
+
+    python3 -B -m ucli file copy-observe SOURCE DESTINATION EXPECTED_PLAN_SHA256
+
+Linux private quiescent workspace only. Reconstruct the exact retained advisory plan binding from stable source bytes, metadata and parent identity without asserting current destination absence. Inspect the named destination and bounded staging-name inventory (4096 entries); no staging payload reads, path disclosure, deletion, repair, retries or writes. Exit 0 only for matching private single-link destination bytes with no staging entries; other observations exit 1, including matching destination with outstanding stage, absent destination, conflict, changed plan or indeterminate evidence. A matching destination is content observation, not proof of successful execution, fsync, authorization or recovery. A stage alias is identified by inode and device, not a trusted journal. Unrelated or ambiguous staging entries remain untouched. The actual process-interruption tests exit after stage fsync, link and stage unlink; they are not power-loss tests. No automatic cleanup or repair, hostile same-UID protection or production/Mesh qualification.

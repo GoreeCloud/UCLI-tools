@@ -84,3 +84,5 @@ Rewind recovery review is owner-local read-only and Mesh-required-unqualified. S
 SafeExec copy-reviewed is Linux-only explicit-write, local private workspace, Mesh-required-unqualified; no remote execution. See [SafeExec](SAFEEXEC.md).
 
 Mount-check is Linux-only local-read, owner-local mount observation, Mesh-required-unqualified. See [Mount admission](MOUNT-CHECK.md).
+
+SafeExec copy-observe is Linux-only owner-local read-only interruption evidence, Mesh-required-unqualified; no repair or retry grant.
