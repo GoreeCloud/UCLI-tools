@@ -1,6 +1,7 @@
 """SafeExec Linux private-workspace copy; never overwrites existing entries."""
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
@@ -38,6 +39,16 @@ ENTRY_LIMIT = 4096
 
 def _fingerprint(st):
     return safeexec._snapshot(st) + [st.st_uid, st.st_gid, st.st_nlink]
+
+
+def _continuity_digest(plan_sha256, source, destination, parent):
+    # Opaque local identity evidence, not a signature, credential or lease.
+    payload = {"schema": 1, "domain": "goreecloud-safeexec-continuity-witness",
+               "plan_sha256": plan_sha256.lower(),
+               "source": _fingerprint(source), "destination": _fingerprint(destination),
+               "workspace": safeexec._identity(parent)}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=True).encode("ascii")).hexdigest()
 
 
 def _lock_workspace(fd, exclusive):
@@ -197,10 +208,15 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
                 or safeexec._identity(safeexec._no_links(src.parent)) != plan["destination_parent_identity"]
                 or safeexec._identity(os.fstat(directory)) != plan["destination_parent_identity"]):
             raise ValueError("published destination readback changed")
-        if _stages(directory):
-            raise ValueError("unresolved staging after publication")
+        if (_stages(directory)
+                or _fingerprint(os.fstat(source_fd)) != _fingerprint(opened)
+                or _fingerprint(_stat(directory, src.name)) != _fingerprint(opened)):
+            raise ValueError("unresolved staging or source changed after publication")
+        witness = _continuity_digest(current["plan_sha256"], opened, final_after,
+                                     os.fstat(directory))
         result.update(ok=True, status="copied", durability_confirmed=True,
-                      destination_readback_confirmed=True, bytes=total, sha256=plan["source_sha256"])
+                      destination_readback_confirmed=True, bytes=total, sha256=plan["source_sha256"],
+                      continuity_witness_sha256=witness)
     except (OSError, ValueError):
         # Never delete the destination, including after a durability failure.
         if not result["published"]:

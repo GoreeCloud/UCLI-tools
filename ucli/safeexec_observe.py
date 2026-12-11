@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import os
+import re
 import stat
 from . import files, safeexec, safeexec_apply
 
@@ -89,11 +90,37 @@ def observe(source, destination, expected_plan_sha256):
                   "destination-matches-with-staging" if matches and stages else
                   "destination-matches" if matches else
                   "destination-absent-with-staging" if stages else "destination-absent")
-        return dict(result, ok=status == "destination-matches", status=status,
-                    plan_matched=True, destination_matches=matches,
-                    staging_entries=len(stages), linked_stage_observed=linked)
+        result.update(ok=status == "destination-matches", status=status,
+                      plan_matched=True, destination_matches=matches,
+                      staging_entries=len(stages), linked_stage_observed=linked)
+        if result["ok"]:
+            result["continuity_witness_sha256"] = safeexec_apply._continuity_digest(
+                plan["plan_sha256"], before, dest, parent)
+        return result
     except (OSError, ValueError):
         return result
     finally:
         if fd is not None:
             os.close(fd)
+
+def witness(source, destination, expected_plan_sha256, expected_witness_sha256):
+    """Compare independently retained local copy evidence without mutation."""
+    if not isinstance(expected_witness_sha256, str) or not re.fullmatch(
+            r"[0-9a-fA-F]{64}", expected_witness_sha256):
+        raise ValueError("expected exactly 64 hexadecimal witness digest characters")
+    observed = observe(source, destination, expected_plan_sha256)
+    matched = observed["ok"] and hmac.compare_digest(
+        observed["continuity_witness_sha256"], expected_witness_sha256.lower())
+    return {"schema_version": 1, "kind": "safeexec-continuity-witness",
+            "ok": matched,
+            "status": ("witness-matches" if matched else
+                       "witness-changed" if observed["ok"] else observed["status"]),
+            "observation_status": observed["status"],
+            "content_matches": observed["destination_matches"],
+            "plan_matched": observed["plan_matched"],
+            "witness_matched": matched,
+            "writes_performed": False, "durability_confirmed": False,
+            "execution_provenance_verified": False,
+            "signer_authenticated": False, "retry_authorized": False,
+            "repair_authorized": False, "production_authorized": False,
+            "remote_execution_allowed": False}

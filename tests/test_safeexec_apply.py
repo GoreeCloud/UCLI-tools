@@ -132,6 +132,19 @@ class ReviewedCopyTests(unittest.TestCase):
         self.assertFalse(r["destination_readback_confirmed"])
         self.assertEqual(self.dst.read_bytes(), b"preserve replacement")
 
+    def test_source_changes_after_publication_refuses_witness(self):
+        original = os.fsync
+        def change(fd):
+            original(fd)
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                self.src.write_bytes(b"changed")
+        with patch("ucli.safeexec_apply.os.fsync", side_effect=change):
+            r = self.apply()
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["published"])
+        self.assertNotIn("continuity_witness_sha256", r)
+        self.assertEqual(self.dst.read_bytes(), b"fixture")
+
     def test_published_content_changed_refuses_without_cleanup(self):
         original = os.fsync
         def change(fd):
