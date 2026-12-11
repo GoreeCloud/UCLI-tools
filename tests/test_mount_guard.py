@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -99,6 +100,34 @@ class MountGuardTests(unittest.TestCase):
         with patch("ucli.mount_guard._query", return_value='{"filesystems":[]}'):
             with self.assertRaises(ValueError):
                 mount_guard._record("/mount")
+
+    def test_record_requires_exact_identity_and_shape(self):
+        valid = {"source": "/dev/test", "target": "/mount", "options": "rw,nodev,nosuid,noexec",
+                 "fsroot": "/", "id": 42}
+        with patch("ucli.mount_guard._query", return_value=json.dumps({"filesystems": [valid]})):
+            self.assertEqual(mount_guard._record("/mount"), valid)
+        for bad in (None, False, 0, -1, "42", 1.5, 10**20):
+            with patch("ucli.mount_guard._query", return_value=json.dumps({"filesystems": [dict(valid, id=bad)]})):
+                with self.assertRaises(ValueError):
+                    mount_guard._record("/mount")
+        for raw in ('{"filesystems": [], "filesystems": []}', '{"filesystems": {}}',
+                    json.dumps({"filesystems": [dict(valid, children=[])]}),
+                    json.dumps({"filesystems": [{k:v for k,v in valid.items() if k != "id"}]}),
+                    json.dumps({"filesystems": [valid]}).replace('"id": 42', '"id": 41, "id": 42')):
+            with patch("ucli.mount_guard._query", return_value=raw):
+                with self.assertRaises(ValueError):
+                    mount_guard._record("/mount")
+
+    def test_record_must_match_open_descriptor(self):
+        row = {"source": "/dev/test", "target": "/mount", "options": "rw,nodev,nosuid,noexec",
+               "fsroot": "/", "id": 99}
+        with patch("ucli.mount_guard.platform.system", return_value="Linux"), \
+             patch("ucli.mount_guard._directory", side_effect=Path), \
+             patch("ucli.mount_guard._record", return_value=row), \
+             patch("ucli.mount_guard._block_uuid", return_value="TEST-UUID"), \
+             patch("ucli.mount_guard._snapshot", side_effect=[(sample(),42),(sample(),42),(sample(dev=1),1)]):
+            with self.assertRaisesRegex(ValueError, "does not match opened directory"):
+                mount_guard.check("/mount", "TEST-UUID", "/mount/export")
 
     def test_bind_subtree_rejected(self):
         with patch("ucli.mount_guard._query", return_value='{"filesystems":[{"target":"/mount","fsroot":"/sub","options":"rw"}]}'):
