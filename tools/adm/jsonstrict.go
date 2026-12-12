@@ -28,7 +28,12 @@ func foldedJSONKey(s string) string {
 }
 
 func validateJSONTree(b []byte) error {
-	if len(b) > 64<<10 || !utf8.Valid(b) {
+	return validateJSONTreeLimits(b, 64<<10, 32768)
+}
+
+// Persisted queues have a larger, separately bounded schema than RPC input.
+func validateJSONTreeLimits(b []byte, maxBytes, maxTokens int) error {
+	if len(b) > maxBytes || !utf8.Valid(b) {
 		return errors.New("invalid JSON size or encoding")
 	}
 	d := json.NewDecoder(bytes.NewReader(b))
@@ -36,7 +41,7 @@ func validateJSONTree(b []byte) error {
 	tokens := 0
 	next := func() (json.Token, error) {
 		tokens++
-		if tokens > 32768 {
+		if tokens > maxTokens {
 			return nil, errors.New("JSON token limit exceeded")
 		}
 		return d.Token()
