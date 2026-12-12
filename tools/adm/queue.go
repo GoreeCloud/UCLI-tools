@@ -307,6 +307,12 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 	}
 }
 func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads int, maxBytes int64, show bool, out, logs io.Writer, makeEngine func(options) (*engine, error)) int {
+	return executeQueueWithSave(ctx, dir, q, jobs, threads, maxBytes, show, out, logs, makeEngine, queueSave)
+}
+
+// Keep the persistence boundary explicit so failure paths can be qualified
+// without modifying live queues or relying on filesystem fault injection.
+func executeQueueWithSave(ctx context.Context, dir string, q *queueData, jobs, threads int, maxBytes int64, show bool, out, logs io.Writer, makeEngine func(options) (*engine, error), save func(string, queueData) error) int {
 	var mu, logMu sync.Mutex
 	// Recover interrupted state conservatively; existence alone is never proof of success.
 	for i := range q.Items {
@@ -318,7 +324,8 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 			}
 		}
 	}
-	if err := queueSave(dir, *q); err != nil {
+	if err := save(dir, *q); err != nil {
+		fmt.Fprintln(logs, "Queue persistence failed; inspect state before retry")
 		return 1
 	}
 	var indices []int
@@ -344,9 +351,12 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 					mu.Unlock()
 					return
 				}
+				previous := q.Items[i]
 				q.Items[i].State = "running"
+				q.Items[i].SHA256 = ""
 				j := q.Items[i]
-				if err := queueSave(dir, *q); err != nil {
+				if err := save(dir, *q); err != nil {
+					q.Items[i] = previous
 					persistFailed = true
 					cancel()
 					mu.Unlock()
@@ -365,9 +375,19 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 					jc, finish := observe(ctx, show, j.ID, logs, &logMu)
 					sum, err = e.download(jc, j.URL, j.Output)
 					finish()
+				}
+				if e != nil {
 					e.client.CloseIdleConnections()
 				}
 				mu.Lock()
+				// A prior save may have failed before or after publication.
+				// Never attempt another queue write, or claim a terminal state,
+				// until the owner reconciles the persisted state and output.
+				if persistFailed {
+					fmt.Fprintf(out, "%d\tpersistence-uncertain\n", j.ID)
+					mu.Unlock()
+					return
+				}
 				if err == nil {
 					q.Items[i].State = "complete"
 					q.Items[i].SHA256 = sum
@@ -381,9 +401,13 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 						q.Items[i].State = "failed"
 					}
 				}
-				if err := queueSave(dir, *q); err != nil {
+				if err := save(dir, *q); err != nil {
+					q.Items[i] = j
 					persistFailed = true
 					cancel()
+					fmt.Fprintf(out, "%d\tpersistence-uncertain\n", j.ID)
+					mu.Unlock()
+					return
 				}
 				fmt.Fprintf(out, "%d\t%s\n", j.ID, q.Items[i].State)
 				mu.Unlock()
