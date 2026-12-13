@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -41,6 +41,36 @@ def parser():
     add(s,"mount-check","inspect an expected private writable Linux mount",mount_guard.check,("mount_path","expected_uuid","export_path"))
     add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
+    st=group("storage","offline advisory partition geometry and capacity planning")
+    add(st,"pool-topology","observe bounded kernel storage dependencies and MD state",storage_pool.topology)
+    add(st,"pool-assess","assess nominal pool capacity and dependency conflicts",storage_pool.assess_files,("topology_path","request_path","expected_sha256"))
+    add(st,"pulse-sample","observe boot-scoped whole-device I/O counters",storage_pulse.sample,("alias",))
+    add(st,"pulse-compare","compare two independently retained counter samples",storage_pulse.compare_files,("before_path","after_path","expected_before","expected_after"))
+    add(st,"pulse-live","compare a retained counter sample against a fresh observation",storage_pulse.live,("before_path","alias","expected_before"))
+    add(st,"recovery-assess","assess backup content and GPT redundancy against retained manifest",storage_recovery.assess,("path","sector_bytes","manifest_path","expected_sha256"))
+    add(st,"recovery-selftest","rehearse fixed backup, damage, restoration and refusal",storage_recovery.selftest)
+    add(st,"rescue-diagnose","independently validate redundant GPT copies on a regular image",storage_rescue.diagnose,("path","sector_bytes"))
+    add(st,"rescue-selftest","rehearse fixed synthetic GPT damage and restoration",storage_rescue.selftest)
+    add(st,"clone-manifest","hash bounded regular image and ordered chunks",storage_clone.manifest,("path",))
+    add(st,"clone-verify","verify image against independently retained manifest pin",storage_clone.verify,("path","manifest_path","expected_sha256"))
+    add(st,"clone-selftest","rehearse fixed synthetic image copy and restore",storage_clone.selftest)
+    add(st,"identity-inspect","observe a narrow NVMe EUI identity profile",storage_identity.inspect,("alias",))
+    add(st,"identity-recheck","compare retained NVMe identity and geometry digests",storage_identity.recheck,("alias","expected_identity_sha256","expected_geometry_sha256"))
+    add(st,"filesystem-evidence","validate and hash caller-reviewed filesystem evidence",storage_filesystem.evidence_file,("path",))
+    add(st,"filesystem-assess","evaluate filesystem constraints on a reviewed partition plan",storage_filesystem.assess_files,("geometry_path","request_path","evidence_path","expected_plan_sha256","expected_evidence_sha256"))
+    add(st,"drift-compare","compare two validated topology records against retained baseline digest",storage_drift.compare_files,("baseline_path","current_path","expected_sha256"))
+    add(st,"drift-live","compare retained topology with a fresh local observation",storage_drift.live,("baseline_path","expected_sha256"))
+    add(st,"guard-inspect","observe boot-scoped by-id device binding and usage blockers",storage_guard.inspect,("alias",))
+    add(st,"guard-recheck","compare retained device binding and observed blockers",storage_guard.recheck,("alias","expected_sha256"))
+    add(st,"native-selftest","rehearse fixed GPT edits on disposable synthetic images only",storage_native_lab.native_selftest)
+    add(st,"image-plan","bind a proposed GPT slot change to audited image metadata",storage_lab.image_plan,("path","sector_bytes","request_path"))
+    add(st,"image-rehearse","verify two GPT images against a retained reviewed plan digest",storage_lab.rehearse,("before_path","after_path","sector_bytes","request_path","expected_sha256"))
+    add(st,"image-audit","validate GPT metadata on a regular image; never open block devices",storage_table.audit,("path","sector_bytes"))
+    add(st,"inventory","observe Linux kernel block geometry; no device reads or writes",storage_inventory.inventory)
+    add(st,"atlas","validate supplied geometry and free extents; never read disks",storage_plan.inspect_file,("path",))
+    add(st,"plan","simulate partition changes without execution",storage_plan.plan_file,("path","request_path"))
+    add(st,"recheck","compare an independently retained plan digest",storage_plan.recheck_file,("path","request_path","expected_sha256"))
+    add(st,"forecast","model capacity including growth, staging and reserve",storage_plan.forecast_file,("path",))
     pk=group("package","package-manager discovery")
     add(pk,"detect","detect installed package managers without executing them",system.packages)
     n=group("network","offline network data utilities")
@@ -94,7 +124,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck, storage_clone.verify, storage_rescue.diagnose, storage_recovery.assess, storage_pool.assess_files) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

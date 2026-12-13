@@ -93,3 +93,7 @@ See [offline workflow review](docs/FLOWENGINE.md): `ucli workflow review PATH EX
 See [offline recovery review](docs/REWIND.md): `ucli recovery review ROOT MANIFEST_PATH EXPECTED_SHA256` checks staged regular-file contents without restoring anything.
 
 SafeExec reviewed-copy candidate: separate explicit local apply on Linux in a private workspace; see [scope and failure handling](docs/SAFEEXEC.md).
+
+## Partition Atlas and Storage Forecast (development)
+
+See [offline storage planning and Linux block observations](docs/STORAGE-PLANNING.md). No disk writes, filesystem resizing, remote authorization or release qualification.
