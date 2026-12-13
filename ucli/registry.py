@@ -36,6 +36,8 @@ CAPABILITIES = (
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
+    Capability("ucli.storage.pool-topology", ("storage", "pool-topology"), (), "local-read", "linux-only", scope="owner-local-block-dependency-graph"),
+    Capability("ucli.storage.pool-assess", ("storage", "pool-assess"), ("topology_path", "request_path", "expected_sha256"), "local-read", "linux-only", scope="owner-local-nominal-pool-assessment"),
     Capability("ucli.storage.pulse-sample", ("storage", "pulse-sample"), ("alias",), "local-read", "linux-only", scope="owner-local-boot-scoped-io-counters"),
     Capability("ucli.storage.pulse-compare", ("storage", "pulse-compare"), ("before_path", "after_path", "expected_before", "expected_after"), "local-read", "linux-only", scope="owner-local-boot-scoped-io-counters"),
     Capability("ucli.storage.pulse-live", ("storage", "pulse-live"), ("before_path", "alias", "expected_before"), "local-read", "linux-only", scope="owner-local-boot-scoped-io-counters"),

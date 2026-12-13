@@ -374,6 +374,39 @@ approximate; hashes are not provenance. Exit 0 valid comparison or sample,
 1 refusal, 2 syntax. Reference: Linux [block stat](https://docs.kernel.org/6.17/block/stat.html)
 and [I/O statistics](https://docs.kernel.org/admin-guide/iostats.html).
 
+## PoolEngine — block dependencies and nominal pool capacity
+
+    ucli storage pool-topology
+    ucli storage pool-assess TOPOLOGY_PATH REQUEST_PATH EXPECTED_SHA256
+
+Linux fixed sysfs read-only graph: existing topology inventory plus
+reciprocal holders/slaves links and partition-parent relationships,
+bounded to 512 nodes and 1024 holder/slave pairs. Validate link targets,
+canonical records, cycles and two matching observations. Expose MD level,
+degraded and raid_disks attributes when available; missing attributes
+remain null/unknown. Device-mapper is a generic layer, not proof of LVM
+or knowledge of target tables. Partitions may lack a slaves directory.
+No raw UUID, superblock, filesystem or device-node reads. Keep graphs
+and their linkable hashes private.
+
+Offline request exact v1 schema: schema_version, layout (linear, raid0,
+raid1, raid5, raid6), members (1–32 observed names, layout-specific minimum),
+reserve_bytes, required_bytes. Validate independently retained pool digest
+before request access. Compute idealized nominal capacity before metadata
+and alignment overhead: linear sum; RAID0 minimum member times count;
+RAID1 minimum member; RAID5/6 minimum times count minus parity members.
+Unequal RAID members, mixed logical sectors, shared observed backing
+roots, existing block consumers, stacked/virtual or read-only members,
+zero capacity and insufficient nominal capacity block assessment.
+Ideal member-loss tolerance is a layout property, not a health or
+availability guarantee. No RAID10, thin provisioning, LVM allocation,
+physical independence, mounted-use checks, verified available capacity,
+array recovery, creation or modification. Exit 0 absence of modeled
+blockers, 1 blockers/refusal, 2 syntax. No execution or remote grant.
+References: [Linux MD](https://docs.kernel.org/admin-guide/md.html),
+[Linux holder/slave links](https://docs.kernel.org/5.4/filesystems/api-summary.html),
+[lvmraid(7)](https://man7.org/linux/man-pages/man7/lvmraid.7.html).
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
