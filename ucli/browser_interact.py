@@ -151,6 +151,61 @@ try:
         completed+=1
     if not evaluate("location.href === 'file:///tmp/fixture.html' && document.readyState === 'complete'",context):
         raise ValueError()
+    observation=None
+    if job.get('observe_renderer') is True:
+        if completed!=len(job['steps']):
+            raise ValueError()
+        rows=call('SystemInfo.getProcessInfo')['processInfo']
+        if not isinstance(rows,list) or not 1<=len(rows)<=128:
+            raise ValueError()
+        seen=set()
+        browser_row=None
+        renderers=[]
+        for row in rows:
+            if not isinstance(row,dict):
+                raise ValueError()
+            role=row.get('type')
+            if role not in ('browser','renderer'):
+                continue
+            ident=row.get('id')
+            if type(ident) is not int or not 1<=ident<=4194304 or ident in seen:
+                raise ValueError()
+            seen.add(ident)
+            path=Path('/proc')/str(ident)/'status'
+            with path.open('rb') as stream:
+                raw=stream.read(65537)
+            if len(raw)>65536:
+                raise ValueError()
+            fields={}
+            for line in raw.decode('ascii').splitlines():
+                key,sep,value=line.partition(':')
+                if not sep or key in fields:
+                    raise ValueError()
+                fields[key]=value.strip()
+            pids=[int(x) for x in fields['NSpid'].split()]
+            if not pids or pids[0]!=ident or any(x<=0 for x in pids):
+                raise ValueError()
+            if fields['NoNewPrivs']!='1' or any(int(fields[k],16)!=0 for k in ('CapEff','CapPrm','CapInh','CapAmb')):
+                raise ValueError()
+            mode=int(fields['Seccomp'])
+            filters=int(fields['Seccomp_filters'])
+            if mode not in (0,1,2) or not 0<=filters<=128:
+                raise ValueError()
+            record=(len(pids),mode,filters)
+            if role=='browser':
+                if ident!=pid or browser_row is not None:
+                    raise ValueError()
+                browser_row=record
+            else:
+                renderers.append(record)
+        if browser_row is None or not 1<=len(renderers)<=32:
+            raise ValueError()
+        if any(depth<=browser_row[0] or mode!=2 or filters<=browser_row[2]
+               for depth,mode,filters in renderers):
+            raise ValueError()
+        observation={'renderer_count':len(renderers),'zero_capabilities':True,
+                     'no_new_privileges':True,'additional_seccomp_filters':True,
+                     'deeper_pid_namespace':True}
     send('Browser.close')
     while True:
         done,status=os.waitpid(pid,os.WNOHANG)
@@ -169,7 +224,10 @@ finally:
         except ProcessLookupError:
             pass
         os.waitpid(pid,0)
-print(json.dumps({'completed':completed},separators=(',',':')))
+result={'completed':completed}
+if observation is not None:
+    result['renderer_observation']=observation
+print(json.dumps(result,separators=(',',':')))
 '''
 
 
@@ -198,15 +256,23 @@ def _steps(model):
     return model["steps"]
 
 
-def _execute(html,steps,pin):
+def _invoke(html,steps,pin,*,observe_renderer=False):
     browser._verify(pin)
     args=lab._base(browser=True)
     if Path("/etc/fonts").is_dir():
         args += ["--ro-bind","/etc/fonts","/etc/fonts"]
     args += ["--remount-ro","/","--","/usr/bin/python3","-I","-B","-c",WORKER]
-    data=json.dumps({"html":html.hex(),"steps":steps},ensure_ascii=True,separators=(",",":")).encode("ascii")
+    job={"html":html.hex(),"steps":steps}
+    if observe_renderer:
+        job["observe_renderer"]=True
+    data=json.dumps(job,ensure_ascii=True,separators=(",",":")).encode("ascii")
     status,raw=guard._execute(args,data)
     browser._verify(pin)
+    return status,raw
+
+
+def _execute(html,steps,pin):
+    status,raw=_invoke(html,steps,pin)
     if status!="complete":
         return status,0
     model=json.loads(raw,object_pairs_hook=lab._unique_pairs)
@@ -255,3 +321,25 @@ def interact(path,expected_sha256,browser_sha256,plan_path,plan_sha256):
         return _receipt(kind,status,steps_completed=completed,input_sha256=expected_sha256,plan_sha256=plan_sha256)
     except (OSError,ValueError,KeyError,RecursionError,subprocess.SubprocessError):
         return _receipt(kind,"unavailable-or-refused")
+
+
+def renderer_probe(browser_sha256):
+    """Observe native renderer process controls during the fixed fixture only."""
+    kind="headless-guarded-renderer-observation"
+    try:
+        status,raw=_invoke(FIXTURE,FIXTURE_STEPS,browser_sha256,observe_renderer=True)
+        if status!="complete":
+            return _receipt(kind,status,renderer_controls_observed=False)
+        model=json.loads(raw,object_pairs_hook=lab._unique_pairs)
+        if (not isinstance(model,dict) or set(model)!={"completed","renderer_observation"}
+                or type(model["completed"]) is not int or model["completed"]!=len(FIXTURE_STEPS)):
+            raise ValueError("invalid observation")
+        result=model["renderer_observation"]
+        checks={"zero_capabilities","no_new_privileges","additional_seccomp_filters","deeper_pid_namespace"}
+        if (not isinstance(result,dict) or set(result)!=checks|{"renderer_count"}
+                or type(result["renderer_count"]) is not int or not 1<=result["renderer_count"]<=32
+                or any(result[key] is not True for key in checks)):
+            raise ValueError("invalid renderer controls")
+        return _receipt(kind,"complete",renderer_controls_observed=True,**result)
+    except (OSError,ValueError,KeyError,RecursionError,subprocess.SubprocessError):
+        return _receipt(kind,"unavailable-or-refused",renderer_controls_observed=False)

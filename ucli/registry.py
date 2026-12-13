@@ -41,6 +41,7 @@ CAPABILITIES = (
     Capability("ucli.sandbox.workspace-plan", ("sandbox", "workspace-plan"), ("root", "plan_path", "plan_sha256"), "local-read", "linux-only", scope="owner-local-private-workspace-preview"),
     Capability("ucli.sandbox.workspace-run", ("sandbox", "workspace-run"), ("root", "plan_path", "plan_sha256"), "local-execution", "linux-only", scope="owner-local-ephemeral-workspace"),
     Capability("ucli.sandbox.workspace-export", ("sandbox", "workspace-export"), ("root", "plan_path", "plan_sha256", "result_sha256", "output"), "explicit-write", "linux-only", scope="owner-local-pinned-workspace-result-export"),
+    Capability("ucli.browser.renderer-probe", ("browser", "renderer-probe"), ("browser_sha256",), "local-execution", "linux-only", scope="owner-local-fixed-renderer-control-observation"),
     Capability("ucli.browser.interactive-fixture", ("browser", "interactive-fixture"), ("browser_sha256",), "local-execution", "linux-only", scope="owner-local-guarded-pipe-interaction-fixture"),
     Capability("ucli.browser.interact", ("browser", "interact"), ("path", "expected_sha256", "browser_sha256", "plan_path", "plan_sha256"), "local-execution", "linux-only", scope="owner-local-reviewed-dom-interaction"),
     Capability("ucli.sandbox.agent-inventory", ("sandbox", "agent-inventory"), (), "public-metadata", "supported-hosts", scope="fixed-agent-capability-inventory"),
