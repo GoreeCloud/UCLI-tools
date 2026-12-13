@@ -36,6 +36,8 @@ CAPABILITIES = (
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
+    Capability("ucli.storage.rescue-diagnose", ("storage", "rescue-diagnose"), ("path", "sector_bytes"), "local-read", "linux-only", scope="owner-local-degraded-gpt-evidence"),
+    Capability("ucli.storage.rescue-selftest", ("storage", "rescue-selftest"), (), "local-compute", "linux-only", scope="owner-local-fixed-synthetic-image-workspace"),
     Capability("ucli.storage.clone-manifest", ("storage", "clone-manifest"), ("path",), "local-read", "linux-only", scope="owner-local-bounded-image-content"),
     Capability("ucli.storage.clone-verify", ("storage", "clone-verify"), ("path", "manifest_path", "expected_sha256"), "local-read", "linux-only", scope="owner-local-bounded-image-content"),
     Capability("ucli.storage.clone-selftest", ("storage", "clone-selftest"), (), "local-compute", "linux-only", scope="owner-local-fixed-synthetic-image-workspace"),

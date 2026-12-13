@@ -284,6 +284,39 @@ an admission dependency before arbitrary-data copy; this fixed rehearsal
 independently verifies both endpoints after each copy and does not grant
 arbitrary-data authority. No production or remote execution.
 
+## DiskRescue — degraded GPT diagnosis and fixed recovery rehearsal
+
+    ucli storage rescue-diagnose PATH SECTOR_BYTES
+    ucli storage rescue-selftest
+
+Read-only Linux diagnosis on trusted quiescent regular images, 512/4096
+logical sector bytes. Independently validate primary and backup headers,
+canonical entry array locations, header and entry CRCs, padding, GUIDs,
+entry bounds and overlap, using the same narrow GPT profile as TableInspector.
+Classify redundant-match, primary-only-valid, backup-only-valid,
+conflicting-valid-copies or no-valid-copy. Invalid-or-unsupported is not
+necessarily corruption. Check protective MBR separately. A surviving
+copy is reported only when exactly one validates and protective MBR
+validates. Never choose between two valid conflicting copies or claim
+that the survivor represents the intended table. Exit 0 means both
+copies match and protective MBR validates; 1 means degraded, conflict
+or refusal, 2 syntax. Report status, bounded observed header/entry
+region hashes and counts, not names, GUIDs or payload. An invalid
+header prevents locating its array; unread bytes are not covered.
+Two observations and regular-inode admission are not atomic or full
+image verification. No caller-target repair or device-node I/O.
+
+Fixed non-root native rehearsal uses existing trusted sgdisk backend
+on exclusively created private 16 MiB regular images. Inject four
+independent faults (primary/backup header and entry array), diagnose,
+copy each degraded input, use native GPT rewrite only on the synthetic
+copy, then verify strict healthy GPT and exact original whole-image
+SHA-256. Original and damaged inputs remain unchanged; scratch removed
+on ordinary completion or handled failure, abrupt exit may leave it.
+No general recovery, physical disk, filesystem recovery, data carving,
+or repair authorization. See [UEFI GPT specification](https://uefi.org/specs/UEFI/2.10_A/05_GUID_Partition_Table_Format.html)
+and [sgdisk(8)](https://manpages.debian.org/trixie/gdisk/sgdisk.8.en.html).
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.

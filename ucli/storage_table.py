@@ -60,6 +60,27 @@ def _mbr(raw, total):
             'invalid protective MBR extent')
 
 
+def _entry_geometry(table, count, first, last, total, sector):
+    entries, guids = [], set()
+    for index in range(count):
+        entry = table[index*ENTRY_BYTES:(index+1)*ENTRY_BYTES]
+        if entry[:16] == ZERO_GUID:
+            require(not any(entry), 'nonzero unused GPT entry')
+            continue
+        guid = entry[16:32]
+        require(guid != ZERO_GUID and guid not in guids, 'duplicate or zero partition GUID')
+        guids.add(guid)
+        lo, hi = struct.unpack_from('<QQ', entry, 32)
+        require(first <= lo <= hi <= last, 'GPT partition outside usable bounds')
+        entries.append(dict(id='partition-'+str(index+1), start=lo, end=hi+1))
+    # Reuse Atlas overlap and half-open geometry validation. Its narrower
+    # populated partition limit is deliberately inherited.
+    model, free = geometry(dict(schema_version=1, disk_id='image-observation',
+                                sector_bytes=sector, total_sectors=total,
+                                usable_start=first, usable_end=last+1, partitions=entries))
+    return model, free
+
+
 def _inspect(stream, size, sector, *, details=False):
     require(sector in (512, 4096) and size % sector == 0 and
             6 <= size // sector and size <= MAX, 'invalid image size or sector size')
@@ -81,23 +102,7 @@ def _inspect(stream, size, sector, *, details=False):
     require(_crc(table) == checksum and _crc(backup_raw[:n]) == checksum,
             'GPT table CRC mismatch')
     require(primary_raw == backup_raw, 'primary and backup GPT tables disagree')
-    entries, guids = [], set()
-    for index in range(count):
-        entry = table[index*ENTRY_BYTES:(index+1)*ENTRY_BYTES]
-        if entry[:16] == ZERO_GUID:
-            require(not any(entry), 'nonzero unused GPT entry')
-            continue
-        guid = entry[16:32]
-        require(guid != ZERO_GUID and guid not in guids, 'duplicate or zero partition GUID')
-        guids.add(guid)
-        lo, hi = struct.unpack_from('<QQ', entry, 32)
-        require(first <= lo <= hi <= last, 'GPT partition outside usable bounds')
-        entries.append(dict(id='partition-'+str(index+1), start=lo, end=hi+1))
-    # Reuse Atlas overlap and half-open geometry validation. Its narrower
-    # populated partition limit is deliberately inherited.
-    model, free = geometry(dict(schema_version=1, disk_id='image-observation',
-                                sector_bytes=sector, total_sectors=total,
-                                usable_start=first, usable_end=last+1, partitions=entries))
+    model, free = _entry_geometry(table, count, first, last, total, sector)
     # Hash only the observed metadata, not payload bytes; UUIDs and names
     # are not returned. A digest is not a signature or target admission.
     evidence = hashlib.sha256(mbr+front+primary_raw+backup_raw+back).hexdigest()
@@ -117,7 +122,9 @@ def _fingerprint(info):
             info.st_mtime_ns, info.st_ctime_ns)
 
 
-def _observe(path, sector_bytes, *, details=False):
+def _observe(path, sector_bytes, *, details=False, inspector=None):
+    if inspector is None:
+        inspector = _inspect
     require(sys.platform.startswith('linux'), 'GPT image audit requires Linux')
     require(sector_bytes in ('512', '4096'), 'sector size must be 512 or 4096')
     sector = int(sector_bytes)
@@ -137,8 +144,8 @@ def _observe(path, sector_bytes, *, details=False):
             with os.fdopen(fd, 'rb', buffering=0) as stream:
                 opened = os.fstat(stream.fileno())
                 require(_fingerprint(opened) == _fingerprint(anchored), 'image identity changed')
-                result = _inspect(stream, opened.st_size, sector, details=details)
-                require(result == _inspect(stream, opened.st_size, sector, details=details),
+                result = inspector(stream, opened.st_size, sector, details=details)
+                require(result == inspector(stream, opened.st_size, sector, details=details),
                         'image metadata changed between observations')
                 require(_fingerprint(before) == _fingerprint(os.fstat(stream.fileno())) ==
                         _fingerprint(os.lstat(path)), 'image identity or metadata changed')
