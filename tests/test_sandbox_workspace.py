@@ -140,7 +140,7 @@ class WorkspaceTests(unittest.TestCase):
         with patch.object(sandbox_lab,"_base",return_value=["bwrap"]),patch.object(resource_guard,"_run_isolated",return_value=("complete",b"x")) as run:
             self.assertEqual(ws._execute(job),("complete",b"x"))
         args,data=run.call_args.args
-        self.assertEqual(args,["bwrap","--remount-ro","/","--","/usr/bin/python3","-I","-B","-c",ws.WORKER])
+        self.assertEqual(args,["bwrap","--remount-ro","/","--","/usr/bin/python3","-I","-B","-S","-c",ws.WORKER])
         self.assertNotIn(str(self.root).encode(),data)
         self.assertEqual(run.call_args.kwargs,{"timeout":30})
 

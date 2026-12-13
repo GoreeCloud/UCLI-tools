@@ -171,7 +171,7 @@ def _load(root,manifest,pin):
 
 
 def _execute(job):
-    args=lab._base()+["--remount-ro","/","--","/usr/bin/python3","-I","-B","-c",WORKER]
+    args=lab._base()+["--remount-ro","/","--","/usr/bin/python3","-I","-B","-S","-c",WORKER]
     return guard._run_isolated(args,json.dumps(job,ensure_ascii=True,separators=(",",":")).encode("ascii"),timeout=30)
 
 

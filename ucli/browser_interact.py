@@ -261,7 +261,7 @@ def _invoke(html,steps,pin,*,observe_renderer=False):
     args=lab._base(browser=True)
     if Path("/etc/fonts").is_dir():
         args += ["--ro-bind","/etc/fonts","/etc/fonts"]
-    args += ["--remount-ro","/","--","/usr/bin/python3","-I","-B","-c",WORKER]
+    args += ["--remount-ro","/","--","/usr/bin/python3","-I","-B","-S","-c",WORKER]
     job={"html":html.hex(),"steps":steps}
     if observe_renderer:
         job["observe_renderer"]=True

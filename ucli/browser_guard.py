@@ -72,7 +72,7 @@ def _run(data, expected, mode="dom", *, deadline=None):
         if Path("/etc/fonts").is_dir():
             args += ["--ro-bind", "/etc/fonts", "/etc/fonts"]
         args += ["--file", "0", "/fixture.html", "--remount-ro", "/", "--",
-                 "/usr/bin/python3", "-I", "-B", "-c", CAPTURE, mode]
+                 "/usr/bin/python3", "-I", "-B", "-S", "-c", CAPTURE, mode]
         status, raw = execute(args, data)
     else:
         raise ValueError("unsupported capture mode")

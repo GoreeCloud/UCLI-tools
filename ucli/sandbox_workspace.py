@@ -129,7 +129,7 @@ def preview(root, plan_path, plan_sha256):
 
 
 def _execute(job, *, timeout=30):
-    args = lab._base() + ["--remount-ro", "/", "--", "/usr/bin/python3", "-I", "-B", "-c", WORKER]
+    args = lab._base() + ["--remount-ro", "/", "--", "/usr/bin/python3", "-I", "-B", "-S", "-c", WORKER]
     status, raw = guard._run_isolated(args, json.dumps(job, ensure_ascii=True, separators=(",", ":")).encode("ascii"),
                                       timeout=timeout)
     if status == "complete":

@@ -41,6 +41,8 @@ BROWSER_OUTPUT = 4 * 1024 * 1024
 # the newly created cgroup before the existing isolated profile starts.
 ADMISSION = """import os, pathlib, resource, sys
 try:
+    if not sys.flags.no_site or not sys.flags.isolated or "site" in sys.modules:
+        raise ValueError()
     unit = sys.argv[1]
     memory, tasks, numerator, denominator, file_limit, cpu_limit = {
         'resourceguard-v1': (134217728, 24, 1, 2, 1048576, 15),
@@ -103,7 +105,7 @@ def _command(unit, args, *, profile="resourceguard-v1"):
         cmd += ["--property=" + setting]
     return cmd + ["--", "/usr/bin/env", "-i", str(SETPRIV),
                   "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs", "--",
-                  "/usr/bin/python3", "-I", "-B",
+                  "/usr/bin/python3", "-I", "-B", "-S",
                   "-c", ADMISSION, unit, profile, *args]
 
 
@@ -146,7 +148,7 @@ def _cleanup(unit, env):
 
 def _run(data, stage=None, timeout=30):
     if stage is None:
-        operation = ("/usr/bin/python3", "-I", "-B", "-")
+        operation = ("/usr/bin/python3", "-I", "-B", "-S", "-")
     elif stage in lab.OPERATIONS:
         operation = lab.OPERATIONS[stage]
     else:

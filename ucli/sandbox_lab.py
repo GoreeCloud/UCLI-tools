@@ -23,7 +23,9 @@ FIXTURE = b"""<!doctype html><title>UCLI browser fixture</title>
 <p id="result">pending</p><script>
 document.getElementById('result').textContent = 'ucli-render-verified';
 </script>"""
-PROBE = b"""import os, pathlib, socket
+PROBE = b"""import os, pathlib, socket, sys
+assert sys.flags.no_site == 1 and sys.flags.isolated == 1
+assert "site" not in sys.modules
 assert not pathlib.Path('/home').exists()
 assert not pathlib.Path('/run/user').exists()
 assert os.environ.get('HOME') == '/tmp/home'
@@ -151,7 +153,7 @@ def _execute(args, data, timeout=None):
 
 
 def _python(data):
-    args = _base() + ["--remount-ro", "/", "--", "/usr/bin/python3", "-I", "-B", "-"]
+    args = _base() + ["--remount-ro", "/", "--", "/usr/bin/python3", "-I", "-B", "-S", "-"]
     return _execute(args, data)
 
 
@@ -282,7 +284,7 @@ def browser_doctor():
     kind = "headless-browser-profile-diagnostic"
     try:
         status, raw = _execute(_base(browser=True) + ["--remount-ro", "/", "--",
-                               "/usr/bin/python3", "-I", "-B", "-"],
+                               "/usr/bin/python3", "-I", "-B", "-S", "-"],
                                BROWSER_PROFILE_PROBE, timeout=8)
         if status != "complete":
             return receipt(kind, status, browser_launch_verified=False)

@@ -29,6 +29,7 @@ class ResourceContractTests(unittest.TestCase):
             self.assertIn(value, cmd)
         self.assertEqual(cmd[-len(args):], args)
         self.assertIn(guard.ADMISSION, cmd)
+        self.assertEqual(cmd[cmd.index(guard.ADMISSION)-5:cmd.index(guard.ADMISSION)], ["/usr/bin/python3","-I","-B","-S","-c"])
         with self.assertRaises(ValueError):
             guard._command("other.service", args)
 

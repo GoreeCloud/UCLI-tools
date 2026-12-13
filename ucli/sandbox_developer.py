@@ -117,7 +117,7 @@ def python_check(root,manifest,manifest_sha256):
     fields={"source_executed":False,"source_imported":False,"bytecode_exported":False}
     try:
         files,total=_load(root,manifest,manifest_sha256)
-        args=lab._base()+["--remount-ro","/","--","/usr/bin/python3","-I","-B","-c",WORKER]
+        args=lab._base()+["--remount-ro","/","--","/usr/bin/python3","-I","-B","-S","-c",WORKER]
         status,raw=guard._run_isolated(args,json.dumps(files,separators=(",",":")).encode("ascii"),timeout=30)
         if status!="complete":
             return guard._receipt(kind,status,**fields)
