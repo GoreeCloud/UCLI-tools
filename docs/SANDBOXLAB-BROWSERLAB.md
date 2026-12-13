@@ -63,3 +63,38 @@ UCLI_RESOURCE_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -p test_r
 UCLI_SANDBOX_RUNTIME_TESTS=1 UCLI_RESOURCE_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -q
 ```
 Browser doctor exits 1 for denied/unsupported compatibility. The runtime tests require a functioning user systemd manager, cgroup v2 and Bubblewrap; they intentionally create only short-lived synthetic units. No service deployment or dependency installation. Four new registry entries remain Mesh-unqualified with no remote execution. MIPS/Anchor, provenance, security review, signed release and browser acceptance gates remain open. Rollback via reviewed source revert; no durable job state to migrate.
+
+## Replay and system Chromium backend — development continuation
+
+| Command | Purpose |
+| --- | --- |
+| `ucli sandbox record PLAN PLAN_SHA256` | Execute the reviewed fixed-operation ResourceGuard pipeline; emit digest-only stage witness |
+| `ucli sandbox replay PLAN PLAN_SHA256 RECEIPT RECEIPT_SHA256` | Explicitly run the exact reviewed plan again and compare independently retained witness |
+| `ucli browser system-inventory` | Fingerprint fixed root-owned `/usr/lib/chromium` installation |
+| `ucli browser system-fixture BROWSER_SHA256` | Run the fixed JavaScript fixture with the system runtime pinned |
+| `ucli browser system-render HTML HTML_SHA256 BROWSER_SHA256` | Render reviewed private HTML after the fixed fixture passes |
+
+Replay executes only the existing seven fixed native operations (one to eight stages) under ResourceGuard; no general script replay, shell, external URL, user-selected executable, job persistence, or automatic retry. A successful record contains a versioned witness of the plan digest, resource profile, ordered operation IDs, output byte counts and SHA-256 digests. Canonical JSON and a domain-separated SHA-256 witness digest support exact continuity checks; this is unsigned evidence, not provenance, an approval, or an environment pin. The original plan and receipt must be separately reviewed, retained as owner-private 0600 regular single-link files, and individually SHA-256 pinned. The receipt's complete schema and witness digest are checked, duplicate fields denied, and plan digest and stage order must match before any execution. A divergence returns stage indexes without raw output or newly observed digest values; any failed stage withholds the partial witness. Both actions execute real jobs; there is no implicit replay or network. No source paths or payload text are retained in witness output. Digests and lengths can still expose information about guessable content: use synthetic or nonsecret reviewed data and retain receipts privately. Caller owns storage and lifecycle; do not overwrite an existing receipt.
+
+Example, from reviewed source in a new owner-private fixture directory:
+```sh
+umask 077
+set -C
+printf '%s\n' '{"schema_version":1,"stdin":"b\na\nb\n","stages":["sort-lines","unique-lines","count-lines"]}' > plan.json
+plan_sha=$(sha256sum plan.json | cut -d' ' -f1)
+python3 -B -m ucli sandbox record plan.json "$plan_sha" > witness.json
+# Independently review witness.json and record its actual digest.
+receipt_sha=$(sha256sum witness.json | cut -d' ' -f1)
+python3 -B -m ucli sandbox replay plan.json "$plan_sha" witness.json "$receipt_sha"
+```
+Run with the source checkout available on the Python module search path, or invoke from the reviewed checkout with the private file paths; the sample does not install anything. On mismatch do not automatically change pins or retry; inspect runtime, plan and receipt independently.
+
+System Chromium backend explicitly selects the fixed system installation, never an alternate arbitrary binary or unsandboxed fallback. It requires root-owned, non-group/world-writable ancestors and a strict bounded regular-file tree (no symlinks, hard links, privileged modes or special entries), domain-separated from the owner-private Playwright-style bundle fingerprint. Each render checks the approved tree digest before and after execution. Root-owned system dependencies are trusted, but shared libraries, fonts, kernel and whole host are not fully pinned; package publisher provenance and vulnerability qualification remain separate. Browser flags retain Chromium native sandboxing, with private outer namespaces, offline networking, fresh temporary profile, bounded input/output and per-process limits; no independent renderer-native sandbox attestation or aggregate browser cgroup qualification claimed. Render input must be reviewed owner-private HTML, not arbitrary hostile pages. No remote URL, browser endpoint, credentials or production use.
+
+Pre-implementation isolated VPS Ecosystem synthetic check: Debian Chromium 156.0.8078.149-1~deb13u1, Bubblewrap 0.12.0, existing installed files only. Package integrity verification (dpkg -V chromium chromium-common) emitted no differences. Nested UID namespace mapping succeeded in unchanged Bubblewrap profile and actual fixed local JS marker rendered (exit 0). A separate internal chrome://sandbox DOM probe returned no output, so native renderer sandbox status is not independently attested. Home Server profile still reports UID mapping denied. Neither host was reconfigured, no packages installed. These are local runtime observations, not browser release acceptance.
+
+Home Server continuation tests: 422 discovered, 420 passed, two opt-in system-browser runtime tests skipped; focused 14 discovered, 12 passed, two skipped (including actual ResourceGuard record/replay match and denied tamper cases). Run exact system-browser tests only on an authorized compatible disposable fixture environment:
+```sh
+UCLI_SYSTEM_BROWSER_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -p test_sandbox_replay_browser.py -v
+```
+Both new families remain Mesh-required-unqualified and local-only. Open Sync does not apply to stateless output; optional future durable state needs explicit privacy, synchronization and recovery qualification. Other applicable MIPS, independent review, browser provenance, signatures and release gates remain outstanding.

@@ -139,7 +139,7 @@ def _execute(args, data, timeout=None):
             return "output-limit", b""
         if p.returncode:
             stderr.seek(0)
-            if "/browser/chrome" in args and b"No usable sandbox!" in stderr.read(8192):
+            if any(binary in args for binary in ("/browser/chrome", "/usr/lib/chromium/chromium")) and b"No usable sandbox!" in stderr.read(8192):
                 return "browser-sandbox-unavailable", b""
             return "engine-failed", b""
         stdout.seek(0)
@@ -313,7 +313,12 @@ def _runtime_digest(root):
         if path == home:
             break
     _trusted_binary(root / "chrome", os.getuid())
-    h = hashlib.sha256(b"ucli-browser-runtime-tree-v1\n")
+    return _tree_digest(root, os.getuid(), b"ucli-browser-runtime-tree-v1\n")
+
+
+def _tree_digest(root, owner, domain):
+    """Bounded strict tree fingerprint; caller establishes the root admission."""
+    h = hashlib.sha256(domain)
     count = total = 0
     def visit(path, relative, depth):
         nonlocal count, total
@@ -321,7 +326,7 @@ def _runtime_digest(root):
         if count > 2048 or depth > 12:
             raise ValueError("runtime entry budget")
         before = path.lstat()
-        if before.st_uid != os.getuid() or before.st_mode & 0o6022:
+        if before.st_uid != owner or before.st_mode & 0o6022:
             raise ValueError("runtime ownership or mode")
         kind = stat.S_IFMT(before.st_mode)
         if kind == stat.S_IFDIR:
@@ -391,10 +396,17 @@ def _browser(data, runtime_dir, expected):
     root = _browser_runtime(runtime_dir, expected)
     # Preserve Chromium's own sandbox: never pass --no-sandbox.
     args += ["--ro-bind", str(root), "/browser"]
+    return _chromium(args, data, "/browser/chrome")
+
+
+def _chromium(args, data, binary):
+    # Only fixed local fixture URL and fixed browser options.
+    if binary not in ("/browser/chrome", "/usr/lib/chromium/chromium"):
+        raise ValueError("unsupported browser executable")
     if Path("/etc/fonts").is_dir():
         args += ["--ro-bind", "/etc/fonts", "/etc/fonts"]
     args += ["--file", "0", "/fixture.html", "--remount-ro", "/", "--",
-             "/browser/chrome", "--headless", "--no-first-run",
+             binary, "--headless", "--no-first-run",
              "--no-default-browser-check", "--disable-background-networking",
              "--disable-dev-shm-usage", "--disable-gpu",
              "--user-data-dir=/tmp/home/profile", "--timeout=5000",
