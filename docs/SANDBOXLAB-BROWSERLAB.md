@@ -169,3 +169,31 @@ Plan is separately pinned private 0600 JSON, exact schema v1, 1–12 steps. Lite
 ```
 
 Home Server initial regression 457 discovered, 452 passed, five compatible-browser opt-in skips; focused 6 discovered, five passed, one live skip. Prior Phase 6 all six required hosted checks passed. Run on compatible authorized fixture host: `UCLI_BROWSER_INTERACT_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -p test_browser_interact.py -v`. Actual runtime evidence must be confirmed separately before qualification. Existing commands unaffected; no installation, production, remote execution, release or MIPS qualification.
+
+## SandboxLab AgentRunner — explicit fixed-capability admission
+
+| Command | Function |
+| --- | --- |
+| `ucli sandbox agent-inventory` | List the narrowly admitted capability catalog and limits |
+| `ucli sandbox agent-plan ROOT PLAN PLAN_SHA256` | Validate all pinned job plans and inputs without execution |
+| `ucli sandbox agent-run ROOT PLAN PLAN_SHA256 ADMISSION ADMISSION_SHA256` | Explicitly execute admitted fixed jobs and verify expected output digests |
+
+This is a deterministic local execution primitive for reviewed agent-generated plans, not an AI agent, model integration, remote broker or delegated identity authority. Only existing guarded native pipelines (`ucli.sandbox.guarded-run`) and ephemeral Workspace execution (`ucli.sandbox.workspace-run`) are admitted. No generic registry dispatch, arbitrary Python, browser actions, shell, nested AgentRunner, host export, remote access, network, unattended scheduling or persistent sessions. The existing ResourceGuard 128 MiB/24-task/50%-CPU/zero-swap profile is unchanged.
+
+Use an existing canonical owner-0700 input directory; child plan names are simple ASCII .json basenames. All selected plans, admission file and text inputs must be private single-link owner-0600 regular UTF-8 files with independently retained SHA-256. Exact schema v1, duplicate keys refused. Maximum four jobs, sixteen transient launches (one per native stage, one per workspace), 512 KiB aggregate input bytes. Each job has capability, plan, plan_sha256, result_sha256; the result pin is the independently expected digest of final raw output. Preflight loads all reviewed bytes before any execution and checks total budget. Admission is a separate exact schema v1 record with plan_sha256, sorted unique capabilities exactly matching requested capabilities, max_launches 1–16 sufficient for the plan, execution_seconds 1–60. It is unsigned review evidence, not an authentication or authorization credential; trusted owner retains responsibility for independent digest approval. No cross-job output injection or dynamic selection.
+
+Example plan (replace digest placeholders with actual independently reviewed pins):
+
+```json
+{"schema_version":1,"jobs":[{"capability":"ucli.sandbox.guarded-run","plan":"pipe.json","plan_sha256":"ACTUAL_CHILD_PLAN_SHA","result_sha256":"EXPECTED_RESULT_SHA"}]}
+```
+
+Example admission:
+
+```json
+{"schema_version":1,"plan_sha256":"ACTUAL_RUNNER_PLAN_SHA","capabilities":["ucli.sandbox.guarded-run"],"max_launches":1,"execution_seconds":30}
+```
+
+Sequential execution under one monotonic launch/execution budget, each subprocess timeout at most remaining budget or 30s; actual admission/cleanup and input preflight overhead may extend total wall-clock time. Existing 20s service runtime and cleanup checks retained. Deadline checked before launches and after guarded execution; no new job after expiry. Stop on first failed job, timeout, unconfirmed cleanup or mismatched result. Failure returns only completed count and available failed job index, no partial witness/raw output. Success returns plan and admission pins, ordered capability/result digest/byte counts and a domain-separated SHA-256 of canonical witness JSON. Witness is not a digital signature, trusted provenance or proof of identity; digest and length may disclose guessable inputs, use nonsecret reviewed data. No output export or host data modification. No replay-prevention or one-time admission claim; explicit repeated invocation may run the same approved job again.
+
+Home Server focused 11/11 passed with actual mixed native/Workspace execution and unchanged original inputs, full suite 468 discovered, 463 passed, five existing browser runtime skips. Phase 7 all six hosted checks passed. Reproduce `UCLI_RESOURCE_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -p test_agent_runner.py -v`. No new runtime dependency, install, production, remote grant, release or MIPS qualification. Exact VPS evidence separately recorded when observed.

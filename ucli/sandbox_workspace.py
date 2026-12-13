@@ -128,10 +128,10 @@ def preview(root, plan_path, plan_sha256):
         return _receipt(kind, "unavailable-or-refused", executed=False)
 
 
-def _execute(job):
+def _execute(job, *, timeout=30):
     args = lab._base() + ["--remount-ro", "/", "--", "/usr/bin/python3", "-I", "-B", "-c", WORKER]
     status, raw = guard._run_isolated(args, json.dumps(job, ensure_ascii=True, separators=(",", ":")).encode("ascii"),
-                                      timeout=30)
+                                      timeout=timeout)
     if status == "complete":
         if len(raw) > MAX_FILE:
             return "output-limit", b""
