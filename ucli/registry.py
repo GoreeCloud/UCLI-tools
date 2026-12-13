@@ -36,6 +36,8 @@ CAPABILITIES = (
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
+    Capability("ucli.storage.guard-inspect", ("storage", "guard-inspect"), ("alias",), "local-read", "linux-only", scope="owner-local-boot-scoped-device-observation"),
+    Capability("ucli.storage.guard-recheck", ("storage", "guard-recheck"), ("alias", "expected_sha256"), "local-read", "linux-only", scope="owner-local-boot-scoped-device-observation"),
     Capability("ucli.storage.native-selftest", ("storage", "native-selftest"), (), "local-compute", "linux-only", scope="owner-local-fixed-synthetic-image-workspace"),
     Capability("ucli.storage.image-plan", ("storage", "image-plan"), ("path", "sector_bytes", "request_path"), "local-read", "linux-only", scope="owner-local-gpt-image-rehearsal"),
     Capability("ucli.storage.image-rehearse", ("storage", "image-rehearse"), ("before_path", "after_path", "sector_bytes", "request_path", "expected_sha256"), "local-read", "linux-only", scope="owner-local-gpt-image-rehearsal"),

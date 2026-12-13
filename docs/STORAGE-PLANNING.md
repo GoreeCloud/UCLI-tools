@@ -124,12 +124,42 @@ scratch-file effects; remote execution remains denied. CI can skip the
 native integration test when the optional system backend is not installed;
 explicit native host checks are required separately.
 
+## PartitionGuard — boot-scoped target binding
+
+    ucli storage guard-inspect ALIAS
+    ucli storage guard-recheck ALIAS EXPECTED_SHA256
+
+Linux owner-local diagnostic commands. ALIAS is a literal basename from
+/dev/disk/by-id, not a path or partition alias. Resolve only a direct block
+node and inspect its stat metadata; never open a device for I/O. Verify
+whole-device kernel mapping, diskseq, boot identity, observed geometry and
+immediate holder/slave dependencies. Read bounded current-namespace
+mountinfo and system swap inventory. Two consecutive observations must
+match. Raw aliases, boot identifiers and dependency names are not returned.
+Keep the resulting boot-scoped hash private and independently retain it.
+It is not a durable cross-boot hardware identity or a signature.
+
+Recheck exits 1 for a changed binding or any observed usage blocker:
+mounted family member, holder/slave link, systemwide active swap,
+observed btrfs/ZFS/bcachefs, virtual device or read-only family member.
+Swap and multi-device filesystem findings are deliberately conservative
+systemwide blockers, not claims of attribution to the target. Exit 0 is
+only a match with no listed blockers in these narrow observations; it
+never authorizes a write. No other mount namespace inspection, raw
+filesystem signatures, open-handle detection, exclusive reservation,
+persistent identity verification or atomic observation. Mount counts do
+not bind exact mount paths or topology. Same-count changes and transient
+activity can escape detection. No claim of unused or safe-to-modify
+media; use only trusted kernel, procfs, sysfs and udev configuration.
+Devices lacking compatible aliases or diskseq are refused.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
 The loader permits bounded regular JSON files (256 KiB) and rejects final
 symlinks, FIFOs and other special entries, duplicate keys, malformed input,
-and observed identity/metadata changes. O_PATH and trusted procfs anchor\nregular inodes before opening them for reads. Parent-path races and blocking
+and observed identity/metadata changes. O_PATH and trusted procfs anchor
+regular inodes before opening them for reads. Parent-path races and blocking
 network filesystems are outside qualification. IDs are opaque ASCII labels
 of 1-64 characters. Integers are bounded to signed 63-bit positive range
 and booleans are rejected. Each list admits at most 128 entries.
