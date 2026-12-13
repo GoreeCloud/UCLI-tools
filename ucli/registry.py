@@ -20,6 +20,13 @@ class Capability:
 # Explicit review required for new entries. No filesystem, network, process or
 # credential inspection; no executable callback or unrestricted argument bridge.
 CAPABILITIES = (
+    Capability("ucli.sandbox.probe", ("sandbox", "probe"), (), "local-execution", "linux-only", scope="owner-local-fixed-synthetic-probe"),
+    Capability("ucli.sandbox.python", ("sandbox", "python"), ("path", "expected_sha256"), "local-execution", "linux-only", scope="owner-local-reviewed-offline-python"),
+    Capability("ucli.sandbox.plan", ("sandbox", "plan"), ("path", "expected_sha256"), "local-read", "linux-only", scope="owner-local-reviewed-pipeline-preview"),
+    Capability("ucli.sandbox.run", ("sandbox", "run"), ("path", "expected_sha256"), "local-execution", "linux-only", scope="owner-local-reviewed-offline-pipeline"),
+    Capability("ucli.browser.inventory", ("browser", "inventory"), ("runtime_dir",), "local-read", "linux-only", scope="owner-local-browser-runtime-fingerprint"),
+    Capability("ucli.browser.fixture", ("browser", "fixture"), ("runtime_dir", "browser_sha256"), "local-execution", "linux-only", scope="owner-local-fixed-browser-fixture"),
+    Capability("ucli.browser.render", ("browser", "render"), ("path", "expected_sha256", "runtime_dir", "browser_sha256"), "local-execution", "linux-only", scope="owner-local-reviewed-offline-html"),
     Capability("ucli.file.stat", ("file", "stat"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.file.hash", ("file", "hash"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.file.copy-plan", ("file", "copy-plan"), ("source", "destination"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),

@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, sandbox_lab
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -52,6 +52,15 @@ def parser():
     w=group("wiki","bounded read-only documentation integrity audit")
     add(w,"audit","verify a private Markdown snapshot against an approved manifest",wiki.audit,("root","manifest"))
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
+    sb=group("sandbox","owner-local reviewed offline execution; development only")
+    add(sb,"probe","run fixed synthetic namespace and filesystem checks",sandbox_lab.probe)
+    add(sb,"python","execute reviewed private Python in offline namespace",sandbox_lab.python_reviewed,("path","expected_sha256"))
+    add(sb,"plan","inspect a reviewed fixed-operation pipeline; never execute",sandbox_lab.pipeline_plan,("path","expected_sha256"))
+    add(sb,"run","execute a reviewed fixed-operation pipeline offline",sandbox_lab.pipeline_run,("path","expected_sha256"))
+    br=group("browser","owner-local offline Chromium; development only")
+    add(br,"inventory","fingerprint private enrolled Chromium runtime",sandbox_lab.browser_inventory,("runtime_dir",))
+    add(br,"fixture","run fixed Chromium JavaScript rendering fixture",sandbox_lab.browser_fixture,("runtime_dir","browser_sha256"))
+    add(br,"render","render reviewed private HTML without external network",sandbox_lab.browser_render,("path","expected_sha256","runtime_dir","browser_sha256"))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
     q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
@@ -94,7 +103,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
