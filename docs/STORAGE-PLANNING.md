@@ -347,6 +347,33 @@ execution, persistent backup service or disaster-recovery guarantee.
 Separate SafeExec correction #76 remains an arbitrary-data admission
 dependency. Abrupt exit may leave private synthetic scratch.
 
+## StoragePulse — bounded block-layer I/O observations
+
+    ucli storage pulse-sample ALIAS
+    ucli storage pulse-compare BEFORE_PATH AFTER_PATH EXPECTED_BEFORE EXPECTED_AFTER
+    ucli storage pulse-live BEFORE_PATH ALIAS EXPECTED_BEFORE
+
+Linux whole-device by-id alias only; read the documented 17-field sysfs
+block stat interface, no device-node I/O or generated benchmark load.
+Corroborate device number, sysfs path, boot ID, disk generation and
+geometry before and after the bounded (at most one second) observation.
+Return private boot-scoped binding and canonical sample SHA-256; retain
+both sample pins independently for offline comparison, or one for live.
+Do not publish raw samples or linkable digests. Refuse different bindings,
+changed geometry, malformed records, overlapping/reversed samples,
+intervals outside 1 ms to 24 h, and any decreasing cumulative counter.
+In-flight I/O is a gauge, not cumulative. No counter-wrap repair or
+unobserved reset detection. Rate bounds use conservative floor/ceil
+integer arithmetic and both observed CLOCK_BOOTTIME sample windows,
+including suspend time; not instantaneous rates or latency guarantees.
+Read/write/discard bytes use 512-byte accounting sectors even for 4 KiB
+devices. No summation across stacked devices, SMART/NVMe health, filesystem
+free space, physical failure prediction, device authentication, atomic
+snapshot, persistence or mutation authority. Kernel accounting can be
+approximate; hashes are not provenance. Exit 0 valid comparison or sample,
+1 refusal, 2 syntax. Reference: Linux [block stat](https://docs.kernel.org/6.17/block/stat.html)
+and [I/O statistics](https://docs.kernel.org/admin-guide/iostats.html).
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.

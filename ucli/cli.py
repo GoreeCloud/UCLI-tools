@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -42,6 +42,9 @@ def parser():
     add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
     st=group("storage","offline advisory partition geometry and capacity planning")
+    add(st,"pulse-sample","observe boot-scoped whole-device I/O counters",storage_pulse.sample,("alias",))
+    add(st,"pulse-compare","compare two independently retained counter samples",storage_pulse.compare_files,("before_path","after_path","expected_before","expected_after"))
+    add(st,"pulse-live","compare a retained counter sample against a fresh observation",storage_pulse.live,("before_path","alias","expected_before"))
     add(st,"recovery-assess","assess backup content and GPT redundancy against retained manifest",storage_recovery.assess,("path","sector_bytes","manifest_path","expected_sha256"))
     add(st,"recovery-selftest","rehearse fixed backup, damage, restoration and refusal",storage_recovery.selftest)
     add(st,"rescue-diagnose","independently validate redundant GPT copies on a regular image",storage_rescue.diagnose,("path","sector_bytes"))
