@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -41,6 +41,12 @@ def parser():
     add(s,"mount-check","inspect an expected private writable Linux mount",mount_guard.check,("mount_path","expected_uuid","export_path"))
     add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
+    st=group("storage","offline advisory partition geometry and capacity planning")
+    add(st,"inventory","observe Linux kernel block geometry; no device reads or writes",storage_inventory.inventory)
+    add(st,"atlas","validate supplied geometry and free extents; never read disks",storage_plan.inspect_file,("path",))
+    add(st,"plan","simulate partition changes without execution",storage_plan.plan_file,("path","request_path"))
+    add(st,"recheck","compare an independently retained plan digest",storage_plan.recheck_file,("path","request_path","expected_sha256"))
+    add(st,"forecast","model capacity including growth, staging and reserve",storage_plan.forecast_file,("path",))
     pk=group("package","package-manager discovery")
     add(pk,"detect","detect installed package managers without executing them",system.packages)
     n=group("network","offline network data utilities")
@@ -94,7 +100,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

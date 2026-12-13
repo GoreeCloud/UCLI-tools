@@ -1,0 +1,94 @@
+# Partition Atlas, PlanSeal and Storage Forecast (development)
+
+**One command. Many capabilities.** UCLI owns general-purpose storage
+inspection and planning. Server Tools StorageCore retains server-specific
+capacity, performance and infrastructure operations. Reuse existing
+MountGuard, SafeExec and ProofEngine where applicable. No new dependency.
+
+## Local commands
+
+| Command | Purpose |
+| --- | --- |
+| ucli storage inventory | Linux sysfs block topology, two matching observations |
+| ucli storage atlas PATH | Validate caller-supplied geometry and find free extents |
+| ucli storage plan PATH REQUEST_PATH | Simulate create, delete or resize |
+| ucli storage recheck PATH REQUEST_PATH EXPECTED_SHA256 | Compare an independently retained plan digest |
+| ucli storage forecast PATH | Model peak capacity demand and protected reserve |
+
+Run from reviewed source with python3 -B -m ucli storage COMMAND. Outputs
+are JSON. Exit 0 means successful advisory computation, matching digest or
+fitting forecast; exit 1 means refusal, mismatch or modeled deficit; exit
+2 means command syntax error. No apply switch exists.
+
+Inventory reads only fixed kernel sysfs attributes, never device nodes,
+filesystems, serial numbers, UUIDs, labels or mountpoints. It limits the
+block class to 512 entries and each attribute to 64 bytes; it rejects
+inconsistent parent geometry and mismatching samples. Linux sysfs reports
+size/start in 512-byte units even on 4K logical-sector devices.
+Kernel names and major/minor numbers are ephemeral, not trusted persistent
+identity. Virtual devices and partitions can share backing storage; do not
+sum their sizes. The two samples are not atomic or proof against hotplug,
+kernel stalls or a privileged hostile host. No GPT/MBR usable bounds,
+filesystem size, mount state, RAID/LVM membership, free disk space or
+mutability can be inferred. Keep topology output private.
+
+## Offline model schema v1
+
+Use invented identifiers in private, trusted, quiescent Linux directories.
+The loader permits bounded regular JSON files (256 KiB) and rejects final
+symlinks, FIFOs and other special entries, duplicate keys, malformed input,
+and observed identity/metadata changes. Parent-path races and blocking
+network filesystems are outside qualification. IDs are opaque ASCII labels
+of 1-64 characters. Integers are bounded to signed 63-bit positive range
+and booleans are rejected. Each list admits at most 128 entries.
+
+Geometry example: sector intervals are half-open, with caller-supplied
+usable bounds. The inventory output is deliberately **not** an atlas input.
+
+    {"schema_version":1,"disk_id":"fixture","sector_bytes":512,"total_sectors":65536,"usable_start":34,"usable_end":65503,"partitions":[{"id":"one","start":2048,"end":8192}]}
+
+Request example:
+
+    {"operation":"create","id":"two","start":8192,"end":16384}
+
+Create requires new IDs and MiB-aligned boundaries; resize preserves the
+start, changes the end and aligns the new end; delete requires existing ID
+and null start/end. Overlaps and out-of-range extents are rejected. No
+filesystem-resize inference. PlanSeal uses SHA-256 over canonical sorted-key
+JSON; it binds the supplied model, request and projected state, not actual
+device identity, approval, signature or provenance. Retain a reviewed
+digest independently; matching is not execution authorization.
+
+Forecast example:
+
+    {"schema_version":1,"pools":[{"id":"fixture","capacity_bytes":100,"used_bytes":40,"reserve_bytes":10,"growth_bytes":20,"staging_bytes":30}]}
+
+The calculation subtracts simultaneous growth, staging and protected reserve
+from available capacity for each caller-verified distinct backing pool.
+It does not aggregate physical capacity or infer quotas, thin provisioning,
+compression, deduplication or actual storage admission.
+
+## Qualification boundaries and next gates
+
+Linux-only file and inventory commands; pure model tests also run on
+Windows/macOS. Local owner only. UI: consistent JSON/help, no terminal
+accessibility qualification yet. Mesh: static registry descriptors
+required-unqualified, no operational remote contract. Identity: no
+remote or destructive authorization. Wardveil: local denial tests only.
+GoreeShield: minimize fields, no telemetry/persistence, no sharing by
+default; private output still contains topology. Open Sync is not applicable
+to this stateless slice (no cloud application state); future opt-in profiles
+require reassessment. Not Anchor/Stable eligible.
+
+Before actual writes: qualify stable target identity, partition-table
+validation, mount/holder and filesystem compatibility checks, disposable
+image rehearsal, independently verified recovery and owner-approved
+execution. Use vetted native backends; never implement speculative live
+writes. This development branch can be reverted as source only; it has no
+disk mutations to restore.
+
+Validation:
+
+    python3 -B -m unittest discover -s tests -p 'test_storage*.py' -v
+    python3 -B -m unittest discover -s tests -v
+    python3 -B -m ucli capability show ucli.storage.inventory
