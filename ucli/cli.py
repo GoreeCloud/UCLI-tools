@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -42,6 +42,9 @@ def parser():
     add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
     st=group("storage","offline advisory partition geometry and capacity planning")
+    add(st,"clone-manifest","hash bounded regular image and ordered chunks",storage_clone.manifest,("path",))
+    add(st,"clone-verify","verify image against independently retained manifest pin",storage_clone.verify,("path","manifest_path","expected_sha256"))
+    add(st,"clone-selftest","rehearse fixed synthetic image copy and restore",storage_clone.selftest)
     add(st,"identity-inspect","observe a narrow NVMe EUI identity profile",storage_identity.inspect,("alias",))
     add(st,"identity-recheck","compare retained NVMe identity and geometry digests",storage_identity.recheck,("alias","expected_identity_sha256","expected_geometry_sha256"))
     add(st,"filesystem-evidence","validate and hash caller-reviewed filesystem evidence",storage_filesystem.evidence_file,("path",))
@@ -112,7 +115,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck, storage_clone.verify) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

@@ -250,6 +250,40 @@ fresh PartitionGuard usage and topology observations independently.
 Reference: [Linux stable ABI](https://docs.kernel.org/admin-guide/abi-stable-files.html),
 sysfs-nvme and sysfs-block. No remote grant.
 
+## CloneEngine — image content manifests and synthetic recovery rehearsal
+
+    ucli storage clone-manifest PATH
+    ucli storage clone-verify PATH MANIFEST_PATH EXPECTED_SHA256
+    ucli storage clone-selftest
+
+Linux trusted owner-local regular files only. Nonempty image limit 256 MiB;
+fixed ordered 1 MiB logical-byte chunks (including partial final chunk).
+Manifest binds length, whole SHA-256 and per-chunk SHA-256 to its canonical
+v1 digest. Independently retain the manifest digest and private JSON before
+verification. The verifier checks strict schema, count and both internal
+and externally retained digest before opening the image. Two complete reads
+must agree, and the regular inode is anchored through O_PATH and trusted
+procfs before I/O. Refuses symbolic links, special files, empty/oversized
+images and observed changes. Exit 0 exact match, 1 mismatch/refusal, 2 syntax.
+Reports zero-based differing common-chunk indices and missing/extra tail
+chunk counts, not payload bytes. File content hashes are private linkable
+evidence, not signatures or provenance. Sparse holes are read as logical
+zeros; allocation layout, metadata and filesystem health are not verified.
+No atomic snapshot or hostile concurrent writer guarantee.
+
+The argument-free non-root synthetic rehearsal uses the existing SafeExec
+reviewed-copy engine on three exclusively created private scratch image
+names only. It verifies the original manifest after actual clone and
+restoration, injects a synthetic single-byte corruption and checks its
+chunk localization, and verifies source and clone preserved. Ordinary
+completion/handled failure removes scratch. Abrupt termination may leave
+private scratch. No caller-selected copy or restore target, block-device
+I/O, mount, imaging of physical disks or backup automation. The separate
+SafeExec post-publication source-readback correction (draft #76) remains
+an admission dependency before arbitrary-data copy; this fixed rehearsal
+independently verifies both endpoints after each copy and does not grant
+arbitrary-data authority. No production or remote execution.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
