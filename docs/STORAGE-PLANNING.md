@@ -221,6 +221,35 @@ blockers or refusal, 2 syntax. No filesystem probe or minimum-size
 validation is performed. No actual target admission, execution,
 signature or remote grant. Retain records privately.
 
+## PartitionGuard — NVMe EUI-format identity evidence
+
+    ucli storage identity-inspect ALIAS
+    ucli storage identity-recheck ALIAS EXPECTED_IDENTITY_SHA256 EXPECTED_GEOMETRY_SHA256
+
+Narrow Linux profile: literal nvme-eui.<16 or 32 lowercase hex digits>
+whole-namespace by-id alias, corroborated by the documented NVMe sysfs
+wwid attribute. Zero/all-ones values, partitions, virtual paths, missing
+NVMe WWID attributes, duplicate observed matching WWIDs, inconsistent
+device-number mapping or disk generation are refused. No serial fallback.
+The identifier pin excludes kernel name, device number, boot ID and
+diskseq; a separate geometry pin binds whole-namespace byte size and
+logical sector size. Both samples must agree on boot-scoped observations.
+Recheck compares both independently retained pins; 0 means both match,
+1 mismatch/refusal, 2 syntax. No device-node I/O, mount, persistent storage
+or execution authority. Keep aliases and hashes private; hashes are
+linkable identifiers, not anonymization or authentication.
+
+This is a cross-boot-comparable identifier observation, not a verified
+cross-boot or physical hardware identity. Firmware and virtual hardware
+can spoof or duplicate identifiers; unobserved devices may share them.
+Only the observed kernel WWID population is checked for ambiguity.
+No cross-boot test on production hosts, hotplug test, trusted hardware
+attestation, exclusive access, or multipath qualification. Geometry pin
+does not bind partition tables or filesystem payload. Continue to use
+fresh PartitionGuard usage and topology observations independently.
+Reference: [Linux stable ABI](https://docs.kernel.org/admin-guide/abi-stable-files.html),
+sysfs-nvme and sysfs-block. No remote grant.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.

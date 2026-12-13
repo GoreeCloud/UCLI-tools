@@ -36,6 +36,8 @@ CAPABILITIES = (
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
+    Capability("ucli.storage.identity-inspect", ("storage", "identity-inspect"), ("alias",), "local-read", "linux-only", scope="owner-local-nvme-eui-observation"),
+    Capability("ucli.storage.identity-recheck", ("storage", "identity-recheck"), ("alias", "expected_identity_sha256", "expected_geometry_sha256"), "local-read", "linux-only", scope="owner-local-nvme-eui-observation"),
     Capability("ucli.storage.filesystem-evidence", ("storage", "filesystem-evidence"), ("path",), "local-read", "linux-only", scope="owner-local-advisory-filesystem-evidence"),
     Capability("ucli.storage.filesystem-assess", ("storage", "filesystem-assess"), ("geometry_path", "request_path", "evidence_path", "expected_plan_sha256", "expected_evidence_sha256"), "local-read", "linux-only", scope="owner-local-advisory-filesystem-compatibility"),
     Capability("ucli.storage.drift-compare", ("storage", "drift-compare"), ("baseline_path", "current_path", "expected_sha256"), "local-read", "linux-only", scope="owner-local-topology-record-comparison"),
