@@ -1,6 +1,6 @@
 """Reconciled fixed developer profiles from the earlier sandbox draft.
 
-No recursive workspace copying, arbitrary command dispatch or source execution.
+No recursive workspace copying or arbitrary command dispatch. Syntax checking\nnever executes source; the explicit test profile runs reviewed Python.
 """
 import base64
 import json
@@ -75,17 +75,18 @@ def monitor():
         return lab.receipt(kind,"unavailable-or-refused",observed=False,**fields)
 
 
-def _load(root,manifest,pin):
+def _load(root,manifest,pin,*,tests=False):
     if sys.platform!="linux" or os.getuid()==0:
         raise ValueError("non-root Linux required")
     directory,before=workspace._root(root)
     model=json.loads(lab._private_bytes(manifest,pin),object_pairs_hook=lab._unique_pairs)
-    if (not isinstance(model,dict) or set(model)!={"schema_version","files"}
+    keys={"schema_version","files","test_modules","expected_tests"} if tests else {"schema_version","files"}
+    if (not isinstance(model,dict) or set(model)!=keys
             or type(model["schema_version"]) is not int or model["schema_version"]!=1
             or not isinstance(model["files"],list) or not 1<=len(model["files"])<=MAX_FILES):
         raise ValueError("invalid source manifest")
     names=set()
-    files=[]
+    files={}
     total=0
     for item in model["files"]:
         if (not isinstance(item,dict) or set(item)!={"name","sha256"}
@@ -97,10 +98,18 @@ def _load(root,manifest,pin):
         total+=len(data)
         if total>MAX_BYTES:
             raise ValueError("source budget")
-        files.append(base64.b64encode(data).decode("ascii"))
+        files[item["name"]]=base64.b64encode(data).decode("ascii")
     if lab._identity(directory.lstat())!=lab._identity(before) or directory.resolve(strict=True)!=directory:
         raise ValueError("source directory changed")
-    return files,total
+    if tests:
+        modules=model["test_modules"]
+        if (not isinstance(modules,list) or not 1<=len(modules)<=MAX_FILES
+                or any(not isinstance(n,str) or not n.startswith("test_") or n not in files for n in modules)
+                or len(set(modules))!=len(modules)
+                or type(model["expected_tests"]) is not int or not 1<=model["expected_tests"]<=64):
+            raise ValueError("invalid test selection")
+        return {"files":files,"test_modules":modules,"expected_tests":model["expected_tests"]},total
+    return list(files.values()),total
 
 
 def python_check(root,manifest,manifest_sha256):
@@ -121,5 +130,73 @@ def python_check(root,manifest,manifest_sha256):
                                   failed_file_index=model["compiled"]+1,**fields)
         return guard._receipt(kind,"complete",manifest_sha256=manifest_sha256,
                               files_compiled=len(files),input_bytes=total,**fields)
+    except (OSError,ValueError,RecursionError,subprocess.SubprocessError):
+        return guard._receipt(kind,"unavailable-or-refused",**fields)
+
+
+TEST_WORKER = r"""import base64,io,json,os,pathlib,sys,unittest
+job=json.load(sys.stdin)
+root=pathlib.Path('/tmp/testlab')
+root.mkdir(mode=0o700)
+for name,encoded in job['files'].items():
+    raw=base64.b64decode(encoded,validate=True)
+    compile(raw,name,'exec',dont_inherit=True)
+    with (root/name).open('xb') as stream:
+        stream.write(raw)
+# Suppress reviewed code output and runner details. The saved receipt fd is
+# not a security boundary against the reviewed code itself.
+receipt=os.dup(1)
+null=os.open('/dev/null',os.O_RDWR)
+os.dup2(null,1)
+os.dup2(null,2)
+os.close(null)
+os.chdir(root)
+sys.path.insert(0,str(root))
+suite=unittest.TestSuite()
+loader=unittest.TestLoader()
+for filename in job['test_modules']:
+    module=__import__(filename[:-3])
+    if pathlib.Path(module.__file__)!=root/filename:
+        raise ValueError()
+    suite.addTests(loader.loadTestsFromModule(module))
+count=suite.countTestCases()
+if loader.errors or count!=job['expected_tests']:
+    os.write(receipt,b'{"discovery_matches":false}')
+else:
+    result=unittest.TextTestRunner(stream=sys.stderr,verbosity=0).run(suite)
+    data={'discovery_matches':True,'tests_run':result.testsRun,
+          'failures':len(result.failures),'errors':len(result.errors),
+          'skipped':len(result.skipped),'expected_failures':len(result.expectedFailures),
+          'unexpected_successes':len(result.unexpectedSuccesses),
+          'successful':result.wasSuccessful()}
+    os.write(receipt,json.dumps(data,separators=(',',':')).encode('ascii'))
+os.close(receipt)
+"""
+
+
+def python_test(root,manifest,manifest_sha256):
+    """Execute only explicitly selected, reviewed test modules."""
+    kind="sandbox-guarded-python-unittest"
+    fields={"reviewed_code_execution":True,"test_integrity_independently_verified":False,
+            "host_workspace_mounted":False,"dependencies_installed":False}
+    try:
+        job,total=_load(root,manifest,manifest_sha256,tests=True)
+        args=lab._base()+["--remount-ro","/","--","/usr/bin/python3","-I","-B","-S","-c",TEST_WORKER]
+        status,raw=guard._run_isolated(args,json.dumps(job,separators=(",",":")).encode("ascii"),timeout=30)
+        if status!="complete":
+            return guard._receipt(kind,status,**fields)
+        model=json.loads(raw,object_pairs_hook=lab._unique_pairs)
+        if model=={"discovery_matches":False} and model["discovery_matches"] is False:
+            return guard._receipt(kind,"test-discovery-mismatch",**fields)
+        keys={"tests_run","failures","errors","skipped","expected_failures","unexpected_successes"}
+        if (not isinstance(model,dict) or set(model)!=keys|{"discovery_matches","successful"}
+                or model["discovery_matches"] is not True or type(model["successful"]) is not bool
+                or any(type(model[k]) is not int or not 0<=model[k]<=256 for k in keys)):
+            raise ValueError("invalid test result")
+        if (not model["successful"] or model["tests_run"]!=job["expected_tests"]
+                or any(model[k] for k in keys-{"tests_run"})):
+            return guard._receipt(kind,"tests-not-passed",**{k:model[k] for k in sorted(keys)},**fields)
+        return guard._receipt(kind,"complete",manifest_sha256=manifest_sha256,input_bytes=total,
+                              tests_run=model["tests_run"],**fields)
     except (OSError,ValueError,RecursionError,subprocess.SubprocessError):
         return guard._receipt(kind,"unavailable-or-refused",**fields)

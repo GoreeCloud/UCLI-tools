@@ -52,6 +52,7 @@ CAPABILITIES = (
     Capability("ucli.browser.grid-run", ("browser", "grid-run"), ("root", "manifest", "manifest_sha256", "admission", "admission_sha256"), "local-execution", "linux-only", scope="owner-local-sequential-guarded-browser-queue"),
     Capability("ucli.sandbox.monitor", ("sandbox", "monitor"), (), "local-read", "linux-only", scope="owner-local-aggregate-guard-lifecycle-observation"),
     Capability("ucli.sandbox.python-check", ("sandbox", "python-check"), ("root", "manifest", "manifest_sha256"), "local-execution", "linux-only", scope="owner-local-pinned-python-syntax-only"),
+    Capability("ucli.sandbox.python-test", ("sandbox", "python-test"), ("root", "manifest", "manifest_sha256"), "local-execution", "linux-only", scope="owner-local-pinned-reviewed-unittest"),
     Capability("ucli.sandbox.wheel-check", ("sandbox", "wheel-check"), ("path", "expected_sha256"), "local-execution", "linux-only", scope="owner-local-pinned-flat-wheel-integrity"),
     Capability("ucli.sandbox.wheel-build", ("sandbox", "wheel-build"), ("root", "manifest", "manifest_sha256"), "local-execution", "linux-only", scope="owner-local-deterministic-wheel-build"),
     Capability("ucli.sandbox.wheel-export", ("sandbox", "wheel-export"), ("root", "manifest", "manifest_sha256", "wheel_sha256", "output"), "explicit-write", "linux-only", scope="owner-local-pinned-wheel-exclusive-publication"),
