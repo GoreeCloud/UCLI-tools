@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -42,6 +42,8 @@ def parser():
     add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
     st=group("storage","offline advisory partition geometry and capacity planning")
+    add(st,"image-plan","bind a proposed GPT slot change to audited image metadata",storage_lab.image_plan,("path","sector_bytes","request_path"))
+    add(st,"image-rehearse","verify two GPT images against a retained reviewed plan digest",storage_lab.rehearse,("before_path","after_path","sector_bytes","request_path","expected_sha256"))
     add(st,"image-audit","validate GPT metadata on a regular image; never open block devices",storage_table.audit,("path","sector_bytes"))
     add(st,"inventory","observe Linux kernel block geometry; no device reads or writes",storage_inventory.inventory)
     add(st,"atlas","validate supplied geometry and free extents; never read disks",storage_plan.inspect_file,("path",))
@@ -101,7 +103,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

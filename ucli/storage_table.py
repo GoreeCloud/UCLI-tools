@@ -60,7 +60,7 @@ def _mbr(raw, total):
             'invalid protective MBR extent')
 
 
-def _inspect(stream, size, sector):
+def _inspect(stream, size, sector, *, details=False):
     require(sector in (512, 4096) and size % sector == 0 and
             6 <= size // sector and size <= MAX, 'invalid image size or sector size')
     total = size // sector
@@ -101,11 +101,15 @@ def _inspect(stream, size, sector):
     # Hash only the observed metadata, not payload bytes; UUIDs and names
     # are not returned. A digest is not a signature or target admission.
     evidence = hashlib.sha256(mbr+front+primary_raw+backup_raw+back).hexdigest()
-    return envelope('gpt-image-audit', ok=True, metadata_sha256=evidence,
+    result = envelope('gpt-image-audit', ok=True, metadata_sha256=evidence,
                     geometry=model, free_extents=free, image_bytes=size,
                     primary_backup_match=True, crc_verified=True,
                     whole_image_verified=False, stable_identity_verified=False,
                     disk_write_supported=False)
+    if details:
+        # Private, bounded metadata for PartitionLab; never CLI output.
+        return result, (mbr, front, table, back)
+    return result
 
 
 def _fingerprint(info):
@@ -113,7 +117,7 @@ def _fingerprint(info):
             info.st_mtime_ns, info.st_ctime_ns)
 
 
-def audit(path, sector_bytes):
+def _observe(path, sector_bytes, *, details=False):
     require(sys.platform.startswith('linux'), 'GPT image audit requires Linux')
     require(sector_bytes in ('512', '4096'), 'sector size must be 512 or 4096')
     sector = int(sector_bytes)
@@ -133,8 +137,8 @@ def audit(path, sector_bytes):
             with os.fdopen(fd, 'rb', buffering=0) as stream:
                 opened = os.fstat(stream.fileno())
                 require(_fingerprint(opened) == _fingerprint(anchored), 'image identity changed')
-                result = _inspect(stream, opened.st_size, sector)
-                require(result == _inspect(stream, opened.st_size, sector),
+                result = _inspect(stream, opened.st_size, sector, details=details)
+                require(result == _inspect(stream, opened.st_size, sector, details=details),
                         'image metadata changed between observations')
                 require(_fingerprint(before) == _fingerprint(os.fstat(stream.fileno())) ==
                         _fingerprint(os.lstat(path)), 'image identity or metadata changed')
@@ -143,3 +147,7 @@ def audit(path, sector_bytes):
             os.close(anchor)
     except (OSError, struct.error, OverflowError, RecursionError):
         raise ValueError('image unreadable, malformed or changed') from None
+
+
+def audit(path, sector_bytes):
+    return _observe(path, sector_bytes)

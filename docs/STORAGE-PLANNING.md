@@ -60,12 +60,46 @@ signature. Partition IDs are slot numbers; names and GUIDs are omitted.
 Treat the returned geometry and digest as private advisory observations.
 No automatic conversion into an executable partition operation.
 
+## PartitionLab — exact GPT metadata rehearsal
+
+    ucli storage image-plan PATH SECTOR_BYTES REQUEST_PATH
+    ucli storage image-rehearse BEFORE_PATH AFTER_PATH SECTOR_BYTES REQUEST_PATH EXPECTED_SHA256
+
+These commands only read pre-existing regular disk images in private local
+workspaces. They never create, modify, mount, or attach images. Supply a
+strict JSON request with operation, id, start, end and
+created_entry_sha256. IDs refer to exact GPT slots (partition-1 etc.).
+Bounds are half-open. For example, a reviewed resize request:
+
+    {"operation":"resize","id":"partition-1","start":2048,"end":6144,"created_entry_sha256":null}
+
+For creation, independently retain the SHA-256 of the exact reviewed
+128-byte new GPT entry, including its type, unique GUID, attributes and
+name; use that lowercase hex digest as created_entry_sha256. Do not derive
+the expected digest from an untrusted result after execution. For resize
+or delete this field must be null. Delete also requires null start/end.
+The planner binds baseline GPT metadata, exact slot, request and projected
+geometry in the plan digest. Independently retain this reviewed digest.
+
+Rehearsal checks both valid GPT copies per image; it refuses stale plan
+digests, geometry mismatch, changes to the protective MBR or header fields
+other than CRCs, changes to unrelated entries, and unexpected target
+metadata. Resize preserves all non-extent bytes; delete requires an
+all-zero entry; create requires the reviewed entry digest. Multiple
+observations are compared, but the pair is not atomic. Output contains no
+raw GPT entries or GUIDs. An exit code of 0 verifies only this narrow
+metadata comparison; 1 means failure or refusal. It does not establish
+payload integrity, image ancestry, filesystem shrink safety, actual
+persistent target identity, or execution authority. Do not mistake these
+commands for a partition editor or actual mutation rehearsal backend.
+Use approved native tooling separately only against disposable fixtures.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
 The loader permits bounded regular JSON files (256 KiB) and rejects final
 symlinks, FIFOs and other special entries, duplicate keys, malformed input,
-and observed identity/metadata changes. Parent-path races and blocking
+and observed identity/metadata changes. O_PATH and trusted procfs anchor\nregular inodes before opening them for reads. Parent-path races and blocking
 network filesystems are outside qualification. IDs are opaque ASCII labels
 of 1-64 characters. Integers are bounded to signed 63-bit positive range
 and booleans are rejected. Each list admits at most 128 entries.

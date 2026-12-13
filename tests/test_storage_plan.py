@@ -136,6 +136,25 @@ class StorageTests(unittest.TestCase):
                 s.read_record(fifo)
 
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux record loader')
+    def test_raced_fifo_never_opened_for_io(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'record'
+            path.write_text(json.dumps(disk()))
+            real_open = os.open
+            calls = []
+            def replace_and_open(name, flags, *args, **kwargs):
+                calls.append((name, flags))
+                if name == path:
+                    path.unlink()
+                    os.mkfifo(path)
+                return real_open(name, flags, *args, **kwargs)
+            with patch.object(s.os, 'open', side_effect=replace_and_open):
+                with self.assertRaisesRegex(ValueError, 'identity changed'):
+                    s.read_record(path)
+            self.assertEqual(len(calls), 1)
+            self.assertTrue(calls[0][1] & os.O_PATH)
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux record loader')
     def test_integrated_cli(self):
         def run(*args):
             out, err = io.StringIO(), io.StringIO()
@@ -158,7 +177,7 @@ class StorageTests(unittest.TestCase):
 
     def test_registry_deny_remote(self):
         found = [x for x in registry.catalog()['capabilities'] if x['id'].startswith('ucli.storage.')]
-        self.assertEqual(len(found), 6)
+        self.assertEqual(len(found), 8)
         for row in found:
             self.assertEqual(row['mesh']['state'], 'required-unqualified')
             self.assertFalse(row['remote_execution_allowed'])

@@ -61,19 +61,28 @@ def read_record(path):
         before = os.lstat(path)
         require(stat.S_ISREG(before.st_mode) and before.st_size <= LIMIT,
                 'record must be a bounded regular file')
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
-        with os.fdopen(fd, 'rb') as stream:
-            a = os.fstat(stream.fileno())
-            require(stat.S_ISREG(a.st_mode) and a.st_size <= LIMIT and
-                    os.path.samestat(a, before), 'record identity changed')
-            data = stream.read(LIMIT + 1)
-            b = os.fstat(stream.fileno())
-            c = os.lstat(path)
-            def fingerprint(x):
-                return (x.st_dev, x.st_ino, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
-            require(len(data) <= LIMIT and len(data) == a.st_size and
-                    fingerprint(before) == fingerprint(a) == fingerprint(b) == fingerprint(c),
-                    'record changed or exceeded limit')
+        def fingerprint(x):
+            return (x.st_dev, x.st_ino, x.st_mode, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+        # Anchor first without I/O; a raced-in block device or FIFO must not
+        # be opened for reads even briefly. Trusted Linux procfs is required.
+        anchor = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            anchored = os.fstat(anchor)
+            require(stat.S_ISREG(anchored.st_mode) and fingerprint(anchored) == fingerprint(before),
+                    'record identity changed')
+            fd = os.open('/proc/self/fd/'+str(anchor),
+                         os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+            with os.fdopen(fd, 'rb') as stream:
+                a = os.fstat(stream.fileno())
+                require(fingerprint(a) == fingerprint(anchored), 'record identity changed')
+                data = stream.read(LIMIT + 1)
+                b = os.fstat(stream.fileno())
+                c = os.lstat(path)
+                require(len(data) <= LIMIT and len(data) == a.st_size and
+                        fingerprint(before) == fingerprint(a) == fingerprint(b) == fingerprint(c),
+                        'record changed or exceeded limit')
+        finally:
+            os.close(anchor)
         return json.loads(data.decode('utf-8'), object_pairs_hook=pairs,
                           parse_constant=reject_constant)
     except (OSError, UnicodeError, json.JSONDecodeError, RecursionError):
