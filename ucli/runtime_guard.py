@@ -115,3 +115,21 @@ def fingerprint():
     result=_scan(roots,targets)
     result["import_paths"]=[p for p in sys.path if p!=controller]
     return result
+
+
+class RuntimeObservationRefused(ValueError):
+    """A bounded runtime observation could not be completed."""
+
+
+class RuntimeFingerprintMismatch(ValueError):
+    """The observed runtime differs from the independent policy."""
+
+
+def require_runtime(expected, observe):
+    """Preserve exact equality and fail closed; never print observed values."""
+    try:
+        actual = observe()
+    except (OSError, ValueError, RecursionError):
+        raise RuntimeObservationRefused("launcher runtime observation refused") from None
+    if expected != actual:
+        raise RuntimeFingerprintMismatch("launcher runtime fingerprint mismatch")

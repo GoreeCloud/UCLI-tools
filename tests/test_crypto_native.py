@@ -53,3 +53,48 @@ class NativeCryptoTests(unittest.TestCase):
         self.assertEqual(row["mesh"]["state"], "required-unqualified")
         self.assertFalse(row["remote_execution_allowed"])
         self.assertFalse(row["mesh"]["production_authorized"])
+
+    def test_signature_exact_allowlist_and_role_separation(self):
+        raw = (b"{ 1.2.3, ML-DSA-44, MLDSA44 } @ default\n"
+               b"{ 1.2.4, SLH-DSA-SHAKE-256f } @ default\n"
+               b"RSA @ default\nMLKEM768 @ default\nfakeMLDSA65 @ default\n")
+        self.assertEqual(native._tokens("openssl-signature", raw),
+                         ["ml-dsa-44", "mldsa44", "slh-dsa-shake-256f"])
+        self.assertEqual(native._tokens("openssl-kem", raw), ["mlkem768"])
+        self.assertEqual(native._tokens("openssl-signature", b"ED25519 @ default\n"), [])
+        self.assertEqual(native._tokens("openssl-signature", b"{ 1.2.3, RSA-SHA2-512/224 } @ default\nMLDSA65 @ default\n"), ["mldsa65"])
+        with self.assertRaises(ValueError):
+            native._tokens("openssl-signature", b"/arbitrary/path @ default\n")
+        for bad in (b"MLDSA65 @ unknown\n", b"MLDSA65\n", b"MLDSA65 @ default\n\xff"):
+            with self.assertRaises((ValueError, UnicodeError)):
+                native._tokens("openssl-signature", bad)
+
+    def test_signature_all_standard_variants(self):
+        names = [f"SLH-DSA-{f}-{n}{v}" for f in ("SHA2", "SHAKE")
+                 for n in (128, 192, 256) for v in ("s", "f")]
+        names += [f"ML-DSA-{n}" for n in (44, 65, 87)]
+        raw = ("\n".join(x + " @ default" for x in names) + "\n").encode()
+        self.assertEqual(native._tokens("openssl-signature", raw), sorted(x.lower() for x in names))
+
+    def test_signature_query_separate_and_unknown(self):
+        with patch.object(native.sys, "platform", "linux"), patch.object(native, "_query", return_value=(None, "probe-unavailable")) as query:
+            result = native.signatures()
+        query.assert_called_once_with("openssl-signature")
+        self.assertEqual(result["probes"], [{"probe": "openssl-signature", "state": "unknown",
+                                            "reported_pq_identifiers": None, "reason": "probe-unavailable"}])
+        self.assertFalse(result["live_negotiation_verified"])
+        self.assertFalse(result["effective_configuration_assessed"])
+        with patch.object(native.sys, "platform", "win32"), patch.object(native, "_query", side_effect=AssertionError("must not execute")):
+            self.assertEqual(native.signatures()["probes"][0]["reason"], "unsupported-platform")
+
+    def test_signature_cli_registry_and_legacy_discovery(self):
+        with patch.object(native.sys, "platform", "linux"), patch.object(native, "_query", return_value=([], None)) as query:
+            self.assertEqual(len(native.discover()["probes"]), 3)
+            self.assertEqual([c.args[0] for c in query.call_args_list], list(native._ESTABLISHMENT_PROBES))
+        with patch.object(native, "_query", return_value=([], None)), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(["crypto", "signatures"]), 0)
+        self.assertEqual(json.loads(out.getvalue())["probes"][0]["probe"], "openssl-signature")
+        row = registry.describe("ucli.crypto.signatures")["capabilities"][0]
+        self.assertEqual(row["mesh"]["state"], "required-unqualified")
+        self.assertFalse(row["remote_execution_allowed"])
+        self.assertFalse(row["mesh"]["production_authorized"])

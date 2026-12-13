@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,6 +32,9 @@ type queueData struct {
 	Items  []queueItem `json:"items"`
 }
 
+const queueMaxBytes = 16 << 20
+const queueMaxTokens = 262144 // accommodates 10,000 full schema-1 records
+
 func queueRead(dir string) (queueData, error) {
 	q := queueData{Schema: 1, Next: 1, Items: []queueItem{}}
 	p := filepath.Join(dir, "queue.json")
@@ -41,7 +45,7 @@ func queueRead(dir string) (queueData, error) {
 	if err != nil {
 		return q, err
 	}
-	if !st.Mode().IsRegular() || st.Mode().Perm() != 0600 || st.Size() > 16<<20 {
+	if !st.Mode().IsRegular() || st.Mode().Perm() != 0600 || st.Size() > queueMaxBytes {
 		return q, errors.New("unsafe queue file")
 	}
 	f, err := os.Open(p)
@@ -49,7 +53,15 @@ func queueRead(dir string) (queueData, error) {
 		return q, err
 	}
 	defer f.Close()
-	d := json.NewDecoder(f)
+	b, err := io.ReadAll(io.LimitReader(f, queueMaxBytes+1))
+	if err != nil || len(b) > queueMaxBytes {
+		return q, errors.New("invalid queue data size")
+	}
+	if len(bytes.TrimSpace(b)) == 0 || bytes.TrimSpace(b)[0] != '{' ||
+		validateJSONTreeLimits(b, queueMaxBytes, queueMaxTokens) != nil {
+		return q, errors.New("invalid or ambiguous queue data")
+	}
+	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
 	if err = d.Decode(&q); err != nil {
 		return q, errors.New("invalid queue data")
@@ -85,7 +97,7 @@ func queueSave(dir string, q queueData) error {
 	if err != nil {
 		return err
 	}
-	if len(b) > 16<<20 {
+	if len(b) > queueMaxBytes {
 		return errors.New("queue metadata exceeds limit")
 	}
 	return atomicFile(dir, "queue.json", func(f *os.File) error { _, err := f.Write(b); return err })
