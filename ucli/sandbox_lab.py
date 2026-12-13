@@ -16,6 +16,7 @@ import tempfile
 import time
 
 BWRAP = Path("/usr/bin/bwrap")
+MIN_BWRAP_VERSION = (0, 12, 0)
 MAX_INPUT = 128 * 1024
 MAX_OUTPUT = 1024 * 1024
 DEADLINE = 20
@@ -88,10 +89,45 @@ def _trusted_binary(path, owner):
         raise ValueError("runtime binary not admitted")
 
 
+class RuntimeVersionRefused(ValueError):
+    """Unsupported or unverified engine version; no payload dispatch."""
+
+
+def _require_bwrap():
+    """Fixed runtime minimum, not a signature or full provenance check."""
+    if sys.platform != "linux" or os.getuid() == 0:
+        raise RuntimeVersionRefused("non-root Linux required")
+    try:
+        _trusted_binary(BWRAP, 0)
+        for parent in BWRAP.parents:
+            info = parent.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+                raise ValueError("runtime ancestry")
+        before = _identity(BWRAP.lstat())
+        with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+            result = subprocess.run([str(BWRAP), "--version"], stdin=subprocess.DEVNULL,
+                                    stdout=stdout, stderr=stderr, cwd="/",
+                                    env={"PATH":"/usr/bin:/bin","LANG":"C","LC_ALL":"C"},
+                                    close_fds=True, timeout=3, check=False, preexec_fn=_limits)
+            stdout.seek(0)
+            stderr.seek(0)
+            raw = stdout.read(65)
+            if result.returncode or stderr.read(1) or len(raw) > 64:
+                raise ValueError("runtime version query")
+        match = re.fullmatch(rb"bubblewrap (0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\n", raw)
+        if not match or tuple(map(int, match.groups())) < MIN_BWRAP_VERSION:
+            raise ValueError("runtime below minimum or unknown version")
+        _trusted_binary(BWRAP, 0)
+        if _identity(BWRAP.lstat()) != before:
+            raise ValueError("runtime changed")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise RuntimeVersionRefused("runtime version not admitted") from exc
+
+
 def _base(browser=False):
     if sys.platform != "linux" or os.getuid() == 0:
         raise ValueError("non-root Linux required")
-    _trusted_binary(BWRAP, 0)
+    _require_bwrap()
     # This development profile supports merged-/usr Linux only.
     for name, target in (("/bin", "usr/bin"), ("/lib", "usr/lib"), ("/lib64", "usr/lib64")):
         if os.readlink(name) != target:
@@ -164,6 +200,8 @@ def probe():
         if status == "complete" and raw != b"ucli-isolation-probe-v1\n":
             status = "unexpected-result"
         return receipt(kind, status)
+    except RuntimeVersionRefused:
+        return receipt(kind, "runtime-version-refused", minimum_bubblewrap_version="0.12.0")
     except (OSError, ValueError, subprocess.SubprocessError):
         return receipt(kind, "unavailable-or-refused")
 

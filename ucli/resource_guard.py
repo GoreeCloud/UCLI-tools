@@ -219,6 +219,8 @@ def probe():
         if status == "complete" and raw != b"ucli-isolation-probe-v1\n":
             status = "unexpected-result"
         return _receipt(kind, status)
+    except lab.RuntimeVersionRefused:
+        return _receipt(kind, "runtime-version-refused", minimum_bubblewrap_version="0.12.0")
     except (OSError, ValueError, subprocess.SubprocessError):
         return _receipt(kind, "unavailable-or-refused")
 
