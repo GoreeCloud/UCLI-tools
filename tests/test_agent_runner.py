@@ -17,7 +17,7 @@ def sha(data):
 class CatalogTests(unittest.TestCase):
     def test_fixed_capabilities(self):
         result=ar.inventory()
-        self.assertEqual(set(result["capabilities"]),{"ucli.sandbox.guarded-run","ucli.sandbox.workspace-run"})
+        self.assertEqual(set(result["capabilities"]),{"ucli.sandbox.guarded-run","ucli.sandbox.workspace-run","ucli.browser.guarded-render"})
         self.assertFalse(result["autonomous_execution"])
         self.assertFalse(result["identity_verified"])
         for name in ("agent-inventory","agent-plan","agent-run"):
@@ -42,7 +42,7 @@ class RunnerTests(unittest.TestCase):
         self.jobs=[{"capability":"ucli.sandbox.guarded-run","plan":"pipe.json","plan_sha256":pipeline,"result_sha256":sha(self.raw)},
                    {"capability":"ucli.sandbox.workspace-run","plan":"work.json","plan_sha256":workspace,"result_sha256":sha(self.raw)}]
         self.pin=self.write(self.plan,{"schema_version":1,"jobs":self.jobs})
-        self.approval={"schema_version":1,"plan_sha256":self.pin,"capabilities":sorted(ar.CAPABILITIES),"max_launches":2,"execution_seconds":30}
+        self.approval={"schema_version":1,"plan_sha256":self.pin,"capabilities":sorted(ar.CLI_CAPABILITIES),"max_launches":2,"execution_seconds":30}
         self.apin=self.write(self.admission,self.approval)
 
     def write(self,path,data):
@@ -67,7 +67,7 @@ class RunnerTests(unittest.TestCase):
         with patch.object(ar,"_execute",side_effect=AssertionError("must not execute")):
             self.assertFalse(self.invoke(apin="0"*64)["ok"])
             for change in ({"plan_sha256":"0"*64},{"capabilities":["ucli.sandbox.guarded-run"]},
-                           {"capabilities":sorted(ar.CAPABILITIES)+["ucli.browser.interact"]},
+                           {"capabilities":sorted(ar.CLI_CAPABILITIES)+["ucli.browser.interact"]},
                            {"max_launches":1},{"execution_seconds":True},{"execution_seconds":61}):
                 pin=self.write(self.admission,dict(self.approval,**change))
                 self.assertFalse(self.invoke(apin=pin)["ok"])

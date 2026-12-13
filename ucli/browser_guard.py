@@ -11,6 +11,7 @@ import stat
 import struct
 import subprocess
 import sys
+import time
 import uuid
 import zlib
 
@@ -53,22 +54,31 @@ def _receipt(kind, status, **fields):
                        **fields)
 
 
-def _run(data, expected, mode="dom"):
+def _run(data, expected, mode="dom", *, deadline=None):
     browser._verify(expected)
     args = lab._base(browser=True)
+    def execute(args, data):
+        if deadline is None:
+            return _execute(args, data)
+        remaining = min(40, deadline - time.monotonic())
+        if remaining <= 0:
+            return "timeout", b""
+        return guard._run_isolated(args, data, timeout=remaining, profile="browserguard-v2")
     if mode == "dom":
         # Reuse exactly the existing browser argument constructor.
         # The execution backend is explicit and cannot fall back.
-        status, raw = lab._chromium(args, data, browser.BINARY, execute=_execute)
+        status, raw = lab._chromium(args, data, browser.BINARY, execute=execute)
     elif mode in ("png", "pdf"):
         if Path("/etc/fonts").is_dir():
             args += ["--ro-bind", "/etc/fonts", "/etc/fonts"]
         args += ["--file", "0", "/fixture.html", "--remount-ro", "/", "--",
                  "/usr/bin/python3", "-I", "-B", "-c", CAPTURE, mode]
-        status, raw = _execute(args, data)
+        status, raw = execute(args, data)
     else:
         raise ValueError("unsupported capture mode")
     browser._verify(expected)
+    if status == "complete" and deadline is not None and time.monotonic() >= deadline:
+        return "timeout", b""
     return status, raw
 
 
