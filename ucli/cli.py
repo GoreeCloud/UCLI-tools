@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -42,6 +42,7 @@ def parser():
     add(s,"doctor","observe local resource capacity; no health certification or repairs",doctor.resources,("path",))
     add(s,"memory","show Linux RAM and swap",system.memory)
     st=group("storage","offline advisory partition geometry and capacity planning")
+    add(st,"native-selftest","rehearse fixed GPT edits on disposable synthetic images only",storage_native_lab.native_selftest)
     add(st,"image-plan","bind a proposed GPT slot change to audited image metadata",storage_lab.image_plan,("path","sector_bytes","request_path"))
     add(st,"image-rehearse","verify two GPT images against a retained reviewed plan digest",storage_lab.rehearse,("before_path","after_path","sector_bytes","request_path","expected_sha256"))
     add(st,"image-audit","validate GPT metadata on a regular image; never open block devices",storage_table.audit,("path","sector_bytes"))

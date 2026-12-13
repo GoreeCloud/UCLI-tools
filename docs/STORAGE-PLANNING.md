@@ -94,6 +94,36 @@ persistent target identity, or execution authority. Do not mistake these
 commands for a partition editor or actual mutation rehearsal backend.
 Use approved native tooling separately only against disposable fixtures.
 
+## PartitionLab — fixed native synthetic image self-test
+
+    python3 -B -m ucli storage native-selftest
+
+Linux non-root only; uses the existing root-owned system GPT fdisk executable
+at /usr/sbin/sgdisk. No target path, backend selector, caller command, or
+apply flag is accepted. The command creates a private temporary directory
+under /tmp, checks at least 96 MiB available, and exclusively creates five
+16 MiB regular images. The fixed sequence initializes GPT and creates, grows,
+shrinks and deletes a single synthetic partition on successive copies.
+Growth and shrink are native delete/recreate metadata operations preserving
+the fixed GUID, type, name and attributes; no filesystem resize is attempted.
+A separate GPT entry digest is constructed before creation. TableInspector
+and PartitionLab verify the result, and SHA-256 checks establish that each
+previous full image and the entire usable byte region remain unchanged.
+Each native call has a 15-second timeout and fixed argv, sanitized environment
+and suppressed output. Scratch files are removed on ordinary completion or
+handled failure; abrupt process/host termination may leave private scratch.
+No mounting, loop devices, sudo, user data or live disk writes. The backend
+is an installed system dependency, not a sandbox; only run in a trusted
+host environment. Package provenance, exact backend version and host
+qualification must be independently verified. The initial observed backend
+is GPT fdisk 1.0.10; the self-test is not a version pin or runtime attestation.
+The synthetic profile is 512-byte logical sectors only. No persistent target
+identity, payload filesystem validation or authorization for real operations.
+Local-compute registry classification refers to the disposable, bounded
+scratch-file effects; remote execution remains denied. CI can skip the
+native integration test when the optional system backend is not installed;
+explicit native host checks are required separately.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
