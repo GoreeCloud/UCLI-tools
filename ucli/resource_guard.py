@@ -28,11 +28,23 @@ PROPERTIES = (
     "LimitFSIZE=1048576", "LimitCORE=0", "LimitCPU=15", "LimitNOFILE=512",
     "UMask=0077",
 )
+BROWSER_PROPERTIES = (
+    "MemoryMax=1024M", "MemorySwapMax=0", "TasksMax=128", "CPUQuota=200%",
+    "RuntimeMaxSec=30s", "TimeoutStartSec=5s", "TimeoutStopSec=2s",
+    "KillMode=control-group", "SendSIGKILL=yes", "NoNewPrivileges=yes",
+    "LimitFSIZE=4194304", "LimitCORE=0", "LimitCPU=20", "LimitNOFILE=512",
+    "UMask=0077",
+)
+BROWSER_OUTPUT = 4 * 1024 * 1024
 # This program is fixed source, never read from an input file. It runs in
 # the newly created cgroup before the existing isolated profile starts.
 ADMISSION = """import os, pathlib, sys
 try:
     unit = sys.argv[1]
+    memory, tasks, numerator, denominator = {
+        'resourceguard-v1': (134217728, 24, 1, 2),
+        'browserguard-v1': (1073741824, 128, 2, 1),
+    }[sys.argv[2]]
     lines = pathlib.Path('/proc/self/cgroup').read_text().splitlines()
     groups = [line[3:] for line in lines if line.startswith('0::')]
     if len(groups) != 1:
@@ -44,15 +56,15 @@ try:
     def number(name):
         return int((root / name).read_text().strip())
     quota, period = map(int, (root / 'cpu.max').read_text().split())
-    if (not 0 < number('memory.max') <= 134217728 or number('memory.swap.max') != 0
-        or not 0 < number('pids.max') <= 24 or not 0 < quota * 2 <= period):
+    if (not 0 < number('memory.max') <= memory or number('memory.swap.max') != 0
+        or not 0 < number('pids.max') <= tasks or not 0 < quota * denominator <= period * numerator):
         raise ValueError()
     status = dict(line.split(':', 1) for line in pathlib.Path('/proc/self/status').read_text().splitlines() if ':' in line)
     if os.getuid() == 0 or status['NoNewPrivs'].strip() != '1' or int(status['CapEff'].strip(),16):
         raise ValueError()
 except (OSError, ValueError, KeyError):
     sys.exit(71)
-os.execve(sys.argv[2], sys.argv[2:], {'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+os.execve(sys.argv[3], sys.argv[3:], {'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
 """
 
 
@@ -70,15 +82,18 @@ def _environment():
             "XDG_RUNTIME_DIR": str(path)}
 
 
-def _command(unit, args):
+def _command(unit, args, *, profile="resourceguard-v1"):
     if not re.fullmatch(r"ucli-resource-[0-9a-f]{32}\.service", unit):
         raise ValueError("invalid transient unit")
     cmd = [str(RUN), "--user", "--quiet", "--wait", "--pipe", "--collect",
            "--service-type=exec", "--unit=" + unit, "--expand-environment=no"]
-    for setting in PROPERTIES:
+    properties = {"resourceguard-v1": PROPERTIES, "browserguard-v1": BROWSER_PROPERTIES}.get(profile)
+    if properties is None:
+        raise ValueError("unknown resource profile")
+    for setting in properties:
         cmd += ["--property=" + setting]
     return cmd + ["--", "/usr/bin/env", "-i", "/usr/bin/python3", "-I", "-B",
-                  "-c", ADMISSION, unit, *args]
+                  "-c", ADMISSION, unit, profile, *args]
 
 
 def _gone(unit, env, *, require_absent=False):
@@ -114,7 +129,6 @@ def _cleanup(unit, env):
 
 
 def _run(data, stage=None, timeout=30):
-    env = _environment()
     if stage is None:
         operation = ("/usr/bin/python3", "-I", "-B", "-")
     elif stage in lab.OPERATIONS:
@@ -124,8 +138,19 @@ def _run(data, stage=None, timeout=30):
     if not 0 < timeout <= 30:
         raise ValueError("invalid execution deadline")
     args = lab._base() + ["--remount-ro", "/", "--", *operation]
+    return _run_isolated(args, data, timeout=timeout)
+
+
+def _run_isolated(args, data, *, timeout, profile="resourceguard-v1"):
+    """Internal fixed-profile runner; callers build admitted command arguments."""
+    if profile not in ("resourceguard-v1", "browserguard-v1"):
+        raise ValueError("unknown profile")
+    if not 0 < timeout <= (40 if profile == "browserguard-v1" else 30):
+        raise ValueError("invalid execution deadline")
+    output_limit = BROWSER_OUTPUT if profile == "browserguard-v1" else lab.MAX_OUTPUT
+    env = _environment()
     unit = "ucli-resource-" + uuid.uuid4().hex + ".service"
-    command = _command(unit, args)
+    command = _command(unit, args, profile=profile)
     if not _gone(unit, env, require_absent=True):
         return "unit-admission-failed", b""
     status, raw = "engine-failed", b""
@@ -136,14 +161,14 @@ def _run(data, stage=None, timeout=30):
             p = subprocess.run(command, stdin=stdin, stdout=stdout, stderr=stderr,
                                cwd="/", env=env, close_fds=True, start_new_session=True,
                                timeout=timeout, check=False, preexec_fn=lab._limits)
-            if max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size) >= lab.MAX_OUTPUT:
+            if max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size) >= output_limit:
                 status = "output-limit"
             elif p.returncode == 71:
                 status = "resource-admission-failed"
             elif p.returncode == 0:
                 stdout.seek(0)
-                raw = stdout.read(lab.MAX_OUTPUT + 1)
-                status = "complete" if len(raw) < lab.MAX_OUTPUT else "output-limit"
+                raw = stdout.read(output_limit + 1)
+                status = "complete" if len(raw) < output_limit else "output-limit"
         except subprocess.TimeoutExpired:
             status = "timeout"
         except OSError:

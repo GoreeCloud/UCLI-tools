@@ -399,7 +399,7 @@ def _browser(data, runtime_dir, expected):
     return _chromium(args, data, "/browser/chrome")
 
 
-def _chromium(args, data, binary):
+def _chromium(args, data, binary, *, execute=None):
     # Only fixed local fixture URL and fixed browser options.
     if binary not in ("/browser/chrome", "/usr/lib/chromium/chromium"):
         raise ValueError("unsupported browser executable")
@@ -411,7 +411,7 @@ def _chromium(args, data, binary):
              "--disable-dev-shm-usage", "--disable-gpu",
              "--user-data-dir=/tmp/home/profile", "--timeout=5000",
              "--dump-dom", "file:///fixture.html"]
-    return _execute(args, data)
+    return (_execute if execute is None else execute)(args, data)
 
 
 def browser_fixture(runtime_dir, browser_sha256):
