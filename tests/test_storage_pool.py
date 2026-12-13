@@ -97,6 +97,14 @@ class ModelTests(unittest.TestCase):
         self.assertIn('existing-block-consumer',
                       self.assess(request('linear',['disk0']),rows,nodes)['observed_blockers'])
 
+    def test_partition_of_consumed_parent_refused(self):
+        rows=self.rows+[part('p1','disk0',10,1,0,16*M),whole('md0',11)]
+        nodes=[node('disk0',holders=['md0']),*self.nodes[1:],node('p1','partition'),
+               node('md0','md',['disk0'],md_level='raid1',md_degraded=1,md_raid_disks=2)]
+        result=self.assess(request('linear',['p1']),rows,nodes)
+        self.assertFalse(result['ok'])
+        self.assertIn('existing-block-consumer',result['observed_blockers'])
+
     def test_virtual_root_and_readonly(self):
         rows=[dict(self.rows[0],read_only=True),*self.rows[1:]]
         nodes=[node('disk0','virtual'),*self.nodes[1:]]
@@ -187,6 +195,10 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(nodes['p1']['slaves'],[])
         self.assertEqual(nodes['md0']['md_degraded'],1)
         self.assertEqual(roots['md0'],{'disk0'})
+
+    def test_live_record_must_fit_bounded_reader(self):
+        with patch.object(p.model,'LIMIT',100),self.assertRaisesRegex(ValueError,'bounded JSON'):
+            p._snapshot(self.root,self.devices)
 
     def test_missing_whole_slaves_refused(self):
         (self.disk/'slaves').rmdir()

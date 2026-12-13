@@ -381,7 +381,8 @@ and [I/O statistics](https://docs.kernel.org/admin-guide/iostats.html).
 
 Linux fixed sysfs read-only graph: existing topology inventory plus
 reciprocal holders/slaves links and partition-parent relationships,
-bounded to 512 nodes and 1024 holder/slave pairs. Validate link targets,
+bounded to 512 nodes and 1024 holder/slave pairs, and the 256 KiB JSON
+record limit. Validate link targets,
 canonical records, cycles and two matching observations. Expose MD level,
 degraded and raid_disks attributes when available; missing attributes
 remain null/unknown. Device-mapper is a generic layer, not proof of LVM
@@ -396,7 +397,8 @@ before request access. Compute idealized nominal capacity before metadata
 and alignment overhead: linear sum; RAID0 minimum member times count;
 RAID1 minimum member; RAID5/6 minimum times count minus parity members.
 Unequal RAID members, mixed logical sectors, shared observed backing
-roots, existing block consumers, stacked/virtual or read-only members,
+roots, existing block consumers (including whole-parent holders),
+stacked/virtual or read-only members,
 zero capacity and insufficient nominal capacity block assessment.
 Ideal member-loss tolerance is a layout property, not a health or
 availability guarantee. No RAID10, thin provisioning, LVM allocation,

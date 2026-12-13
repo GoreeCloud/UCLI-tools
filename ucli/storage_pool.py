@@ -1,5 +1,6 @@
 """PoolEngine: bounded block dependency graph and nominal capacity model."""
 import hmac
+import json
 import os
 from pathlib import Path
 import sys
@@ -151,6 +152,10 @@ def _snapshot(root,devices):
     payload=dict(FLAGS,inventory=inventory,nodes=nodes)
     result=dict(payload,pool_sha256=model.digest(payload))
     _graph(result,result['pool_sha256'])
+    # A live record must fit the existing bounded reader even when emitted
+    # with the CLI's indented JSON formatting and a final newline.
+    model.require(len(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False).encode('ascii'))+1
+                  <=model.LIMIT,'pool record exceeds bounded JSON size')
     return result
 
 
@@ -192,7 +197,9 @@ def assess(record,request,pin):
         if seen_roots & roots[name]:
             blockers.add('shared-observed-backing-root')
         seen_roots.update(roots[name])
-        if consumers[name]:
+        if consumers[name] or (row['kind']=='partition' and nodes[row['parent']]['holders']):
+            # A holder of the entire parent can access this partition's
+            # backing extent even when the partition has no direct holder.
             blockers.add('existing-block-consumer')
         if row['read_only'] or any(rows[x]['read_only'] for x in roots[name]):
             blockers.add('read-only-member')
