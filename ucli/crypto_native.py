@@ -7,6 +7,8 @@ import subprocess
 import sys
 import time
 
+from . import sandbox_lab as lab
+
 _LIMIT = 32768
 _TIMEOUT = 5.0
 _TOOLS = {
@@ -73,6 +75,10 @@ def _query(kind):
     argv = _TOOLS[kind]
     if not all(_trusted(p) for p in ("/usr/bin/bwrap", argv[0])):
         return None, "trusted-executable-unavailable"
+    try:
+        lab._require_bwrap()
+    except lab.RuntimeVersionRefused:
+        return None, "runtime-version-refused"
     # Synthetic identity only; never mount the host /etc, home or SSH agent.
     cmd = ["/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session",
            "--cap-drop", "ALL", "--ro-bind", "/usr", "/usr",
