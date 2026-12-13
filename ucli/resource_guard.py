@@ -19,6 +19,7 @@ from . import sandbox_lab as lab
 
 RUN = Path("/usr/bin/systemd-run")
 CTL = Path("/usr/bin/systemctl")
+SETPRIV = Path("/usr/bin/setpriv")
 MEMORY = 128 * 1024 * 1024
 TASKS = 24
 PROPERTIES = (
@@ -61,7 +62,7 @@ try:
         raise ValueError()
     status = dict(line.split(':', 1) for line in pathlib.Path('/proc/self/status').read_text().splitlines() if ':' in line)
     if (os.getuid() == 0 or status['NoNewPrivs'].strip() != '1'
-        or any(int(status[key].strip(),16) for key in ('CapEff','CapPrm','CapInh'))
+        or any(int(status[key].strip(),16) for key in ('CapEff','CapPrm','CapInh','CapAmb'))
         or int(status['Umask'].strip(),8) != 0o077):
         raise ValueError()
     for kind, maximum in ((resource.RLIMIT_FSIZE, file_limit), (resource.RLIMIT_CPU, cpu_limit),
@@ -80,6 +81,7 @@ def _environment():
         raise ValueError("non-root Linux required")
     lab._trusted_binary(RUN, 0)
     lab._trusted_binary(CTL, 0)
+    lab._trusted_binary(SETPRIV, 0)
     path = Path("/run/user") / str(os.getuid())
     # Do not search arbitrary session sockets or inherit an alternate bus.
     info = path.lstat()
@@ -99,7 +101,9 @@ def _command(unit, args, *, profile="resourceguard-v1"):
         raise ValueError("unknown resource profile")
     for setting in properties:
         cmd += ["--property=" + setting]
-    return cmd + ["--", "/usr/bin/env", "-i", "/usr/bin/python3", "-I", "-B",
+    return cmd + ["--", "/usr/bin/env", "-i", str(SETPRIV),
+                  "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs", "--",
+                  "/usr/bin/python3", "-I", "-B",
                   "-c", ADMISSION, unit, profile, *args]
 
 

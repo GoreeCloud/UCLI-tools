@@ -24,7 +24,8 @@ class ResourceContractTests(unittest.TestCase):
                       "--property=TasksMax=24", "--property=CPUQuota=50%",
                       "--property=RuntimeMaxSec=20s", "--property=KillMode=control-group",
                       "--property=NoNewPrivileges=yes", "--expand-environment=no",
-                      "--property=SendSIGKILL=yes", "--collect"):
+                      "--property=SendSIGKILL=yes", "--collect",
+                      str(guard.SETPRIV), "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs"):
             self.assertIn(value, cmd)
         self.assertEqual(cmd[-len(args):], args)
         self.assertIn(guard.ADMISSION, cmd)
