@@ -181,6 +181,46 @@ from the intended host. Retain topology JSON and output privately.
 PartitionGuard remains a separate boot-scoped identity/usage observation;
 StorageDrift is not a substitute for it. No remote or production grant.
 
+## FileSystemIQ — filesystem constraints on partition plans
+
+    ucli storage filesystem-evidence PATH
+    ucli storage filesystem-assess GEOMETRY_PATH REQUEST_PATH EVIDENCE_PATH EXPECTED_PLAN_SHA256 EXPECTED_EVIDENCE_SHA256
+
+Strict caller-supplied evidence schema: schema_version (1), baseline_sha256
+(from the reviewed partition plan), partition_id, filesystem_type
+(ext4, xfs, btrfs, unknown), layout (direct-single-device, stacked,
+multi-device, unknown), filesystem_bytes (positive byte count of actual
+filesystem extent or null), mount_state (unmounted, mounted-rw,
+mounted-ro, unknown), integrity_state (checked-clean, dirty, unknown).
+The evidence command validates the record and returns its canonical hash;
+retain both plan and evidence hashes independently. This does not verify
+the asserted filesystem, target, clean state or provenance.
+
+Assessment only covers existing-partition resize/delete, preserving start.
+It checks old/new byte capacity and actual reported filesystem extent,
+not used/free space or an estimated minimum. Unknown/stacked/multi-device
+layouts, unknown/dirty integrity, mounted targets, inconsistent size and
+deletion are blockers. For partition expansion, the filesystem may grow
+only after underlying capacity expands. For shrink where the current
+filesystem exceeds the projected partition, ext4 requires a separately
+qualified offline shrink and Btrfs a separately qualified mounted shrink;
+both require post-operation size evidence and a fresh reviewed plan.
+XFS filesystem shrink is not qualified in this initial profile. If the
+existing filesystem already fits, no filesystem resize is inferred,
+including for XFS; that is not authorization to shrink the partition.
+Ext4 growth requires separately qualified tooling; XFS and Btrfs growth
+use a separate mounted-filesystem stage in this profile. Other features,
+versions, journal/recovery states and platform specifics are unqualified.
+
+Reference semantics: [resize2fs(8)](https://man7.org/linux/man-pages/man8/resize2fs.8.html),
+[xfs_growfs(8)](https://man7.org/linux/man-pages/man8/xfs_growfs.8.html),
+[Btrfs resize](https://btrfs.readthedocs.io/en/latest/Resize.html).
+No commands to execute resize, format, mount or modify media. Exit 0 is
+only absence of modeled blockers on caller-supplied assertions; 1 means
+blockers or refusal, 2 syntax. No filesystem probe or minimum-size
+validation is performed. No actual target admission, execution,
+signature or remote grant. Retain records privately.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
