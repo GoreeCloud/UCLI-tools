@@ -53,7 +53,7 @@ def receipt(kind, status, **fields):
                 hostile_workload_qualified=False, **fields)
 
 
-def _private_bytes(path, expected):
+def _private_bytes(path, expected, *, binary=False):
     if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError("lowercase SHA-256 required")
     observed = Path(path).lstat()
@@ -74,7 +74,8 @@ def _private_bytes(path, expected):
                 or _identity(Path(path).lstat()) != _identity(after)
                 or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), expected)):
             raise ValueError("input changed or digest mismatch")
-    data.decode("utf-8")
+    if not binary:
+        data.decode("utf-8")
     return data
 
 
