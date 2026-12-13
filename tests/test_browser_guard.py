@@ -28,10 +28,10 @@ def synthetic_png():
 class ContractTests(unittest.TestCase):
     def test_distinct_fixed_resource_profile(self):
         unit = "ucli-resource-"+"a"*32+".service"
-        cmd = guard._command(unit,["bwrap"],profile="browserguard-v1")
-        for value in ("MemoryMax=1024M","MemorySwapMax=0","TasksMax=128","CPUQuota=200%","RuntimeMaxSec=30s","KillMode=control-group","NoNewPrivileges=yes","LimitFSIZE=4194304"):
+        cmd = guard._command(unit,["bwrap"],profile="browserguard-v2")
+        for value in ("MemoryMax=1024M","MemorySwapMax=0","TasksMax=256","CPUQuota=200%","RuntimeMaxSec=30s","KillMode=control-group","NoNewPrivileges=yes","LimitFSIZE=4194304"):
             self.assertIn("--property="+value,cmd)
-        self.assertIn("browserguard-v1",cmd)
+        self.assertIn("browserguard-v2",cmd)
         self.assertNotIn("--property=MemoryMax=128M",cmd)
         with self.assertRaises(ValueError):
             guard._command(unit,["bwrap"],profile="unrestricted")
@@ -66,7 +66,7 @@ class ContractTests(unittest.TestCase):
         self.assertIn("--file",args)
         self.assertNotIn("--no-sandbox",args)
         self.assertEqual(data,b"fixture")
-        self.assertEqual(run.call_args.kwargs,{"timeout":40,"profile":"browserguard-v1"})
+        self.assertEqual(run.call_args.kwargs,{"timeout":40,"profile":"browserguard-v2"})
         with patch.object(browser_system,"_verify",side_effect=[None,ValueError("drift")]), patch.object(lab,"_base",return_value=["bwrap"]), patch.object(guard,"_run_isolated",return_value=("complete",b"data")):
             with self.assertRaises(ValueError):
                 bg._run(b"fixture","a"*64,"pdf")

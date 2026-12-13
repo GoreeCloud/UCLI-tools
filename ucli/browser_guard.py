@@ -46,8 +46,8 @@ sys.stdout.buffer.write(data)
 
 def _receipt(kind, status, **fields):
     return lab.receipt(kind, status, runtime_profile="system-chromium-v1",
-                       resource_profile="browserguard-v1", memory_max_bytes=1073741824,
-                       tasks_max=128, swap_max_bytes=0, cpu_quota_percent=200,
+                       resource_profile="browserguard-v2", memory_max_bytes=1073741824,
+                       tasks_max=256, swap_max_bytes=0, cpu_quota_percent=200,
                        resource_admission_verified=status == "complete",
                        native_sandbox_independently_verified=False, provenance_verified=False,
                        **fields)
@@ -73,7 +73,7 @@ def _run(data, expected, mode="dom"):
 
 
 def _execute(args, data):
-    return guard._run_isolated(args, data, timeout=40, profile="browserguard-v1")
+    return guard._run_isolated(args, data, timeout=40, profile="browserguard-v2")
 
 
 def fixture(browser_sha256):

@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -74,6 +74,8 @@ def parser():
     add(br,"guarded-render","render reviewed HTML under browser resource limits",browser_guard.render,("path","expected_sha256","browser_sha256"))
     add(br,"capture-png","create new private PNG from reviewed HTML under browser resource limits",browser_guard.png,("path","expected_sha256","browser_sha256","output"))
     add(br,"capture-pdf","create new private PDF from reviewed HTML under browser resource limits",browser_guard.pdf,("path","expected_sha256","browser_sha256","output"))
+    add(br,"inspect","inspect bounded structural metadata from a guarded DOM snapshot",browser_inspect.inspect,("path","expected_sha256","browser_sha256"))
+    add(br,"automate","run pinned structural assertions against one guarded DOM snapshot",browser_inspect.automate,("path","expected_sha256","browser_sha256","plan_path","plan_sha256"))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
     q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
@@ -116,7 +118,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf, browser_inspect.inspect, browser_inspect.automate) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1

@@ -29,7 +29,7 @@ PROPERTIES = (
     "UMask=0077",
 )
 BROWSER_PROPERTIES = (
-    "MemoryMax=1024M", "MemorySwapMax=0", "TasksMax=128", "CPUQuota=200%",
+    "MemoryMax=1024M", "MemorySwapMax=0", "TasksMax=256", "CPUQuota=200%",
     "RuntimeMaxSec=30s", "TimeoutStartSec=5s", "TimeoutStopSec=2s",
     "KillMode=control-group", "SendSIGKILL=yes", "NoNewPrivileges=yes",
     "LimitFSIZE=4194304", "LimitCORE=0", "LimitCPU=20", "LimitNOFILE=512",
@@ -43,7 +43,7 @@ try:
     unit = sys.argv[1]
     memory, tasks, numerator, denominator = {
         'resourceguard-v1': (134217728, 24, 1, 2),
-        'browserguard-v1': (1073741824, 128, 2, 1),
+        'browserguard-v2': (1073741824, 256, 2, 1),
     }[sys.argv[2]]
     lines = pathlib.Path('/proc/self/cgroup').read_text().splitlines()
     groups = [line[3:] for line in lines if line.startswith('0::')]
@@ -87,7 +87,7 @@ def _command(unit, args, *, profile="resourceguard-v1"):
         raise ValueError("invalid transient unit")
     cmd = [str(RUN), "--user", "--quiet", "--wait", "--pipe", "--collect",
            "--service-type=exec", "--unit=" + unit, "--expand-environment=no"]
-    properties = {"resourceguard-v1": PROPERTIES, "browserguard-v1": BROWSER_PROPERTIES}.get(profile)
+    properties = {"resourceguard-v1": PROPERTIES, "browserguard-v2": BROWSER_PROPERTIES}.get(profile)
     if properties is None:
         raise ValueError("unknown resource profile")
     for setting in properties:
@@ -143,11 +143,11 @@ def _run(data, stage=None, timeout=30):
 
 def _run_isolated(args, data, *, timeout, profile="resourceguard-v1"):
     """Internal fixed-profile runner; callers build admitted command arguments."""
-    if profile not in ("resourceguard-v1", "browserguard-v1"):
+    if profile not in ("resourceguard-v1", "browserguard-v2"):
         raise ValueError("unknown profile")
-    if not 0 < timeout <= (40 if profile == "browserguard-v1" else 30):
+    if not 0 < timeout <= (40 if profile == "browserguard-v2" else 30):
         raise ValueError("invalid execution deadline")
-    output_limit = BROWSER_OUTPUT if profile == "browserguard-v1" else lab.MAX_OUTPUT
+    output_limit = BROWSER_OUTPUT if profile == "browserguard-v2" else lab.MAX_OUTPUT
     env = _environment()
     unit = "ucli-resource-" + uuid.uuid4().hex + ".service"
     command = _command(unit, args, profile=profile)
