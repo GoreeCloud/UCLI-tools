@@ -317,6 +317,36 @@ No general recovery, physical disk, filesystem recovery, data carving,
 or repair authorization. See [UEFI GPT specification](https://uefi.org/specs/UEFI/2.10_A/05_GUID_Partition_Table_Format.html)
 and [sgdisk(8)](https://manpages.debian.org/trixie/gdisk/sgdisk.8.en.html).
 
+## RecoveryLab — backup assessment and synthetic recovery lifecycle
+
+    ucli storage recovery-assess PATH SECTOR_BYTES MANIFEST_PATH EXPECTED_SHA256
+    ucli storage recovery-selftest
+
+Linux regular image only, up to 256 MiB, 512/4096 logical sectors. Validate
+the retained CloneEngine manifest pin before image I/O. Observe full logical
+bytes and GPT diagnosis through the same anchored inode; repeat the entire
+composite observation. Exit 0 only when whole and chunk hashes, length,
+healthy redundant GPT and protective MBR all match the modeled requirements.
+Exit 1 mismatch/degradation/refusal, 2 syntax. Matching a manifest of a
+degraded GPT image does not pass. Healthy GPT alone does not pass when
+payload differs. The observation is not atomic, authenticates no provenance
+and verifies neither filesystem health, separate failure domains nor the
+recovery destination. No recovery or mutation authority.
+
+Fixed non-root synthetic recovery uses the existing trusted native GPT
+backend and SafeExec reviewed-copy engine on private 16 MiB files only.
+Retain an original manifest, create and verify the backup, damage both GPT
+headers and a payload byte in a separate copy, detect loss of both tables,
+restore from the verified backup to a new synthetic file, and independently
+verify exact original content and healthy GPT, including native verification.
+Corrupt another backup copy's payload while preserving valid GPT; refuse
+before copy planning and verify no proposed destination exists. Preserve
+the source, backup and damaged inputs until ordinary scratch cleanup.
+No arbitrary-target restoration, actual filesystem mount/repair, remote
+execution, persistent backup service or disaster-recovery guarantee.
+Separate SafeExec correction #76 remains an arbitrary-data admission
+dependency. Abrupt exit may leave private synthetic scratch.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
