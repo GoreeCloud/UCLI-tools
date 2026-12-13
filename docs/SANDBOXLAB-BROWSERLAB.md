@@ -37,3 +37,29 @@ The existing browser cache was refused for group-writable directories. A separat
 ## Governance and next gates
 
 Static UCLI registry only. Mesh, Identity, Wardveil/GoreeShield and applicable UI/terminal integration qualification remains incomplete. No Open Sync state in this stateless preview. Anchor/production eligibility blocked. Before expanding to untrusted workloads or server/AI execution, establish independent threat review, aggregate resource enforcement, artifact policies, a supported browser sandbox environment, real rendering tests, reviewed runtime provenance, and scoped identity/Mesh contracts. Rollback through a reviewed source revert; no installation or service migration is part of this change.
+
+## ResourceGuard and BrowserLab diagnostics — continuation
+
+New owner-local commands (same reviewed-source Python invocation):
+
+| Command | Result |
+| --- | --- |
+| `ucli sandbox guarded-probe` | Actual fixed namespace probe inside a transient user-systemd resource profile |
+| `ucli sandbox guarded-python SCRIPT EXPECTED_SHA256` | Reviewed private Python under the same verified resource profile |
+| `ucli sandbox guarded-run PLAN EXPECTED_SHA256` | Existing fixed native pipeline; every sequential stage receives a fresh resource-limited service and a shared execution deadline |
+| `ucli browser doctor` | Fixed offline observation of nested user-namespace compatibility; does not start Chromium |
+
+ResourceGuard is opt-in, Linux-only, non-root, cgroup v2 plus an existing authorized user systemd manager. Each execution creates a unique ephemeral service using trusted system-owned executables; does not install or enable anything. A fixed pre-exec program reads the actual new service cgroup, confirms memory.max <= 128 MiB, memory.swap.max = 0, pids.max <= 24, CPU quota <= 50% of one logical CPU, NoNewPrivs and zero effective capabilities before entering the existing Bubblewrap boundary. It refuses unsupported controls and never falls back to unguarded execution. Systemd applies 20-second service lifetime, five-second start timeout, two-second stop timeout, control-group cleanup, per-process CPU/file/descriptor limits and private umask. Each output stream must stay below 1 MiB; the service file-size limit is 1 MiB. The outer client has a 30-second timeout for individual jobs; a guarded pipeline shares a 20-second execution deadline. Admission/readback and bounded cleanup may extend total wall time. Results are withheld on any failed stage, deadline, failed admission or unconfirmed cleanup. Unit status and empty cgroup/PID metadata are read back; a randomly named unit must be absent before creation. Uncertain cleanup requires owner inspection, never automatic unguarded retry. No assertion of complete kernel attack, disk/I/O, multi-tenant, or remote workload containment.
+
+Actual Home Server testing: all 19 resource-specific tests passed, including kernel-backed cgroup admission, reviewed Python, guarded native sort/dedup/count (returned 2), bounded thread creation refusal, deliberate allocation above the 128 MiB cgroup rejected, oversized output rejected, a synthetic shortened service lifetime test stopped a sleeping workload, and no matching transient services remained. The full suite with both opt-in runtime test flags enabled ran 408 tests, zero failures or skips. The first run identified two safety test failures (the stricter pre-creation and inactive-state checks had not been persisted); corrected those checks, then reran without relaxing assertions. Unit admission requires absence, and loaded/inactive cleanup requires explicit empty control-group and zero PID fields.
+
+Browser diagnostic on the same host reports `uid-map-denied`, `nested_userns_available=false`, `apparmor_enforcement_observed=true`, `browser_launch_verified=false`. The actual fixed `unshare --user --map-root-user` inside the browser profile failed writing /proc/self/uid_map with Operation not permitted. The active profile was enforced; the exact policy rule responsible is not independently proven. Host unprivileged namespaces are enabled; this is not evidence that global security settings should be changed. No profile, kernel, privilege or browser flag change. Chromium rendering remains blocked; no alternative unsandboxed browser path. Next qualify a supported native browser profile with independently reviewed security controls on an authorized disposable environment. No browser, server, Mesh or production admission follows from the diagnostic.
+
+Reproduction (reviewed checkout, authorized Linux fixture only):
+```sh
+python3 -B -m ucli sandbox guarded-probe
+python3 -B -m ucli browser doctor
+UCLI_RESOURCE_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -p test_resource_guard.py -v
+UCLI_SANDBOX_RUNTIME_TESTS=1 UCLI_RESOURCE_RUNTIME_TESTS=1 python3 -B -m unittest discover -s tests -q
+```
+Browser doctor exits 1 for denied/unsupported compatibility. The runtime tests require a functioning user systemd manager, cgroup v2 and Bubblewrap; they intentionally create only short-lived synthetic units. No service deployment or dependency installation. Four new registry entries remain Mesh-unqualified with no remote execution. MIPS/Anchor, provenance, security review, signed release and browser acceptance gates remain open. Rollback via reviewed source revert; no durable job state to migrate.

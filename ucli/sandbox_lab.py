@@ -251,6 +251,53 @@ def pipeline_run(path, expected_sha256):
         return receipt(kind, "unavailable-or-refused", stages_completed=completed)
 
 
+BROWSER_PROFILE_PROBE = b"""import pathlib, socket, subprocess
+status = dict(line.split(':', 1) for line in pathlib.Path('/proc/self/status').read_text().splitlines() if ':' in line)
+assert status['NoNewPrivs'].strip() == '1'
+assert int(status['CapEff'].strip(),16) == 0
+assert socket.if_nameindex() == [(1, 'lo')]
+assert not pathlib.Path('/home').exists()
+profile = pathlib.Path('/proc/self/attr/current')
+enforced = False
+try:
+    enforced = profile.read_text().strip().endswith('(enforce)')
+except OSError:
+    pass
+p = subprocess.run(['/usr/bin/unshare','--user','--map-root-user','/usr/bin/true'],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.PIPE, timeout=3)
+if p.returncode == 0:
+    state = 'nested-userns-available'
+elif b'uid_map' in p.stderr and b'Operation not permitted' in p.stderr:
+    state = 'uid-map-denied'
+else:
+    state = 'nested-userns-unavailable'
+print(state + (' enforced' if enforced else ' unknown'))
+"""
+
+
+def browser_doctor():
+    """Fixed compatibility observation; never changes host or browser settings."""
+    kind = "headless-browser-profile-diagnostic"
+    try:
+        status, raw = _execute(_base(browser=True) + ["--remount-ro", "/", "--",
+                               "/usr/bin/python3", "-I", "-B", "-"],
+                               BROWSER_PROFILE_PROBE, timeout=8)
+        if status != "complete":
+            return receipt(kind, status, browser_launch_verified=False)
+        states = ("nested-userns-available", "uid-map-denied", "nested-userns-unavailable")
+        for state in states:
+            for profile in ("enforced", "unknown"):
+                if raw == (state + " " + profile + "\n").encode():
+                    return receipt(kind, "complete" if state == states[0] else state,
+                                   nested_userns_available=state == states[0],
+                                   apparmor_enforcement_observed=profile == "enforced",
+                                   browser_launch_verified=False)
+        return receipt(kind, "unexpected-result", browser_launch_verified=False)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return receipt(kind, "unavailable-or-refused", browser_launch_verified=False)
+
+
 def _runtime_digest(root):
     """Fingerprint a reviewed, quiescent, private Chromium tree; not a signature."""
     root = Path(root)

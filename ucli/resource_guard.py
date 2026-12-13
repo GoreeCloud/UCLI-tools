@@ -1,0 +1,212 @@
+"""ResourceGuard: opt-in transient owner-local cgroup-bounded SandboxLab.
+
+Uses the existing user systemd manager, never installs or enables units.
+A fixed pre-exec check refuses to start bwrap without effective controls.
+Not an adversarial execution service or a claim about host kernel security.
+"""
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import stat
+import sys
+import tempfile
+import time
+import uuid
+
+from . import sandbox_lab as lab
+
+RUN = Path("/usr/bin/systemd-run")
+CTL = Path("/usr/bin/systemctl")
+MEMORY = 128 * 1024 * 1024
+TASKS = 24
+PROPERTIES = (
+    "MemoryMax=128M", "MemorySwapMax=0", "TasksMax=24", "CPUQuota=50%",
+    "RuntimeMaxSec=20s", "TimeoutStartSec=5s", "TimeoutStopSec=2s",
+    "KillMode=control-group", "SendSIGKILL=yes", "NoNewPrivileges=yes",
+    "LimitFSIZE=1048576", "LimitCORE=0", "LimitCPU=15", "LimitNOFILE=512",
+    "UMask=0077",
+)
+# This program is fixed source, never read from an input file. It runs in
+# the newly created cgroup before the existing isolated profile starts.
+ADMISSION = """import os, pathlib, sys
+try:
+    unit = sys.argv[1]
+    lines = pathlib.Path('/proc/self/cgroup').read_text().splitlines()
+    groups = [line[3:] for line in lines if line.startswith('0::')]
+    if len(groups) != 1:
+        raise ValueError()
+    rel = pathlib.PurePosixPath(groups[0])
+    if not rel.is_absolute() or '..' in rel.parts or rel.name != unit:
+        raise ValueError()
+    root = pathlib.Path('/sys/fs/cgroup').joinpath(*rel.parts[1:])
+    def number(name):
+        return int((root / name).read_text().strip())
+    quota, period = map(int, (root / 'cpu.max').read_text().split())
+    if (not 0 < number('memory.max') <= 134217728 or number('memory.swap.max') != 0
+        or not 0 < number('pids.max') <= 24 or not 0 < quota * 2 <= period):
+        raise ValueError()
+    status = dict(line.split(':', 1) for line in pathlib.Path('/proc/self/status').read_text().splitlines() if ':' in line)
+    if os.getuid() == 0 or status['NoNewPrivs'].strip() != '1' or int(status['CapEff'].strip(),16):
+        raise ValueError()
+except (OSError, ValueError, KeyError):
+    sys.exit(71)
+os.execve(sys.argv[2], sys.argv[2:], {'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+"""
+
+
+def _environment():
+    if sys.platform != "linux" or os.getuid() == 0:
+        raise ValueError("non-root Linux required")
+    lab._trusted_binary(RUN, 0)
+    lab._trusted_binary(CTL, 0)
+    path = Path("/run/user") / str(os.getuid())
+    # Do not search arbitrary session sockets or inherit an alternate bus.
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError("private user runtime directory required")
+    return {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
+            "XDG_RUNTIME_DIR": str(path)}
+
+
+def _command(unit, args):
+    if not re.fullmatch(r"ucli-resource-[0-9a-f]{32}\.service", unit):
+        raise ValueError("invalid transient unit")
+    cmd = [str(RUN), "--user", "--quiet", "--wait", "--pipe", "--collect",
+           "--service-type=exec", "--unit=" + unit, "--expand-environment=no"]
+    for setting in PROPERTIES:
+        cmd += ["--property=" + setting]
+    return cmd + ["--", "/usr/bin/env", "-i", "/usr/bin/python3", "-I", "-B",
+                  "-c", ADMISSION, unit, *args]
+
+
+def _gone(unit, env, *, require_absent=False):
+    # Readback only. No reliance on systemd-run's exit code as proof of cleanup.
+    result = subprocess.run([str(CTL), "--user", "show", unit,
+                             "-p", "LoadState", "-p", "ActiveState",
+                             "-p", "ControlGroup", "-p", "MainPID", "-p", "ControlPID"],
+                            stdin=subprocess.DEVNULL, capture_output=True, env=env,
+                            cwd="/", timeout=3, check=False)
+    values = dict(line.split("=", 1) for line in result.stdout.decode("utf-8").splitlines()
+                  if "=" in line)
+    if result.returncode != 0 or values.get("ActiveState") != "inactive":
+        return False
+    if values.get("LoadState") == "not-found":
+        return (values.get("ControlGroup", "") == ""
+                and values.get("MainPID", "0") == "0"
+                and values.get("ControlPID", "0") == "0")
+    return (not require_absent and values.get("LoadState") == "loaded"
+            and values.get("ControlGroup") == ""
+            and values.get("MainPID") == "0" and values.get("ControlPID") == "0")
+
+def _cleanup(unit, env):
+    try:
+        if _gone(unit, env):
+            return True
+        # Only the uniquely named unit created by this invocation.
+        subprocess.run([str(CTL), "--user", "stop", unit], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+                       cwd="/", timeout=5, check=False)
+        return _gone(unit, env)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def _run(data, stage=None, timeout=30):
+    env = _environment()
+    if stage is None:
+        operation = ("/usr/bin/python3", "-I", "-B", "-")
+    elif stage in lab.OPERATIONS:
+        operation = lab.OPERATIONS[stage]
+    else:
+        raise ValueError("unsupported guarded stage")
+    if not 0 < timeout <= 30:
+        raise ValueError("invalid execution deadline")
+    args = lab._base() + ["--remount-ro", "/", "--", *operation]
+    unit = "ucli-resource-" + uuid.uuid4().hex + ".service"
+    command = _command(unit, args)
+    if not _gone(unit, env, require_absent=True):
+        return "unit-admission-failed", b""
+    status, raw = "engine-failed", b""
+    with tempfile.TemporaryFile() as stdin, tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+        stdin.write(data)
+        stdin.seek(0)
+        try:
+            p = subprocess.run(command, stdin=stdin, stdout=stdout, stderr=stderr,
+                               cwd="/", env=env, close_fds=True, start_new_session=True,
+                               timeout=timeout, check=False, preexec_fn=lab._limits)
+            if max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size) >= lab.MAX_OUTPUT:
+                status = "output-limit"
+            elif p.returncode == 71:
+                status = "resource-admission-failed"
+            elif p.returncode == 0:
+                stdout.seek(0)
+                raw = stdout.read(lab.MAX_OUTPUT + 1)
+                status = "complete" if len(raw) < lab.MAX_OUTPUT else "output-limit"
+        except subprocess.TimeoutExpired:
+            status = "timeout"
+        except OSError:
+            status = "unavailable-or-refused"
+        finally:
+            cleaned = _cleanup(unit, env)
+        if not cleaned:
+            return "cleanup-unconfirmed", b""
+        return status, raw if status == "complete" else b""
+
+
+def _receipt(kind, status, **fields):
+    return lab.receipt(kind, status, resource_profile="resourceguard-v1",
+                       memory_max_bytes=MEMORY, swap_max_bytes=0, tasks_max=TASKS,
+                       cpu_quota_percent=50, resource_admission_verified=status == "complete",
+                       **fields)
+
+
+def probe():
+    kind = "sandbox-resource-guard-probe"
+    try:
+        status, raw = _run(lab.PROBE)
+        if status == "complete" and raw != b"ucli-isolation-probe-v1\n":
+            status = "unexpected-result"
+        return _receipt(kind, status)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return _receipt(kind, "unavailable-or-refused")
+
+
+def python_reviewed(path, expected_sha256):
+    kind = "sandbox-resource-guard-python"
+    try:
+        if sys.platform != "linux" or os.getuid() == 0:
+            raise ValueError("non-root Linux required")
+        data = lab._private_bytes(path, expected_sha256)
+        status, raw = _run(data)
+        if status != "complete":
+            return _receipt(kind, status)
+        return _receipt(kind, status, input_sha256=expected_sha256,
+                        stdout_sha256=hashlib.sha256(raw).hexdigest(),
+                        stdout=raw.decode("utf-8"))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return _receipt(kind, "unavailable-or-refused")
+
+
+def pipeline_run(path, expected_sha256):
+    kind = "sandbox-resource-guard-pipeline"
+    completed = 0
+    try:
+        data, stages = lab._load_plan(path, expected_sha256)
+        deadline = time.monotonic() + lab.DEADLINE
+        for stage in stages:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return _receipt(kind, "timeout", stages_completed=completed)
+            status, data = _run(data, stage=stage, timeout=remaining)
+            if status != "complete":
+                return _receipt(kind, status, stages_completed=completed)
+            completed += 1
+            if time.monotonic() >= deadline:
+                return _receipt(kind, "timeout", stages_completed=completed)
+        return _receipt(kind, "complete", plan_sha256=expected_sha256,
+                        stages_completed=completed, stdout_sha256=hashlib.sha256(data).hexdigest(),
+                        stdout=data.decode("utf-8"))
+    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
+        return _receipt(kind, "unavailable-or-refused", stages_completed=completed)
