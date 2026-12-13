@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect, sandbox_workspace
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -62,6 +62,9 @@ def parser():
     add(sb,"guarded-run","execute a reviewed fixed-operation pipeline under verified resource limits",resource_guard.pipeline_run,("path","expected_sha256"))
     add(sb,"record","execute reviewed guarded pipeline and return digest-only witness",sandbox_replay.record,("path","expected_sha256"))
     add(sb,"replay","explicitly replay guarded pipeline and compare pinned witness",sandbox_replay.replay,("path","expected_sha256","receipt_path","expected_receipt_sha256"))
+    add(sb,"workspace-plan","validate pinned private text inputs and workspace DAG without execution",sandbox_workspace.preview,("root","plan_path","plan_sha256"))
+    add(sb,"workspace-run","execute fixed file operations in private ephemeral workspace",sandbox_workspace.run,("root","plan_path","plan_sha256"))
+    add(sb,"workspace-export","reexecute reviewed workspace and exclusively publish pinned text result",sandbox_workspace.export,("root","plan_path","plan_sha256","result_sha256","output"))
     br=group("browser","owner-local offline Chromium; development only")
     add(br,"doctor","observe nested namespace compatibility without launching a browser",sandbox_lab.browser_doctor)
     add(br,"inventory","fingerprint private enrolled Chromium runtime",sandbox_lab.browser_inventory,("runtime_dir",))
@@ -118,7 +121,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf, browser_inspect.inspect, browser_inspect.automate) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf, browser_inspect.inspect, browser_inspect.automate, sandbox_workspace.preview, sandbox_workspace.run, sandbox_workspace.export) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
