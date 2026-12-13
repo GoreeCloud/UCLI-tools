@@ -177,7 +177,7 @@ class StorageTests(unittest.TestCase):
 
     def test_registry_deny_remote(self):
         found = [x for x in registry.catalog()['capabilities'] if x['id'].startswith('ucli.storage.')]
-        self.assertEqual(len(found), 11)
+        self.assertEqual(len(found), 13)
         for row in found:
             self.assertEqual(row['mesh']['state'], 'required-unqualified')
             self.assertFalse(row['remote_execution_allowed'])

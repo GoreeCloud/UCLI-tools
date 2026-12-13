@@ -153,6 +153,34 @@ activity can escape detection. No claim of unused or safe-to-modify
 media; use only trusted kernel, procfs, sysfs and udev configuration.
 Devices lacking compatible aliases or diskseq are refused.
 
+## StorageDrift — retained topology comparison
+
+    ucli storage drift-compare BASELINE_PATH CURRENT_PATH EXPECTED_SHA256
+    ucli storage drift-live BASELINE_PATH EXPECTED_SHA256
+
+Retain the JSON emitted by storage inventory in a private trusted local
+directory, and independently retain its topology_sha256 before making
+changes. Compare another retained inventory or obtain a fresh local
+inventory. Both inputs must have the exact v1 topology envelope,
+canonical kernel-name order, valid row fields and bounds, unique device
+numbers, consistent partition parent/extent relationships, and matching
+internal SHA-256. The baseline must also match the independently retained
+digest. Linux file loading uses the existing 256 KiB record limit and
+regular-inode admission. The comparison supports at most 512 rows.
+
+Output distinguishes added and removed kernel names and changed field
+names for records correlated by kernel name; it flags major/minor changes
+without claiming device replacement. Exit 0 means no recorded differences,
+1 means differences or refusal, 2 syntax. No device payload reads,
+automatic baseline persistence, changes, or remediation. A digest cannot
+authenticate record provenance, host, boot, or persistent hardware identity;
+same-name devices can be reused and identical observations can hide
+intervening changes. Do not infer persistent device identity or capacity
+aggregation from these records. Compare only caller-verified observations
+from the intended host. Retain topology JSON and output privately.
+PartitionGuard remains a separate boot-scoped identity/usage observation;
+StorageDrift is not a substitute for it. No remote or production grant.
+
 ## Offline model schema v1
 
 Use invented identifiers in private, trusted, quiescent Linux directories.
