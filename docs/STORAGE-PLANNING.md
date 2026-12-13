@@ -9,6 +9,7 @@ MountGuard, SafeExec and ProofEngine where applicable. No new dependency.
 
 | Command | Purpose |
 | --- | --- |
+| ucli storage image-audit PATH SECTOR_BYTES | TableInspector: audit GPT metadata on a regular image |
 | ucli storage inventory | Linux sysfs block topology, two matching observations |
 | ucli storage atlas PATH | Validate caller-supplied geometry and find free extents |
 | ucli storage plan PATH REQUEST_PATH | Simulate create, delete or resize |
@@ -31,6 +32,33 @@ sum their sizes. The two samples are not atomic or proof against hotplug,
 kernel stalls or a privileged hostile host. No GPT/MBR usable bounds,
 filesystem size, mount state, RAID/LVM membership, free disk space or
 mutability can be inferred. Keep topology output private.
+
+## TableInspector: GPT image metadata audit
+
+Use only a trusted quiescent regular image file, not a device node:
+
+    python3 -B -m ucli storage image-audit PRIVATE_IMAGE.img 512
+
+The initial Linux-only profile checks protective MBR, GPT 1.0 headers and
+CRC32, canonical primary/backup table positions, 128-byte entries, 128-4096
+slots (at most 128 populated), both table CRCs and exact table agreement.
+Logical sectors must be specified explicitly as 512 or 4096 bytes.
+It rejects overlapping extents, duplicate/zero partition GUIDs, bad bounds,
+hybrid MBR, truncation and inconsistent copies. It does not support legacy
+MBR, noncanonical layouts or repairing a damaged copy. This intentionally
+strict subset can reject otherwise usable images. Source: [UEFI GPT disk
+layout, chapter 5](https://uefi.org/specs/UEFI/2.10/05_GUID_Partition_Table_Format.html).
+
+Linux O_PATH and trusted procfs anchor a regular inode before read access;
+no device I/O or write operations. Two unbuffered bounded metadata reads
+must agree, with file metadata and pathname identity unchanged. Use only
+trusted local filesystems and parent directories; no hostile mount or
+kernel qualification. No full-image hashing, filesystem payload reading,
+persistent target identity, bootability, provenance, authorization or
+recoverability guarantee. The returned metadata hash is not a digital
+signature. Partition IDs are slot numbers; names and GUIDs are omitted.
+Treat the returned geometry and digest as private advisory observations.
+No automatic conversion into an executable partition operation.
 
 ## Offline model schema v1
 

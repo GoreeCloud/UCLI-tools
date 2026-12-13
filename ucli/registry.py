@@ -36,6 +36,7 @@ CAPABILITIES = (
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
+    Capability("ucli.storage.image-audit", ("storage", "image-audit"), ("path", "sector_bytes"), "local-read", "linux-only", scope="owner-local-gpt-image-metadata"),
     Capability("ucli.storage.inventory", ("storage", "inventory"), (), "local-read", "linux-only", scope="owner-local-kernel-topology"),
     Capability("ucli.storage.atlas", ("storage", "atlas"), ('path',), "local-read", "linux-only", scope="owner-local-advisory-storage"),
     Capability("ucli.storage.plan", ("storage", "plan"), ('path', 'request_path'), "local-read", "linux-only", scope="owner-local-advisory-storage"),
