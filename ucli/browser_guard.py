@@ -191,12 +191,16 @@ def _publish(fd, name, raw, *, parent=None):
     stage = ".ucli-capture-" + uuid.uuid4().hex
     created = False
     linked = False
-    try:
+    staged_identity = None
+
+    def publish():
+        nonlocal created, linked, staged_identity
         if parent is not None and not _directory_current(fd, parent):
             return "destination-refused"
         file_fd = os.open(stage, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd)
         created = True
         with os.fdopen(file_fd, "w+b") as stream:
+            staged_identity = os.fstat(stream.fileno())
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
@@ -223,15 +227,24 @@ def _publish(fd, name, raw, *, parent=None):
             if stream.read(len(raw)+1) != raw:
                 return "publication-unconfirmed"
         return "complete"
+
+    try:
+        status = publish()
     except (OSError, ValueError):
-        return "publication-unconfirmed" if linked else "destination-refused"
+        status = "publication-unconfirmed" if linked else "destination-refused"
     finally:
         if created:
-            # Only the unique stage owned by this invocation; no final deletion.
+            # Never delete a replacement inode or the final destination.
+            # A failed cleanup is distinct from an ordinary refusal.
             try:
+                current = os.stat(stage, dir_fd=fd, follow_symlinks=False)
+                if staged_identity is None or not os.path.samestat(staged_identity, current):
+                    raise ValueError("staging identity unconfirmed")
                 os.unlink(stage, dir_fd=fd)
-            except OSError:
-                pass
+                os.fsync(fd)
+            except (OSError, ValueError):
+                status = "publication-unconfirmed" if linked else "stage-cleanup-unconfirmed"
+    return status
 
 
 def capture(path, expected_sha256, browser_sha256, output, mode):

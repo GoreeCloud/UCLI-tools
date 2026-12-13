@@ -45,7 +45,9 @@ class ResourceContractTests(unittest.TestCase):
     def test_cleanup_requires_actual_inactive_readback(self):
         unit = "ucli-resource-" + "a"*32 + ".service"
         for text, expected in (
-                ("LoadState=not-found\nActiveState=inactive\n", True),
+                ("LoadState=not-found\nActiveState=inactive\n", False),
+                ("LoadState=not-found\nActiveState=inactive\nControlGroup=\nMainPID=0\nControlPID=0\n", True),
+                ("LoadState=not-found\nActiveState=active\nActiveState=inactive\nControlGroup=\nMainPID=0\nControlPID=0\n", False),
                 ("LoadState=loaded\nActiveState=inactive\n", False),
                 ("LoadState=loaded\nActiveState=inactive\nControlGroup=\nMainPID=0\nControlPID=0\n", True),
                 ("LoadState=loaded\nActiveState=active\n", False),
@@ -126,6 +128,22 @@ class ResourceLocalTests(unittest.TestCase):
         with patch.object(guard,"_environment",return_value={}), patch.object(lab,"_base",return_value=["bwrap"]), patch.object(guard,"_gone",return_value=True), patch.object(guard,"_cleanup",return_value=False), patch.object(guard.subprocess,"run",side_effect=run):
             self.assertEqual(guard._run(b"fixture"),("cleanup-unconfirmed",b""))
 
+    def test_output_read_after_cleanup_and_late_limit(self):
+        for late, expected in ((b"settled", ("complete", b"initialsettled")),
+                               (b"x"*lab.MAX_OUTPUT, ("output-limit", b""))):
+            captured = {}
+            def run(cmd, **kw):
+                captured["stdout"] = kw["stdout"]
+                kw["stdout"].write(b"initial")
+                kw["stdout"].flush()
+                return subprocess.CompletedProcess(cmd,0)
+            def cleanup(*args):
+                captured["stdout"].write(late)
+                captured["stdout"].flush()
+                return True
+            with patch.object(guard,"_environment",return_value={}), patch.object(lab,"_base",return_value=["bwrap"]), patch.object(guard,"_gone",return_value=True), patch.object(guard,"_cleanup",side_effect=cleanup), patch.object(guard.subprocess,"run",side_effect=run):
+                self.assertEqual(guard._run(b"fixture"),expected)
+
     def test_unit_collision_fails_before_service_launch(self):
         with patch.object(guard,"_environment",return_value={}), patch.object(lab,"_base",return_value=["bwrap"]), patch.object(guard,"_gone",return_value=False), patch.object(guard.subprocess,"run",side_effect=AssertionError("execution")):
             self.assertEqual(guard._run(b"fixture"),("unit-admission-failed",b""))
@@ -162,6 +180,14 @@ class ResourceRuntimeTests(unittest.TestCase):
         self.assertTrue(result["ok"],result)
         self.assertEqual(result["stages_completed"],3)
         self.assertEqual(result["stdout"].strip(),"2")
+
+    def test_actual_effective_limit_and_umask_refusal(self):
+        for original, altered in (("LimitNOFILE=512", "LimitNOFILE=1024"),
+                                  ("UMask=0077", "UMask=0022")):
+            properties=tuple(altered if p==original else p for p in guard.PROPERTIES)
+            with patch.object(guard,"PROPERTIES",properties):
+                result=guard._run(b"print('must-not-execute')")
+            self.assertEqual(result,("resource-admission-or-engine-refused",b""))
 
     def test_actual_timeout_and_cleanup(self):
         # Shortened test-only transient service lifetime.

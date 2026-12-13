@@ -122,6 +122,31 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(dest.read_bytes(),b"prior")
         self.assertEqual(sorted(p.name for p in self.root.iterdir()),["out.pdf","page.html"])
 
+    def test_failed_staging_cleanup_reported_and_original_preserved(self):
+        dest=self.root/"out.pdf"
+        fd,name=bg._destination(str(dest),"pdf")
+        try:
+            dest.write_bytes(b"prior")
+            with patch.object(bg.os,"unlink",side_effect=PermissionError("simulated stage removal failure")):
+                self.assertEqual(bg._publish(fd,name,b"new"),"stage-cleanup-unconfirmed")
+        finally:
+            os.close(fd)
+        self.assertEqual(dest.read_bytes(),b"prior")
+        stages=list(self.root.glob(".ucli-capture-*"))
+        self.assertEqual(len(stages),1)
+        self.assertEqual(stages[0].read_bytes(),b"new")
+
+    def test_post_link_uncertainty_preserves_final(self):
+        dest=self.root/"out.pdf"
+        fd,name=bg._destination(str(dest),"pdf")
+        try:
+            with patch.object(bg.os,"unlink",side_effect=PermissionError("simulated stage removal failure")):
+                self.assertEqual(bg._publish(fd,name,b"new"),"publication-unconfirmed")
+        finally:
+            os.close(fd)
+        self.assertEqual(dest.read_bytes(),b"new")
+        self.assertEqual(len(list(self.root.glob(".ucli-capture-*"))),1)
+
     def test_destination_symlink_and_wrong_mode(self):
         link=self.root/"alias"
         link.symlink_to(self.root,target_is_directory=True)

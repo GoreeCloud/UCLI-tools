@@ -38,12 +38,12 @@ BROWSER_PROPERTIES = (
 BROWSER_OUTPUT = 4 * 1024 * 1024
 # This program is fixed source, never read from an input file. It runs in
 # the newly created cgroup before the existing isolated profile starts.
-ADMISSION = """import os, pathlib, sys
+ADMISSION = """import os, pathlib, resource, sys
 try:
     unit = sys.argv[1]
-    memory, tasks, numerator, denominator = {
-        'resourceguard-v1': (134217728, 24, 1, 2),
-        'browserguard-v2': (1073741824, 256, 2, 1),
+    memory, tasks, numerator, denominator, file_limit, cpu_limit = {
+        'resourceguard-v1': (134217728, 24, 1, 2, 1048576, 15),
+        'browserguard-v2': (1073741824, 256, 2, 1, 4194304, 20),
     }[sys.argv[2]]
     lines = pathlib.Path('/proc/self/cgroup').read_text().splitlines()
     groups = [line[3:] for line in lines if line.startswith('0::')]
@@ -60,8 +60,15 @@ try:
         or not 0 < number('pids.max') <= tasks or not 0 < quota * denominator <= period * numerator):
         raise ValueError()
     status = dict(line.split(':', 1) for line in pathlib.Path('/proc/self/status').read_text().splitlines() if ':' in line)
-    if os.getuid() == 0 or status['NoNewPrivs'].strip() != '1' or int(status['CapEff'].strip(),16):
+    if (os.getuid() == 0 or status['NoNewPrivs'].strip() != '1'
+        or any(int(status[key].strip(),16) for key in ('CapEff','CapPrm','CapInh'))
+        or int(status['Umask'].strip(),8) != 0o077):
         raise ValueError()
+    for kind, maximum in ((resource.RLIMIT_FSIZE, file_limit), (resource.RLIMIT_CPU, cpu_limit),
+                          (resource.RLIMIT_CORE, 0), (resource.RLIMIT_NOFILE, 512)):
+        soft, hard = resource.getrlimit(kind)
+        if not 0 <= soft <= hard <= maximum:
+            raise ValueError()
 except (OSError, ValueError, KeyError):
     sys.exit(71)
 os.execve(sys.argv[3], sys.argv[3:], {'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
@@ -103,17 +110,22 @@ def _gone(unit, env, *, require_absent=False):
                              "-p", "ControlGroup", "-p", "MainPID", "-p", "ControlPID"],
                             stdin=subprocess.DEVNULL, capture_output=True, env=env,
                             cwd="/", timeout=3, check=False)
-    values = dict(line.split("=", 1) for line in result.stdout.decode("utf-8").splitlines()
-                  if "=" in line)
-    if result.returncode != 0 or values.get("ActiveState") != "inactive":
+    if result.returncode != 0:
         return False
-    if values.get("LoadState") == "not-found":
-        return (values.get("ControlGroup", "") == ""
-                and values.get("MainPID", "0") == "0"
-                and values.get("ControlPID", "0") == "0")
-    return (not require_absent and values.get("LoadState") == "loaded"
-            and values.get("ControlGroup") == ""
-            and values.get("MainPID") == "0" and values.get("ControlPID") == "0")
+    keys = {"LoadState", "ActiveState", "ControlGroup", "MainPID", "ControlPID"}
+    values = {}
+    for line in result.stdout.decode("utf-8").splitlines():
+        key, separator, value = line.partition("=")
+        if not separator or key not in keys or key in values:
+            return False
+        values[key] = value
+    if (set(values) != keys or values["ActiveState"] != "inactive"
+            or values["ControlGroup"] != "" or values["MainPID"] != "0"
+            or values["ControlPID"] != "0"):
+        return False
+    return values["LoadState"] == "not-found" or (
+        not require_absent and values["LoadState"] == "loaded")
+
 
 def _cleanup(unit, env):
     try:
@@ -161,14 +173,12 @@ def _run_isolated(args, data, *, timeout, profile="resourceguard-v1"):
             p = subprocess.run(command, stdin=stdin, stdout=stdout, stderr=stderr,
                                cwd="/", env=env, close_fds=True, start_new_session=True,
                                timeout=timeout, check=False, preexec_fn=lab._limits)
-            if max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size) >= output_limit:
-                status = "output-limit"
-            elif p.returncode == 71:
-                status = "resource-admission-failed"
+            if p.returncode == 71:
+                # The payload can also return 71; this is a refusal, not
+                # proof that the pre-exec admission program was the source.
+                status = "resource-admission-or-engine-refused"
             elif p.returncode == 0:
-                stdout.seek(0)
-                raw = stdout.read(output_limit + 1)
-                status = "complete" if len(raw) < output_limit else "output-limit"
+                status = "complete"
         except subprocess.TimeoutExpired:
             status = "timeout"
         except OSError:
@@ -177,6 +187,15 @@ def _run_isolated(args, data, *, timeout, profile="resourceguard-v1"):
             cleaned = _cleanup(unit, env)
         if not cleaned:
             return "cleanup-unconfirmed", b""
+        # Inspect settled output only after successful cleanup. An output
+        # limit remains a refusal even if the process exited successfully.
+        if max(os.fstat(stdout.fileno()).st_size, os.fstat(stderr.fileno()).st_size) >= output_limit:
+            return "output-limit", b""
+        if status == "complete":
+            stdout.seek(0)
+            raw = stdout.read(output_limit + 1)
+            if len(raw) >= output_limit:
+                return "output-limit", b""
         return status, raw if status == "complete" else b""
 
 
