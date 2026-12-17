@@ -2,7 +2,7 @@
 import argparse
 import json
 import sys
-from . import __version__, formats, templates, cloud, modern
+from . import __version__, formats, templates, cloud, modern, dossier
 from .formats import DocumentError
 from .jsonutil import strict_json
 from .workspace import Workspace
@@ -32,7 +32,7 @@ def safe_error(e):
 
 
 def capabilities():
-    return {"rich_office_export":True,"html_epub_language_metadata":True,"local_accessibility_review":True,"gc_ui_static_document_profile":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
+    return {"rich_office_export":True,"html_epub_language_metadata":True,"local_accessibility_review":True,"gc_ui_static_document_profile":True,"structured_xlsx":True,"xlsx_allowlisted_calculations":True,"xlsx_native_charts":True,"structured_pptx_optional":True,"managed_office_v1":True,"managed_structured_v1":True,"managed_only_editable":sorted(formats.MANAGED_ONLY),"builtin_templates":True,"scoped_workflows_opt_in":True,"opencloud_owner_local_cli":True,"modern_mcp_protocol":modern.VERSION,"opencloud_scoped_stdio":True,"opencloud_directory_discovery":True,"opencloud_project_dossier_filename_audit":True,"opencloud_nonatomic_create_opt_in":True,"opencloud_max_text_bytes":cloud.MAX_CLOUD,"history_opt_in": True,"encrypted_history_optional":True,"local_history_rekey":True,"local_unverified_source_recovery":True, "atomic_patch_max_edits": 32, "exact_mcp_path_scope": True,"local_mcp_exact_grants_required":True, "version": __version__, "editable": sorted(formats.EDITABLE), "export": sorted(formats.EXPORTS), "pdf_optional": True,"pdf_unicode_system_fonts":True, "office_import": "text extraction only unless exact native or managed round-trip", "max_text_bytes": formats.MAX_TEXT}
 
 
 def schema(props, required):
@@ -220,6 +220,9 @@ def cloud_tools(writable, discovery=False, creation=False):
     if discovery:
         read.append(item("cloud_document_list","List direct child folders and Markdown/text filenames in one permitted directory. Listing grants no file access.",
                          {"directory":"string"},["directory"],True))
+    if discovery:
+        read.append(item("cloud_project_dossier","Audit nine project Markdown filename roles in one exactly permitted direct Projects child. No content read or compliance claim.",
+                         {"directory":"string"},["directory"],True))
     if creation:
         read.append(item("cloud_document_create","Create an explicitly permitted new Markdown/text file. Provider creation is non-atomic; do not retry uncertain writes.",
                          {"path":"string","text":"string","accept_nonatomic":"boolean"},["path","text","accept_nonatomic"],False))
@@ -237,9 +240,11 @@ def cloud_dispatch(helper,allowed,write_paths,name,args,directories=frozenset(),
     for key,value in args.items():
         if type(value) is not types[spec["properties"][key]["type"]]:
             raise DocumentError("invalid argument type")
-    if name=="cloud_document_list":
+    if name in ("cloud_document_list", "cloud_project_dossier"):
         if args["directory"] not in directories:
             raise DocumentError("OpenCloud directory is not authorized")
+        if name=="cloud_project_dossier":
+            return dossier.audit(helper,args["directory"])
         return cloud.list_directory(helper,args["directory"])
     path=args["path"]
     if path not in allowed:
@@ -278,6 +283,9 @@ def parser():
     a.add_argument("--offset",type=int,default=0)
     a.add_argument("--expected")
     a=s.add_parser("cloud-list")
+    a.add_argument("directory")
+    a.add_argument("--helper",required=True)
+    a=s.add_parser("cloud-dossier",help="Read-only audit of nine direct project Markdown filename roles")
     a.add_argument("directory")
     a.add_argument("--helper",required=True)
     a=s.add_parser("cloud-create")
@@ -403,7 +411,7 @@ def main(argv=None):
         except ERRORS as e:
             print(json.dumps({"error":safe_error(e)}),file=sys.stderr)
             return 1
-    if a.command in ("cloud-read","cloud-replace","cloud-page","cloud-list","cloud-create"):
+    if a.command in ("cloud-read","cloud-replace","cloud-page","cloud-list","cloud-create","cloud-dossier"):
         try:
             if a.command == "cloud-read":
                 output(cloud.read(a.helper,a.path))
@@ -411,6 +419,8 @@ def main(argv=None):
                 output(cloud.read_page(a.helper,a.path,a.offset,a.expected))
             elif a.command=="cloud-list":
                 output(cloud.list_directory(a.helper,a.directory))
+            elif a.command=="cloud-dossier":
+                output(dossier.audit(a.helper,a.directory))
             elif a.command=="cloud-create":
                 output(cloud.create_document(a.helper,a.path,input_file(a.text_file),a.accept_nonatomic_create))
             else:
