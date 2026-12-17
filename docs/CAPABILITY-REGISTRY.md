@@ -1,5 +1,7 @@
 # UCLI capability registry v1
 
+Revision: 2 · Last edited: 2026-12-09T18:30Z
+
 Development-only public metadata. The centralized inventory covers all top-level
 core command leaves and the two separately scoped module entry points. Use:
 
@@ -45,7 +47,11 @@ behavior. A future Mesh consumer must pin the source and validate exact
 schema, bounded output, deny-first policy, and outage/recovery. A public
 catalog is never a grant to run a command.
 
-ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`. See [its bounded contract](ZIP-AUDIT.md). Mesh qualification is outstanding.
+ZIP metadata preflight is a local-read capability: `ucli.file.zip-audit`.
+Its Mesh adapter is development-qualified only for fixed synthetic status/time
+projection via [Mesh #161](https://github.com/GoreeCloud/mesh/pull/161).
+See [the bounded contract and exact-source evidence](ZIP-AUDIT.md).
+The local path is not a remote parameter; authorization and execution remain off.
 
 The [first-party gap record review](CAPABILITY-GAP-REVIEW.md) is separate from
 static Mesh qualification gaps: `ucli.capability.review-gaps` is owner-local and
