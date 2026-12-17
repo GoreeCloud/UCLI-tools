@@ -1,7 +1,7 @@
 # OpenCloud artifact retention decision policy
 
-Internal document revision: rev.1.
-Last edited: 2026-12-17T18:25:54+00:00.
+Internal document revision: rev.2.
+Last edited: 2026-12-17T18:32:45+00:00.
 
 This additive pure Python module implements the three-actual-file maximum
 from GoreeCloud Directive section 8.1. It is not a publisher or a storage
@@ -30,3 +30,21 @@ Before live use, qualify the authenticated OpenCloud adapter, shared
 serialization, recovery receipts, interrupted/uncertain operations,
 scheduled drift reconciliation and all applicable MIPS. No live write,
 deployment, scheduled job or Stable/Anchor qualification is implied.
+
+
+## Transaction coordinator
+
+The trusted internal adapter contract in artifact_transaction.py coordinates
+both publication and reconciliation under a cooperating scope lock. It refuses
+unresolved intent, rechecks the reviewed plan and staged artifact, requires
+recoverable copies before mutation, and records durable intent before retirement.
+It retires only planned eligible files before publishing to avoid a fourth
+active file. Every retirement requires independent inventory readback; completion
+requires exact final identities and bytes. Any ambiguous mutation stops without
+automatic retry or restoration. The adapter must preserve durable pending intent
+and reconcile uncertain begin/finish operations, including process death, before
+admitting another transaction. The Boolean approval is not storage authority.
+The adapter must separately verify scope, credentials, provenance, recoverability,
+and exclude noncooperating writers or refuse operation. Synthetic in-memory tests
+exercise sequencing and injected faults; they do not prove real storage durability,
+atomicity, cross-process locking or Trash recovery. No live adapter is registered.
