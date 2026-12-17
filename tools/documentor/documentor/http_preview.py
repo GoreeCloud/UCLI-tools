@@ -231,7 +231,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400,modern.error(None,-32700,"invalid request"))
 
 
-def server(ws,allowed,token,port=0):
+def server(ws,allowed,token,port=0,*,metadata_tools=False):
     if not allowed or len(allowed)>32:
         raise DocumentError("preview requires 1–32 exact read paths")
     for path in allowed:
@@ -242,6 +242,6 @@ def server(ws,allowed,token,port=0):
     http=HTTPServer(("127.0.0.1",port),Handler)
     http.legacy=None
     http.bearer=("Bearer "+token).encode("ascii")
-    http.tools=tools(False,False)
-    http.invoke=lambda name,args: dispatch(ws,name,args,False,allowed,None)
+    http.tools=tools(False,False,metadata_tools=metadata_tools)
+    http.invoke=lambda name,args: dispatch(ws,name,args,False,allowed,None,metadata_tools=metadata_tools)
     return http
