@@ -153,8 +153,9 @@ the live credential, a live write path, production rotation, or APK delivery.
 
 ### Qualification-space role handoff
 
-`project_role_cli.py` is a reviewed candidate with live writes disabled in
-this draft. Run the disposable `roles` harness mode for mutation tests. It
+The disposable `roles` harness tests `project_role_cli.py` without touching the
+live service. The optional standalone installation binds the command to one
+owner-private, exact qualification project identity. It
 creates no user or credential itself. Both the current manager and pre-provisioned
 test publisher must authenticate as the exact reviewed subjects using distinct
 approved credential descriptors. It requires the exact empty private project
@@ -169,7 +170,11 @@ is admitted.
 
 On the installed VPS CLI, the approved REST prefix currently does not include
 the Graph beta or legacy sharing endpoints required for project role mutation.
-Do not expand that prefix broadly, extract existing credentials, or install
-this candidate as a workaround. Any live deployment requires a separately
-reviewed, explicitly approved project-scoped migration/credential path and
-readback; this draft leaves all existing spaces and artifacts untouched.
+Do not expand that prefix or export credentials from the installed CLI. The
+standalone command is not a credential source. Its install status is offline;
+a handoff requires two independent, securely enrolled credential descriptors
+for the bound owner and the dedicated test publisher, an exact project/owner
+match, and explicit live confirmation. The publisher must have the review
+account name and no pre-existing project grants. The command cannot create
+accounts, change other spaces, or publish APKs. If credentials are unavailable,
+installation can be verified but live role handoff cannot be exercised.
