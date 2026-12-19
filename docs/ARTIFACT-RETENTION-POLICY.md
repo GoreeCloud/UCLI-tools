@@ -48,3 +48,22 @@ The adapter must separately verify scope, credentials, provenance, recoverabilit
 and exclude noncooperating writers or refuse operation. Synthetic in-memory tests
 exercise sequencing and injected faults; they do not prove real storage durability,
 atomicity, cross-process locking or Trash recovery. No live adapter is registered.
+
+## Single-publisher journal (Linux development)
+
+`PublisherJournal` supplies the local lock and durable intent boundary for a
+trusted adapter. Provision one stable, private directory on a publisher host
+with a local filesystem, reliable locking, and fsync. All publishers must run
+through that same host and directory. Do not put it on an OpenCloud mount or
+assume it excludes direct WebDAV clients or other hosts. The lock is scoped to
+one product/platform. The journal keeps pending intent plus the last verified
+completion; start and completion are not admitted with malformed or conflicting
+state. Recovery receipts must be opaque identifiers, never credentials.
+
+The SQLite journal retains the exact plan and recovery receipts after an
+uncertain or interrupted operation. Reconciliation may inspect those records;
+it must not retry, restore, or clear a pending plan just because the lock is
+now available. Completion stores a final readback digest and clears pending in
+one transaction. The tests exercise separate processes, real abrupt exit, and
+fault injection against synthetic data. They do not prove host power-loss
+behavior, cross-host exclusion, live OpenCloud write guards, or restoration.
