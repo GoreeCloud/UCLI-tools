@@ -178,3 +178,18 @@ match, and explicit live confirmation. The publisher must have the review
 account name and no pre-existing project grants. The command cannot create
 accounts, change other spaces, or publish APKs. If credentials are unavailable,
 installation can be verified but live role handoff cannot be exercised.
+
+### Secure terminal enrollment for the approved manager
+
+On Debian with user-scoped systemd credential encryption, the separate
+`gc-opencloud-qualification-enroll-manager enroll` launcher requires a real
+TTY and a hidden prompt. It checks the exact existing Manager identity, empty
+project, and complete sole-manager grants before encrypting the supplied
+app password or bearer credential for the current VPS user and host. This is
+a separately provided credential, not the stored personal CLI credential.
+No password appears in command arguments, stdout, logs or chat. No credential
+is overwritten, and no roles or files in OpenCloud change. This storage is
+available to the owning OS account; it is not isolation from that account.
+`status` is offline and `verify` does read-only provider qualification. A test
+publisher is a separate identity and must not be provisioned until this
+manager preflight passes.
