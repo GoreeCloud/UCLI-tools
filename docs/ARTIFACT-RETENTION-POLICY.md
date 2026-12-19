@@ -67,3 +67,36 @@ now available. Completion stores a final readback digest and clears pending in
 one transaction. The tests exercise separate processes, real abrupt exit, and
 fault injection against synthetic data. They do not prove host power-loss
 behavior, cross-host exclusion, live OpenCloud write guards, or restoration.
+
+## OpenCloud 9.1.1 disposable provider qualification (2026-12-19)
+
+`tools/artifact_qualification/opencloud-9.1.1-probe.sh` accepts only the
+SHA-256-pinned official Linux/amd64 executable. It starts a temporary server
+with a new synthetic account and only loopback inside a fresh Linux network
+namespace. It neither reads production credentials nor accepts a server URL.
+Its output reports capability observations; exit zero does not grant admission.
+
+Synthetic results on OpenCloud 9.1.1 (the deployed installation also reports
+9.1.1; its settings and concurrency were not tested):
+
+| Operation | Observed result |
+|---|---|
+| Occupied PUT with `If-None-Match: *` | 204, replaced the fixture bytes |
+| Stale WebDAV DELETE with `If-Match` | 204, the fixture was retired |
+| Stale ordinary MOVE with `If-Match` | 201, the source moved |
+| Occupied ordinary MOVE with `Overwrite: F` | 412, both original fixtures intact |
+| Occupied Trash restore with `Overwrite: F` | 412, occupant intact |
+| Original-path restore after clearing the synthetic collision | Exact original bytes recovered |
+| File LOCK / DELETE with no token | 200 / 423, file remained |
+| File LOCK with DAV If, stale and current ETags | Both requests 423; no qualifying guarded retirement |
+| Folder LOCK at depth infinity / create without token | 200 / 201, a new file appeared inside the lock |
+| Graph exact-item DELETE with a stale precondition | 405; item remained, path not a qualified alternative |
+
+**Do not admit this WebDAV path as a live transaction adapter.** The normal
+conditional create and retirement headers are insufficient on the tested
+configuration. A local journal records intent and the cooperative lock excludes
+other publishers using that journal, but neither excludes edits by unrelated
+clients. A viable path must enforce exclusive writer admission or provide a
+separately qualified server-side mutation guard. Destination no-overwrite and
+exact-byte recovery are necessary, not sufficient. No live ACL, server setting,
+APK, publication, or rollback file was changed.
