@@ -54,6 +54,20 @@ status,_,res=jcall("admin","POST","/graph/v1.0/users",{
 assert status==201,("create synthetic publisher",status)
 publisher_id=json.loads(res)["id"]
 passwords[publisher]=pw
+if sys.argv[1:] == ["native-roles"]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from native_app_password import parse_created_app_password
+    with_password=subprocess.run([os.path.join(os.environ["HOME"],"opencloud"),"auth-app","create",
+        "--user-name",publisher,"--expiration","2m"],stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,timeout=25,check=False)
+    assert with_password.returncode==0, "isolated native app password was not issued"
+    password=parse_created_app_password(with_password.stdout,publisher)
+    assert password.count(b" ") == 5, "isolated default generator did not produce six words"
+    passwords[publisher]=password.decode("ascii")
+    del with_password, password
+    status,_,res=jcall(publisher,"GET","/graph/v1.0/me")
+    assert status==200 and json.loads(res)["id"]==publisher_id, "native credential identity not verified"
+    print("Native app password: six words preserved and exact disposable publisher identity verified.",flush=True)
 status,_,res=jcall("admin","GET","/graph/v1.0/me")
 assert status==200
 owner_id=json.loads(res)["id"]

@@ -2,19 +2,19 @@
 # No production endpoint or credentials accepted. Requires Linux unprivileged user/network namespaces.
 set -euo pipefail
 [[ ("$#" == 1 || "$#" == 2) && -f "$1" ]] || {
-  echo 'usage: bash opencloud-9.1.1-probe.sh <official OpenCloud 9.1.1 Linux/amd64 binary> [guards|exclusive-publisher|roles]' >&2
+  echo 'usage: bash opencloud-9.1.1-probe.sh <official OpenCloud 9.1.1 Linux/amd64 binary> [guards|exclusive-publisher|roles|native-roles]' >&2
   exit 2
 }
 case "${2:-guards}" in
   guards) testcase=opencloud_probe.py ;;
   exclusive-publisher) testcase=opencloud_publisher_probe.py ;;
-  roles) testcase=opencloud_roles_probe.py ;;
+  roles|native-roles) testcase=opencloud_roles_probe.py ;;
   *) echo 'unknown synthetic fixture mode' >&2; exit 2 ;;
 esac
 probe="$(cd "$(dirname "$0")" && pwd)/$testcase"
 src="$(realpath "$1")"
 parent_netns="$(readlink /proc/self/ns/net)"
-exec env -i PATH=/usr/bin:/bin LC_ALL=C PARENT_NETNS="$parent_netns" unshare -Urn bash -s -- "$src" "$probe" <<'NAMESPACE'
+exec env -i PATH=/usr/bin:/bin LC_ALL=C PARENT_NETNS="$parent_netns" unshare -Urn bash -s -- "$src" "$probe" "${2:-guards}" <<'NAMESPACE'
 set -euo pipefail
 [[ "$(readlink /proc/self/ns/net)" != "$PARENT_NETNS" ]]
 umask 077
@@ -51,5 +51,5 @@ mkdir "$OC_CONFIG_DIR" "$OC_BASE_DATA_PATH"
 "$root/opencloud" server >"$root/server.log" 2>&1 &
 server=$!
 export LAB_SERVER_PID="$server"
-python3 -I "$2"
+python3 -I "$2" "$3"
 NAMESPACE
