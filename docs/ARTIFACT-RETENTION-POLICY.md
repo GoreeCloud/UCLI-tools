@@ -150,3 +150,26 @@ or repeat against a nonempty project. Failure after starting requires operator
 readback, never automatic retry. Repeated apply, wrong project and wrong subject
 refused in the disposable OpenCloud 9.1.1 integration test. This does not validate
 the live credential, a live write path, production rotation, or APK delivery.
+
+### Qualification-space role handoff
+
+`project_role_cli.py` is a reviewed candidate with live writes disabled in
+this draft. Run the disposable `roles` harness mode for mutation tests. It
+creates no user or credential itself. Both the current manager and pre-provisioned
+test publisher must authenticate as the exact reviewed subjects using distinct
+approved credential descriptors. It requires the exact empty private project
+and one original Manager before changing a role. The synthetic handoff grants
+the new publisher Manager through the documented Graph project membership
+route with one internal object ID, then confirms its independent access before
+changing the previous manager to Space Viewer. A repeat or uncertain step
+stops; the temporary two-manager phase neither qualifies nor performs any file
+write. The harness subsequently tests the new manager's exact dummy-file upload
+and the original account's read-only access. No email address or external guest
+is admitted.
+
+On the installed VPS CLI, the approved REST prefix currently does not include
+the Graph beta or legacy sharing endpoints required for project role mutation.
+Do not expand that prefix broadly, extract existing credentials, or install
+this candidate as a workaround. Any live deployment requires a separately
+reviewed, explicitly approved project-scoped migration/credential path and
+readback; this draft leaves all existing spaces and artifacts untouched.

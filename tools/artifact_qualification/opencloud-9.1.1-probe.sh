@@ -2,12 +2,13 @@
 # No production endpoint or credentials accepted. Requires Linux unprivileged user/network namespaces.
 set -euo pipefail
 [[ ("$#" == 1 || "$#" == 2) && -f "$1" ]] || {
-  echo 'usage: bash opencloud-9.1.1-probe.sh <official OpenCloud 9.1.1 Linux/amd64 binary> [guards|exclusive-publisher]' >&2
+  echo 'usage: bash opencloud-9.1.1-probe.sh <official OpenCloud 9.1.1 Linux/amd64 binary> [guards|exclusive-publisher|roles]' >&2
   exit 2
 }
 case "${2:-guards}" in
   guards) testcase=opencloud_probe.py ;;
   exclusive-publisher) testcase=opencloud_publisher_probe.py ;;
+  roles) testcase=opencloud_roles_probe.py ;;
   *) echo 'unknown synthetic fixture mode' >&2; exit 2 ;;
 esac
 probe="$(cd "$(dirname "$0")" && pwd)/$testcase"
