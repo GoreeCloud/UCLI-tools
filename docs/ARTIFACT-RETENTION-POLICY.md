@@ -129,3 +129,24 @@ unrelated direct-write channels, then run the synthetic checks with the live
 configuration. Connect the durable journal to the provider adapter and
 qualify reconciliation before moving or publishing any real APK. Keep existing
 links, files, and rollback copies unchanged until a separate approved cutover.
+
+## Project-scoped dummy-file CLI (not a publisher)
+
+`tools/artifact_qualification/project_fixture_cli.py` is a proposed qualification
+client, not installed on the servers. It takes an explicit reviewed project ID,
+a publisher subject ID, and a separately approved credential via inherited
+file descriptor. Never repurpose the credentials or widen the path allowlist
+of an installed personal-space helper. Live HTTPS origin is pinned, redirects
+and proxies disabled; the lab mode is limited to the disposable network
+namespace. No credential values, response bodies or real artifact paths are
+logged. This source is not approval to install or run it on the live instance.
+
+Preflight is read-only. It verifies the caller's identity, exact unique project
+name and ID, 10 MiB quota, private manager-only membership, and a complete
+independent empty-root read. An explicit apply creates one fresh synthetic
+subfolder and writes one fixed JSON file there, then reads it back byte-for-byte.
+It will not overwrite, delete, change access, accept a file from the operator,
+or repeat against a nonempty project. Failure after starting requires operator
+readback, never automatic retry. Repeated apply, wrong project and wrong subject
+refused in the disposable OpenCloud 9.1.1 integration test. This does not validate
+the live credential, a live write path, production rotation, or APK delivery.

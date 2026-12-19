@@ -176,3 +176,55 @@ assert inventory(reader)=={"build4.apk","build5.apk","build6.apk"}
 for n in (4,5,6): assert_body(reader,artifact("active",n),original[n])
 verify_membership()
 print("Project rehearsal: byte-exact restore, local staging, active counts 3→2→3, builds 4–6 independently verified.",flush=True)
+
+# CLI smoke test via an inherited synthetic credential descriptor, no shared
+# server credential. Separate empty project models the live qualification ACL.
+import subprocess
+import sys
+from pathlib import Path
+name="GoreeCloud AI APK Qualification"
+status,_,res=jcall("admin","POST","/graph/v1.0/drives",{
+    "name":name,"driveType":"project","quota":{"total":10485760}})
+assert status==201,("CLI fixture project creation",status)
+cli_space=json.loads(res)["id"]
+cli_q=quote(cli_space,safe="")
+data=urlencode({"space_ref":cli_space,"shareType":"7","shareWith":publisher,"role":"manager"}).encode()
+status,_,res=call("admin","POST",share+"?format=json",data,
+    {"Content-Type":"application/x-www-form-urlencoded","OCS-APIRequest":"true","Accept":"application/json"})
+assert status==200 and str(json.loads(res)["ocs"]["meta"]["statuscode"])=="200"
+status,_,res=call(publisher,"DELETE",share+"/"+cli_q+"?shareWith=admin&format=json",
+    headers={"OCS-APIRequest":"true","Accept":"application/json"})
+assert status==200 and str(json.loads(res)["ocs"]["meta"]["statuscode"])=="200"
+cli=Path(__file__).with_name("project_fixture_cli.py")
+
+def cli_call(user, project, *, apply=False):
+    rd,wr=os.pipe()
+    payload=("Basic "+base64.b64encode((user+":"+passwords[user]).encode()).decode()+"\n").encode()
+    with os.fdopen(wr,"wb") as stream:
+        stream.write(payload)
+    try:
+        return subprocess.run(
+            [sys.executable, "-I", str(cli), "--lab", "--project-id", project,
+             "--publisher-id", user_ids[publisher], "--auth-fd", str(rd)]+(["--apply"] if apply else []),
+            pass_fds=(rd,),capture_output=True,text=True,timeout=45)
+    finally:
+        os.close(rd)
+
+ready=cli_call(publisher,cli_space)
+assert ready.returncode==0,("CLI preflight",ready.stderr)
+assert json.loads(ready.stdout)["status"]=="ready-for-synthetic-file"
+assert json.loads(ready.stdout)["write"] is False
+denied=cli_call(reader,cli_space,apply=True)
+assert denied.returncode==1 and "not the reviewed publisher" in denied.stderr
+wrong=cli_call(publisher,space,apply=True)
+assert wrong.returncode==1 and "identity does not match" in wrong.stderr
+written=cli_call(publisher,cli_space,apply=True)
+assert written.returncode==0,("CLI fixture upload",written.stderr)
+artifact=json.loads(written.stdout)
+assert artifact["write"] is True and artifact["fixture"].startswith("rotation-cli-")
+status,_,raw=call(publisher,"GET","/dav/spaces/"+cli_q+"/"+artifact["fixture"])
+assert status==200 and hashlib.sha256(raw).hexdigest()==artifact["sha256"]
+assert json.loads(raw)=={"format":"goreecloud-opencloud-qualification","synthetic":True}
+repeat=cli_call(publisher,cli_space,apply=True)
+assert repeat.returncode==1 and "verified empty" in repeat.stderr
+print("Scoped CLI: preflight is read-only, wrong principal and project refused, one synthetic file read back exactly.",flush=True)
