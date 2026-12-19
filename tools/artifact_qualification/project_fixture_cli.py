@@ -79,11 +79,16 @@ def json_result(call, path):
     return obj
 
 
-def admit(call, project_id, publisher_id):
+def admit(call, project_id, publisher_id, viewer_id=None):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}\$[A-Za-z0-9_-]{1,100}", project_id):
         raise Refused("expected an exact OpenCloud project ID")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", publisher_id):
         raise Refused("expected an exact publisher subject ID")
+    expected = {publisher_id: ["manager"]}
+    if viewer_id is not None:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", viewer_id) or viewer_id == publisher_id:
+            raise Refused("expected an exact, separate viewer subject ID")
+        expected[viewer_id] = ["viewer"]
     if json_result(call, "/graph/v1.0/me").get("id") != publisher_id:
         raise Refused("credential is not the reviewed publisher")
     listed = json_result(call, "/graph/v1.0/me/drives?$expand=root($expand=permissions)")
@@ -101,26 +106,31 @@ def admit(call, project_id, publisher_id):
     root = scope.get("root")
     permissions = root.get("permissions") if isinstance(root, dict) else None
     if (not isinstance(root, dict) or root.get("permissions@odata.nextLink")
-            or not isinstance(permissions, list) or len(permissions) != 1):
-        raise Refused("qualification project must have exactly one private publisher")
-    grant = permissions[0]
-    if not isinstance(grant, dict) or grant.get("roles") != ["manager"] or grant.get("link") is not None:
+            or not isinstance(permissions, list) or len(permissions) != len(expected)):
         raise Refused("qualification project grants differ from review")
-    grantees = grant.get("grantedToIdentitiesV2") or grant.get("grantedToIdentities")
-    if not isinstance(grantees, list) or len(grantees) != 1:
-        raise Refused("qualification project principal unavailable")
-    who = grantees[0]
-    if (not isinstance(who, dict) or set(who) != {"user"} or not isinstance(who["user"], dict)
-            or who["user"].get("id") != publisher_id):
-        raise Refused("qualification project belongs to a different principal")
+    actual = {}
+    for grant in permissions:
+        if not isinstance(grant, dict) or grant.get("link") is not None:
+            raise Refused("qualification project grants differ from review")
+        grantees = grant.get("grantedToIdentitiesV2") or grant.get("grantedToIdentities")
+        if not isinstance(grantees, list) or len(grantees) != 1:
+            raise Refused("qualification project principal unavailable")
+        who = grantees[0]
+        if (not isinstance(who, dict) or set(who) != {"user"} or not isinstance(who["user"], dict)
+                or not isinstance(who["user"].get("id"), str)
+                or who["user"]["id"] in actual):
+            raise Refused("unexpected qualification project principal")
+        actual[who["user"]["id"]] = grant.get("roles")
+    if actual != expected:
+        raise Refused("qualification project grants differ from review")
     root_id = root.get("id")
     if not isinstance(root_id, str) or not re.fullmatch(r"[A-Za-z0-9_$!-]{1,300}", root_id):
         raise Refused("qualification project root identity unavailable")
     return root_id
 
 
-def run(call, project_id, publisher_id, *, apply=False):
-    root_id = admit(call, project_id, publisher_id)
+def run(call, project_id, publisher_id, *, viewer_id=None, apply=False):
+    root_id = admit(call, project_id, publisher_id, viewer_id)
     children = json_result(call, "/graph/v1.0/drives/" + quote(project_id, safe="") +
                            "/items/" + quote(root_id, safe="") + "/children")
     if children.get("@odata.nextLink") or children.get("value") != []:
@@ -138,7 +148,7 @@ def run(call, project_id, publisher_id, *, apply=False):
     missing, _ = call("GET", target)
     if missing != 404:
         raise Refused("new dummy file path was not proven empty")
-    if admit(call, project_id, publisher_id) != root_id:
+    if admit(call, project_id, publisher_id, viewer_id) != root_id:
         raise Refused("qualification root changed after creating the dummy folder")
     status, _ = call("PUT", target, body=FIXTURE, headers={"Content-Type": "application/json"})
     if status != 201:
@@ -146,7 +156,7 @@ def run(call, project_id, publisher_id, *, apply=False):
     status, content = call("GET", target)
     if status != 200 or content != FIXTURE:
         raise Refused("dummy file did not read back byte-for-byte")
-    if admit(call, project_id, publisher_id) != root_id:
+    if admit(call, project_id, publisher_id, viewer_id) != root_id:
         raise Refused("qualification root changed after writing")
     return {"project": PROJECT, "fixture": folder + "/fixture.json", "bytes": len(content),
             "sha256": hashlib.sha256(content).hexdigest(), "write": True}
@@ -156,13 +166,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-id", required=True)
     parser.add_argument("--publisher-id", required=True)
+    parser.add_argument("--viewer-id", help="reviewed read-only subject in this test space")
     parser.add_argument("--auth-fd", required=True, type=int)
     parser.add_argument("--apply", action="store_true", help="create one bounded synthetic fixture")
     parser.add_argument("--lab", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         call = client(LAB if args.lab else LIVE, read_auth(args.auth_fd), lab=args.lab)
-        print(json.dumps(run(call, args.project_id, args.publisher_id, apply=args.apply), sort_keys=True))
+        print(json.dumps(run(call, args.project_id, args.publisher_id, viewer_id=args.viewer_id, apply=args.apply), sort_keys=True))
     except (Refused, OSError) as error:
         parser.exit(1, f"Qualification refused: {error if isinstance(error, Refused) else 'credential unavailable'}\n")
 

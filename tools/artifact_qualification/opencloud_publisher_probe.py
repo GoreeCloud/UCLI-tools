@@ -197,7 +197,7 @@ status,_,res=call(publisher,"DELETE",share+"/"+cli_q+"?shareWith=admin&format=js
 assert status==200 and str(json.loads(res)["ocs"]["meta"]["statuscode"])=="200"
 cli=Path(__file__).with_name("project_fixture_cli.py")
 
-def cli_call(user, project, *, apply=False):
+def cli_call(user, project, *, apply=False, expect_viewer=False):
     rd,wr=os.pipe()
     payload=("Basic "+base64.b64encode((user+":"+passwords[user]).encode()).decode()+"\n").encode()
     with os.fdopen(wr,"wb") as stream:
@@ -205,7 +205,8 @@ def cli_call(user, project, *, apply=False):
     try:
         return subprocess.run(
             [sys.executable, "-I", str(cli), "--lab", "--project-id", project,
-             "--publisher-id", user_ids[publisher], "--auth-fd", str(rd)]+(["--apply"] if apply else []),
+             "--publisher-id", user_ids[publisher], "--auth-fd", str(rd)]
+            +(["--viewer-id",user_ids[reader]] if expect_viewer else [])+(["--apply"] if apply else []),
             pass_fds=(rd,),capture_output=True,text=True,timeout=45)
     finally:
         os.close(rd)
@@ -214,17 +215,27 @@ ready=cli_call(publisher,cli_space)
 assert ready.returncode==0,("CLI preflight",ready.stderr)
 assert json.loads(ready.stdout)["status"]=="ready-for-synthetic-file"
 assert json.loads(ready.stdout)["write"] is False
-denied=cli_call(reader,cli_space,apply=True)
+data=urlencode({"space_ref":cli_space,"shareType":"7","shareWith":reader,"role":"viewer"}).encode()
+status,_,res=call(publisher,"POST",share+"?format=json",data,
+    {"Content-Type":"application/x-www-form-urlencoded","OCS-APIRequest":"true","Accept":"application/json"})
+assert status==200 and str(json.loads(res)["ocs"]["meta"]["statuscode"])=="200"
+unexpected=cli_call(publisher,cli_space,apply=True)
+assert unexpected.returncode==1 and "grants differ from review" in unexpected.stderr
+denied=cli_call(reader,cli_space,apply=True,expect_viewer=True)
 assert denied.returncode==1 and "not the reviewed publisher" in denied.stderr
 wrong=cli_call(publisher,space,apply=True)
 assert wrong.returncode==1 and "identity does not match" in wrong.stderr
-written=cli_call(publisher,cli_space,apply=True)
+written=cli_call(publisher,cli_space,apply=True,expect_viewer=True)
 assert written.returncode==0,("CLI fixture upload",written.stderr)
 artifact=json.loads(written.stdout)
 assert artifact["write"] is True and artifact["fixture"].startswith("rotation-cli-")
 status,_,raw=call(publisher,"GET","/dav/spaces/"+cli_q+"/"+artifact["fixture"])
 assert status==200 and hashlib.sha256(raw).hexdigest()==artifact["sha256"]
 assert json.loads(raw)=={"format":"goreecloud-opencloud-qualification","synthetic":True}
-repeat=cli_call(publisher,cli_space,apply=True)
+reader_path="/dav/spaces/"+cli_q+"/"+artifact["fixture"]
+assert_body(reader,reader_path,raw)
+assert put(reader,reader_path,b"viewer must not overwrite") in (403,404)
+assert_body(reader,reader_path,raw)
+repeat=cli_call(publisher,cli_space,apply=True,expect_viewer=True)
 assert repeat.returncode==1 and "verified empty" in repeat.stderr
 print("Scoped CLI: preflight is read-only, wrong principal and project refused, one synthetic file read back exactly.",flush=True)

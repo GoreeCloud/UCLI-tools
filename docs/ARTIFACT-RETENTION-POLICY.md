@@ -141,8 +141,8 @@ and proxies disabled; the lab mode is limited to the disposable network
 namespace. No credential values, response bodies or real artifact paths are
 logged. This source is not approval to install or run it on the live instance.
 
-Preflight is read-only. It verifies the caller's identity, exact unique project
-name and ID, 10 MiB quota, private manager-only membership, and a complete
+Preflight is read-only. Use `--viewer-id` only for the approved viewer; any other grant is refused. It verifies the caller's identity, exact unique project
+name and ID, 10 MiB quota, a single expected manager plus at most one explicitly reviewed read-only viewer, and a complete
 independent empty-root read. An explicit apply creates one fresh synthetic
 subfolder and writes one fixed JSON file there, then reads it back byte-for-byte.
 It will not overwrite, delete, change access, accept a file from the operator,
