@@ -205,7 +205,8 @@ def list_directory(helper,directory):
     data=call(helper,directory,"opencloud_list_directory",{"directory":directory},directory=True)
     entries=data.get("entries")
     if (type(entries) is not list or len(entries)>256
-            or data.get("depth")!=1 or data.get("count")!=len(entries)):
+            or type(data.get("depth")) is not int or data["depth"]!=1
+            or type(data.get("count")) is not int or data["count"]!=len(entries)):
         raise DocumentError("invalid OpenCloud directory response")
     seen=set()
     result=[]
@@ -220,8 +221,12 @@ def list_directory(helper,directory):
         seen.add(row["name"])
         if row["type"]=="folder" or Path(row["name"]).suffix.lower() in (".md",".txt"):
             result.append(row)
+    # Preserve the document projection without implying a complete inventory.
+    # No excluded filenames or additional file-read permissions are exposed.
     return {"directory":directory,"entries":sorted(result,key=lambda r:r["name"]),
-            "count":len(result),"depth":1,"grants_access":False}
+            "count":len(result),"depth":1,"grants_access":False,
+            "source_count":len(entries),"excluded_file_count":len(entries)-len(result),
+            "listing_scope":"document_projection","inventory_complete":False}
 
 
 def create_document(helper,path,text,accept_nonatomic=False):

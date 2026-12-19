@@ -138,7 +138,7 @@ documentor cloud-list Documents --helper "$HOME/.local/bin/gc-opencloud-mcp"
 documentor cloud-mcp --helper "$HOME/.local/bin/gc-opencloud-mcp" --allow-directory Documents
 ```
 
-Use `--allow-directory` for up to 16 exact directories (use `.` for the project root), separately from file permissions. A listing is one level deep and returns only folders and Markdown/text filenames; it never grants permission to read any child. The helper limits the source directory to 256 entries.
+Use `--allow-directory` for up to 16 exact directories (use `.` for the project root), separately from file permissions. A listing is one level deep and returns only folders and Markdown/text filenames; it never grants permission to read any child. The helper limits the source directory to 256 entries. The returned count describes only the visible document projection; source_count records the original direct-child count and excluded_file_count records omitted non-text files. Even an empty projection can have excluded files. The listing_scope is document_projection and inventory_complete is always false: this output is not a complete recursive artifact inventory and must not authorize retention, deletion, or publication. No excluded filenames or additional file access are granted.
 
 Creation requires an absent, exact Markdown/text target, 1–16384 UTF-8 bytes, and explicit acceptance of the provider's known non-atomic create risk. OpenCloud's observed PUT behavior does not reliably enforce create-if-absent; a concurrent creator could be overwritten between the absence check and the write. Do not enable creation in shared or concurrently edited locations. Prefer owner-exclusive disposable or newly planned filenames. This command is disabled without the acknowledgment flag:
 
