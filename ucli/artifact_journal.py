@@ -6,13 +6,16 @@ a distributed lock, a credential, a remote adapter, or authority to rotate.
 """
 from contextlib import contextmanager
 from dataclasses import asdict
-import fcntl
 import json
 import os
 from pathlib import Path
 import re
 import sqlite3
 import stat
+import sys
+
+if sys.platform == "linux":
+    import fcntl
 
 from .artifact_retention import Plan, _scope, recheck
 from .artifact_transaction import Recovery, UncertainTransaction
@@ -22,6 +25,8 @@ class PublisherJournal:
     """Delegatable lock/pending/begin/finish methods for a trusted adapter."""
 
     def __init__(self, root, platform, product):
+        if sys.platform != "linux":
+            raise NotImplementedError("publisher journal requires a Linux publisher host")
         _scope(platform, product)
         self.scope = (platform, product)
         self.root = Path(root)

@@ -30,6 +30,14 @@ class PersistentFixture(Fixture):
         self.journal.finish(digest)
 
 
+class PublisherPlatformTests(unittest.TestCase):
+    @unittest.skipIf(sys.platform == "linux", "Linux is covered by the persistence suite")
+    def test_unsupported_platform_fails_before_open(self):
+        with self.assertRaisesRegex(NotImplementedError, "Linux publisher host"):
+            PublisherJournal(".", "Android", "fixture")
+
+
+@unittest.skipUnless(sys.platform == "linux", "Linux publisher journal")
 class JournalTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
