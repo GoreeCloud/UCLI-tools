@@ -100,3 +100,32 @@ clients. A viable path must enforce exclusive writer admission or provide a
 separately qualified server-side mutation guard. Destination no-overwrite and
 exact-byte recovery are necessary, not sufficient. No live ACL, server setting,
 APK, publication, or rollback file was changed.
+
+## Exclusive-publisher project rehearsal (same disposable version)
+
+Run the pinned harness with the optional `exclusive-publisher` argument to
+exercise a separate project space. A synthetic bootstrap administrator
+creates the space, grants its dedicated publisher Manager and one reader
+Space Viewer, and then is removed from the space membership. The publisher
+checks the complete root permission list for exactly those two user IDs and
+roles; no group or link grant is present. A separate ordinary nonmember and
+the removed bootstrap account cannot read or write the trial files. The
+viewer downloads the exact bytes but cannot overwrite, create, delete, or
+move a file, including while the active inventory temporarily has a vacancy.
+
+This configuration recovered a retired synthetic file byte-for-byte, then
+rotated a later build with the candidate kept locally before publication.
+Complete active-folder reads via the separate viewer saw 3 → 2 → 3 and
+confirmed the exact bytes of retained builds 4 and 5 plus incoming build 6.
+The test is controlled evidence for a project with one writer, not proof that
+HTTP conditionals are atomic, that system administrators cannot regain access,
+or that the existing personal delivery directory has this configuration.
+Do not reuse shared publisher credentials or admit other managers, editors,
+groups, writable public links, or direct storage writers.
+
+Before live use, provision a distinct project, dedicate an approved publisher
+identity and single execution host, audit complete read-only membership and
+unrelated direct-write channels, then run the synthetic checks with the live
+configuration. Connect the durable journal to the provider adapter and
+qualify reconciliation before moving or publishing any real APK. Keep existing
+links, files, and rollback copies unchanged until a separate approved cutover.
