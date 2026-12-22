@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,6 +32,9 @@ type queueData struct {
 	Items  []queueItem `json:"items"`
 }
 
+const queueMaxBytes = 16 << 20
+const queueMaxTokens = 262144 // accommodates 10,000 full schema-1 records
+
 func queueRead(dir string) (queueData, error) {
 	q := queueData{Schema: 1, Next: 1, Items: []queueItem{}}
 	p := filepath.Join(dir, "queue.json")
@@ -41,7 +45,7 @@ func queueRead(dir string) (queueData, error) {
 	if err != nil {
 		return q, err
 	}
-	if !st.Mode().IsRegular() || st.Mode().Perm() != 0600 || st.Size() > 16<<20 {
+	if !st.Mode().IsRegular() || st.Mode().Perm() != 0600 || st.Size() > queueMaxBytes {
 		return q, errors.New("unsafe queue file")
 	}
 	f, err := os.Open(p)
@@ -49,7 +53,15 @@ func queueRead(dir string) (queueData, error) {
 		return q, err
 	}
 	defer f.Close()
-	d := json.NewDecoder(f)
+	b, err := io.ReadAll(io.LimitReader(f, queueMaxBytes+1))
+	if err != nil || len(b) > queueMaxBytes {
+		return q, errors.New("invalid queue data size")
+	}
+	if len(bytes.TrimSpace(b)) == 0 || bytes.TrimSpace(b)[0] != '{' ||
+		validateJSONTreeLimits(b, queueMaxBytes, queueMaxTokens) != nil {
+		return q, errors.New("invalid or ambiguous queue data")
+	}
+	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
 	if err = d.Decode(&q); err != nil {
 		return q, errors.New("invalid queue data")
@@ -85,7 +97,7 @@ func queueSave(dir string, q queueData) error {
 	if err != nil {
 		return err
 	}
-	if len(b) > 16<<20 {
+	if len(b) > queueMaxBytes {
 		return errors.New("queue metadata exceeds limit")
 	}
 	return atomicFile(dir, "queue.json", func(f *os.File) error { _, err := f.Write(b); return err })
@@ -295,6 +307,12 @@ func runQueue(ctx context.Context, args []string, out, logs io.Writer) int {
 	}
 }
 func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads int, maxBytes int64, show bool, out, logs io.Writer, makeEngine func(options) (*engine, error)) int {
+	return executeQueueWithSave(ctx, dir, q, jobs, threads, maxBytes, show, out, logs, makeEngine, queueSave)
+}
+
+// Keep the persistence boundary explicit so failure paths can be qualified
+// without modifying live queues or relying on filesystem fault injection.
+func executeQueueWithSave(ctx context.Context, dir string, q *queueData, jobs, threads int, maxBytes int64, show bool, out, logs io.Writer, makeEngine func(options) (*engine, error), save func(string, queueData) error) int {
 	var mu, logMu sync.Mutex
 	// Recover interrupted state conservatively; existence alone is never proof of success.
 	for i := range q.Items {
@@ -306,7 +324,8 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 			}
 		}
 	}
-	if err := queueSave(dir, *q); err != nil {
+	if err := save(dir, *q); err != nil {
+		fmt.Fprintln(logs, "Queue persistence failed; inspect state before retry")
 		return 1
 	}
 	var indices []int
@@ -332,9 +351,12 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 					mu.Unlock()
 					return
 				}
+				previous := q.Items[i]
 				q.Items[i].State = "running"
+				q.Items[i].SHA256 = ""
 				j := q.Items[i]
-				if err := queueSave(dir, *q); err != nil {
+				if err := save(dir, *q); err != nil {
+					q.Items[i] = previous
 					persistFailed = true
 					cancel()
 					mu.Unlock()
@@ -353,9 +375,19 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 					jc, finish := observe(ctx, show, j.ID, logs, &logMu)
 					sum, err = e.download(jc, j.URL, j.Output)
 					finish()
+				}
+				if e != nil {
 					e.client.CloseIdleConnections()
 				}
 				mu.Lock()
+				// A prior save may have failed before or after publication.
+				// Never attempt another queue write, or claim a terminal state,
+				// until the owner reconciles the persisted state and output.
+				if persistFailed {
+					fmt.Fprintf(out, "%d\tpersistence-uncertain\n", j.ID)
+					mu.Unlock()
+					return
+				}
 				if err == nil {
 					q.Items[i].State = "complete"
 					q.Items[i].SHA256 = sum
@@ -369,9 +401,13 @@ func executeQueue(ctx context.Context, dir string, q *queueData, jobs, threads i
 						q.Items[i].State = "failed"
 					}
 				}
-				if err := queueSave(dir, *q); err != nil {
+				if err := save(dir, *q); err != nil {
+					q.Items[i] = j
 					persistFailed = true
 					cancel()
+					fmt.Fprintf(out, "%d\tpersistence-uncertain\n", j.ID)
+					mu.Unlock()
+					return
 				}
 				fmt.Fprintf(out, "%d\t%s\n", j.ID, q.Items[i].State)
 				mu.Unlock()
