@@ -83,3 +83,5 @@ Use only the existing trusted quiescent local Linux workspace. Retention
 and authenticated custody of the pin remain external responsibilities;
 Passwordless, Open Sync, Identity, Mesh, Wardveil and GoreeShield
 integration are required-unqualified.
+
+Continuity witness issuance also requires a bounded post-publication source content readback against the reviewed digest. A failed check preserves the published destination and refuses the witness. This is not an atomic snapshot or adversarial concurrency guarantee.

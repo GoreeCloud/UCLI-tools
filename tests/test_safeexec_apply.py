@@ -145,6 +145,29 @@ class ReviewedCopyTests(unittest.TestCase):
         self.assertNotIn("continuity_witness_sha256", r)
         self.assertEqual(self.dst.read_bytes(), b"fixture")
 
+    def test_same_size_rewrite_with_unchanged_fingerprint_refuses_witness(self):
+        from ucli import safeexec_apply
+        original_fsync = os.fsync
+        original_fingerprint = safeexec_apply._fingerprint
+        source_before = self.src.stat()
+        frozen = original_fingerprint(source_before)
+        def fingerprint(info):
+            if os.path.samestat(info, source_before):
+                return frozen
+            return original_fingerprint(info)
+        def change(fd):
+            original_fsync(fd)
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                self.src.write_bytes(b"changed")
+        with patch("ucli.safeexec_apply._fingerprint", side_effect=fingerprint), patch("ucli.safeexec_apply.os.fsync", side_effect=change):
+            r = self.apply()
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["published"])
+        self.assertEqual(r["status"], "published-unconfirmed")
+        self.assertNotIn("continuity_witness_sha256", r)
+        self.assertEqual(self.dst.read_bytes(), b"fixture")
+        self.assertEqual(self.src.read_bytes(), b"changed")
+
     def test_published_content_changed_refuses_without_cleanup(self):
         original = os.fsync
         def change(fd):
