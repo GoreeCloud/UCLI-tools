@@ -1,6 +1,6 @@
 # Headless OpenCloud wiki audit (development)
 
-Linux owner-local only. Reuses the enrolled, verified gc-services 0.3.10 helper,
+Linux owner-local only. Reuses the enrolled, verified gc-services 0.3.10 or 0.3.11 helper,
 the UCLI wiki parser/bounds, and an explicit approved baseline. No new endpoint,
 credential, shell command selection or write route.
 
