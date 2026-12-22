@@ -94,3 +94,6 @@ Mount-check is Linux-only local-read, owner-local mount observation, Mesh-requir
 SafeExec copy-observe is Linux-only owner-local read-only interruption evidence, Mesh-required-unqualified; no repair or retry grant.
 
 SafeExec copy-witness is an owner-local Linux read-only continuity evidence check against independently retained digests; Mesh-required-unqualified, no signing, repair, retry or remote authorization.
+
+The local incident validator is required-unqualified; it does not expose
+incident contents to Mesh. See [incident lifecycle](INCIDENT-LIFECYCLE.md).
