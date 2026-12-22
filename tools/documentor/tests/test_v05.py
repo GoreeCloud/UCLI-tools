@@ -26,6 +26,11 @@ class V05(unittest.TestCase):
             data=cloud_dispatch("/helper",set(),set(),"cloud_document_list",{"directory":"Documents"},{"Documents"},set())
             self.assertEqual([r["name"] for r in data["entries"]],["Folder","a.md","c.txt"])
             self.assertFalse(data["grants_access"])
+            self.assertEqual(data["source_count"],4)
+            self.assertEqual(data["excluded_file_count"],1)
+            self.assertEqual(data["count"],3)
+            self.assertEqual(data["listing_scope"],"document_projection")
+            self.assertIs(data["inventory_complete"],False)
             self.assertTrue(call.call_args.kwargs["directory"])
             with self.assertRaises(DocumentError):
                 cloud_dispatch("/helper",set(),set(),"cloud_document_read",{"path":"Documents/a.md"},{"Documents"},set())
@@ -42,6 +47,37 @@ class V05(unittest.TestCase):
             with patch.object(cloud,"call",return_value=dict(entries=rows,depth=1,count=len(rows))):
                 with self.assertRaises(DocumentError):
                     cloud.list_directory("/helper",".")
+
+    def test_binary_only_and_empty_directory_are_distinct(self):
+        rows=[{"name":"build%d.apk"%n,"type":"file"} for n in (3,4,5)]
+        for source in (rows,[]):
+            with self.subTest(count=len(source)):
+                with patch.object(cloud,"call",return_value=dict(entries=source,depth=1,count=len(source))):
+                    data=cloud.list_directory("/helper","Artifacts/Android/fixture")
+                    self.assertEqual(data["entries"],[])
+                    self.assertEqual(data["count"],0)
+                    self.assertEqual(data["source_count"],len(source))
+                    self.assertEqual(data["excluded_file_count"],len(source))
+                    self.assertEqual(data["listing_scope"],"document_projection")
+                    self.assertIs(data["inventory_complete"],False)
+                    self.assertIs(data["grants_access"],False)
+
+    def test_document_only_listing_is_not_retention_inventory(self):
+        rows=[{"name":"readme.MD","type":"file"},{"name":"Folder","type":"folder"}]
+        with patch.object(cloud,"call",return_value=dict(entries=rows,depth=1,count=2)):
+            data=cloud.list_directory("/helper",".")
+            self.assertEqual(data["count"],2)
+            self.assertEqual(data["source_count"],2)
+            self.assertEqual(data["excluded_file_count"],0)
+            self.assertIs(data["inventory_complete"],False)
+
+    def test_directory_response_counts_and_depth_must_be_exact_integers(self):
+        row={"name":"a.md","type":"file"}
+        for count,depth in ((True,1),(1,True),(1.0,1),(1,1.0),(0,1),(2,1),(1,2),(None,1)):
+            with self.subTest(count=count,depth=depth):
+                with patch.object(cloud,"call",return_value=dict(entries=[row],depth=depth,count=count)):
+                    with self.assertRaises(DocumentError):
+                        cloud.list_directory("/helper",".")
 
     def test_create_risk_and_path_scope(self):
         args={"path":"a.md","text":"Hello","accept_nonatomic":True}

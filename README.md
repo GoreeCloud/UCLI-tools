@@ -57,7 +57,7 @@ New CLI-solvable GoreeCloud capability gaps belong in UCLI and require scoped Me
 
 Use `ucli file zip-audit ARCHIVE.zip` for a [read-only ZIP metadata preflight](docs/ZIP-AUDIT.md). It never extracts entries, exposes names, or certifies payloads.
 
-The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>` or `capability gaps`.
+The local JSON [capability registry v1](docs/CAPABILITY-REGISTRY.md) lists command metadata and Mesh qualification gaps without executing tools or granting access. Use `python3 -B -m ucli capability list`, `capability show <id>`, `capability gaps` or `capability summary` (static source counts, not installed readiness).
 
 
 Use `ucli capability review-gaps PRIVATE_JSON REVIEWED_SHA256` for an [offline first-party capability-gap record review](docs/CAPABILITY-GAP-REVIEW.md). It checks bounded private records for completeness without verifying claims or creating work items. Mesh development qualification is fixed synthetic status/time only; it grants no private-record or remote execution access.
@@ -71,3 +71,25 @@ Offline role-specific algorithm reference and Python TLS runtime metadata: `ucli
 ## Fleet verification, selection and managed launcher
 
 See [development fleet lifecycle](docs/FLEET-VERIFICATION.md). Owner-local; no production launcher replacement or remote execution.
+
+## ProofEngine digest evidence (development)
+
+See [bounded file verification](docs/PROOFENGINE.md): `ucli file verify-hash PATH EXPECTED_SHA256` verifies a local file against an independently trusted digest. No provenance or execution authorization is implied.
+
+## SafeExec advisory planning (development)
+
+See [SafeExec](docs/SAFEEXEC.md) for digest-bound local copy preview and recheck. Neither command executes or authorizes a copy.
+
+## Universal Doctor (development)
+
+See [local resource observations](docs/UNIVERSAL-DOCTOR.md): `ucli system doctor PATH` reports advisory CPU count, filesystem and Linux memory observations without repairs.
+
+## FlowEngine (development)
+
+See [offline workflow review](docs/FLOWENGINE.md): `ucli workflow review PATH EXPECTED_SHA256` validates a bounded dependency graph without executing stages.
+
+## Rewind (development)
+
+See [offline recovery review](docs/REWIND.md): `ucli recovery review ROOT MANIFEST_PATH EXPECTED_SHA256` checks staged regular-file contents without restoring anything.
+
+SafeExec reviewed-copy candidate: separate explicit local apply on Linux in a private workspace; see [scope and failure handling](docs/SAFEEXEC.md).
