@@ -101,6 +101,26 @@ class GuardPolicyTests(unittest.TestCase):
             with patch.object(g,'PROC_LIMIT',64),self.assertRaises(ValueError):
                 g._read_proc(p)
 
+    def test_partition_without_slaves_directory(self):
+        with tempfile.TemporaryDirectory() as work:
+            root=Path(work)
+            (root/'holders').mkdir()
+            (root/'holders'/'known').touch()
+            self.assertEqual(g._relations(root,{'known'},True),[['known'],[]])
+            # A whole device must still expose both directories.
+            with self.assertRaises(FileNotFoundError):
+                g._relations(root,{'known'})
+            # An existing slaves directory is always checked.
+            (root/'slaves').mkdir()
+            (root/'slaves'/'unknown').touch()
+            with self.assertRaises(ValueError):
+                g._relations(root,{'known'},True)
+
+    def test_partition_without_holders_directory_refused(self):
+        with tempfile.TemporaryDirectory() as work:
+            with self.assertRaises(FileNotFoundError):
+                g._relations(Path(work),set(),True)
+
     def test_relations(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)

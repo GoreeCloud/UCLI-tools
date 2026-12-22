@@ -62,9 +62,13 @@ def _swaps(data):
     return len(rows) - 1
 
 
-def _relations(path, names):
+def _relations(path, names, partition=False):
     result = []
     for kind in ('holders', 'slaves'):
+        # Linux partition kobjects expose holders but no slaves directory.
+        if kind == 'slaves' and partition and not os.path.lexists(path / kind):
+            result.append([])
+            continue
         with os.scandir(path / kind) as entries:
             observed = []
             for entry in entries:
@@ -108,7 +112,7 @@ def _sample(alias):
     for row in family:
         path = (root / row['kernel_name']).resolve(strict=True)
         model.require(path.is_relative_to(devices), 'unresolved dependency path')
-        relations.append(_relations(path, by_name))
+        relations.append(_relations(path, by_name, row['kind'] == 'partition'))
     mount_rows = _mounts(_read_proc(Path('/proc/self/mountinfo')))
     # Some multi-device filesystems cannot be attributed by mountinfo dev_t.
     unresolved_fs = any(fs in (b'btrfs', b'zfs', b'bcachefs') for _, _, fs in mount_rows)
