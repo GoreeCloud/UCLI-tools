@@ -141,9 +141,12 @@ class Workspace:
             text, editable = formats.read(ext, raw)
             if not editable:
                 raise DocumentError("imported office document is read-only; export to a new file")
-            changed = formats.validate_text(transform(text))
+            plain = ext in formats.PLAIN
+            changed = (formats.validate_plain if plain else formats.validate_text)(transform(text))
             if changed==text:
                 data=raw
+            elif plain:
+                data=changed.encode("utf-8")
             elif ext in formats.MANAGED_ONLY:
                 from .structured_managed import render
                 data=render(ext,changed)
@@ -153,6 +156,8 @@ class Workspace:
             else:
                 data=formats.render(ext,changed)
             result = {"path": path, "previous_revision": expected, "revision": digest(data), "changed": data != raw, "dry_run": dry_run}
+            if plain and formats.line_endings(changed) == "mixed" != formats.line_endings(text):
+                result["introduces_mixed_line_endings"] = True
             if not dry_run and data != raw:
                 # Cooperating clients are serialized; recheck immediately before replace.
                 if digest(self.raw(fd, name)) != expected:
@@ -167,14 +172,10 @@ class Workspace:
     def replace(self, path, expected, old, new, dry_run=False):
         if not isinstance(old, str) or not old or not isinstance(new, str):
             raise DocumentError("replacement requires a nonempty old string and a new string")
-        def change(text):
-            if text.count(old) != 1:
-                raise DocumentError("old text must occur exactly once")
-            return text.replace(old, new, 1)
-        return self.edit(path, expected, change, dry_run)
+        return self.edit(path, expected, lambda text: formats.replace_once(text, old, new), dry_run)
 
     def append(self, path, expected, text, dry_run=False):
-        formats.validate_text(text)
+        formats.validate_plain(text, limit=formats.MAX_TEXT)
         return self.edit(path, expected, lambda current: current + text, dry_run)
 
     def patch(self, path, expected, edits, dry_run=False):
@@ -185,13 +186,11 @@ class Workspace:
                     or not isinstance(edit["old"], str) or not edit["old"]
                     or not isinstance(edit["new"], str)):
                 raise DocumentError("each patch edit requires nonempty old and string new")
-            formats.validate_text(edit["old"])
-            formats.validate_text(edit["new"])
+            formats.validate_plain(edit["old"], limit=formats.MAX_TEXT)
+            formats.validate_plain(edit["new"], limit=formats.MAX_TEXT)
         def change(text):
             for i, edit in enumerate(edits, 1):
-                if text.count(edit["old"]) != 1:
-                    raise DocumentError(f"patch edit {i} must match exactly once")
-                text = formats.validate_text(text.replace(edit["old"], edit["new"], 1))
+                text = formats.validate_plain(formats.replace_once(text, edit["old"], edit["new"], f"patch edit {i}"))
             return text
         return self.edit(path, expected, change, dry_run)
 
