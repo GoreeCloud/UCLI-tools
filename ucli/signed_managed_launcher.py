@@ -45,9 +45,9 @@ def _policy(path, digest):
         raise ValueError("launcher policy digest mismatch")
     obj = json.loads(raw.decode("utf-8"), object_pairs_hook=manifest.unique_pairs)
     if (not isinstance(obj, dict) or set(obj) != {"schema_version", "runtime", "releases", "signing"}
-            or type(obj["schema_version"]) is not int or obj["schema_version"] != 6
-            or obj["runtime"] != _runtime()):
-        raise ValueError("launcher runtime or policy mismatch")
+            or type(obj["schema_version"]) is not int or obj["schema_version"] != 6):
+        raise ValueError("launcher policy schema mismatch")
+    runtime_guard.require_runtime(obj["runtime"], _runtime)
     releases = obj["releases"]
     if not isinstance(releases, dict) or not 1 <= len(releases) <= 64:
         raise ValueError("invalid launcher release policy")
@@ -118,6 +118,12 @@ def main(argv=None):
         return 2
     try:
         launch(args[0], args[1], args[2], args[4:])
+    except runtime_guard.RuntimeObservationRefused:
+        print("managed UCLI launcher refused [runtime-observation-refused]; inspect private state", file=sys.stderr)
+        return 1
+    except runtime_guard.RuntimeFingerprintMismatch:
+        print("managed UCLI launcher refused [runtime-fingerprint-mismatch]; inspect private state", file=sys.stderr)
+        return 1
     except (OSError, ValueError, RecursionError):
         # Do not echo paths, arguments, credentials, or policy content.
         print("managed UCLI launcher refused; inspect private state", file=sys.stderr)
