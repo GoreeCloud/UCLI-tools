@@ -31,5 +31,11 @@ normal exit/handled errors. Forced kill or host failure may leave private
 temporary files; review before cleanup. No cgroup CPU/memory cap or
 hostile-concurrency guarantee. Trust the local reviewed helper and authorized
 server; no automatic baseline renewal. No timer or live Mesh execution.
-Registry marks this distinct capability required-unqualified; the existing
-local wiki audit's synthetic Mesh qualification does not transfer to it.
+The distinct headless capability is development-qualified only for the
+synthetic status/time projection admitted by [Mesh PR #153](https://github.com/GoreeCloud/mesh/pull/153)
+at `6c9971ba39140975ff2ed4f0809c025ff793ad5a`, with actual protected UCLI
+source `5f85a68c1c5bf0aab7b08267c9b90f65cb428213` and a disposable synthetic
+helper. The contract rejects caller config, paths, manifests and commands.
+Fixture grants do not establish live Identity, GoreeShield or Wardveil
+policy enforcement. No production authorization, remote execution, live
+transport or scheduler is enabled by registry metadata.

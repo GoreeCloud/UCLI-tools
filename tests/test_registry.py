@@ -50,6 +50,7 @@ class CapabilityRegistryTests(unittest.TestCase):
             "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only",
             "ucli.wiki.audit":"synthetic-status-only",
             "ucli.file.zip-audit":"synthetic-status-only",
+            "ucli.wiki.audit-opencloud":"synthetic-status-only",
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
             "ucli.fleet.selection":"synthetic-status-only",
