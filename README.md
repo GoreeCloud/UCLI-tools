@@ -24,6 +24,18 @@ Use only invented or non-sensitive service and scope labels, never a password, t
 
 The command recommends a human-readable vault entry name without creating or accessing any vault entry. See [credential naming](docs/CREDENTIAL-NAMING.md) for purpose codes, independent recovery guidance and qualification boundaries. Mesh qualification is limited to fixed synthetic status/time projection; no remote label inputs, vault access or production authorization.
 
+## Private incident lifecycle checks
+
+Use `python3 -B -m ucli incident validate PRIVATE_RECORD.json` to check a bounded, sanitized incident record for required fields and event chronology. It never executes recorded commands or echoes record contents; a valid record does not prove that a fix happened. Mesh qualification is pending. See [incident lifecycle](docs/INCIDENT-LIFECYCLE.md).
+
+On Linux, `incident retain SOURCE DESTINATION` previews exclusive private receipt retention; explicit `--apply` required to create a new file. See [retention safety and recovery](docs/INCIDENT-RETENTION.md).
+
+On Linux, `incident observe PRIVATE_DIR ucli.text.json-check INPUT --apply` runs a single supported local check and retains a minimal open failure record. Preview omits --apply. See [observation scope and limitations](docs/INCIDENT-OBSERVATION.md).
+
+On Linux, `incident extend PRIOR.json EVENT.json NEXT.json --apply` publishes a new validated follow-up snapshot without overwriting prior records; see [incident extension](docs/INCIDENT-EXTENSION.md).
+
+On Linux, `incident verify-lineage PRIVATE_MANIFEST.json EXPECTED_SHA256` verifies the explicitly anchored incident snapshot sequence; see [lineage limits](docs/INCIDENT-LINEAGE.md).
+
 ## Tests
 
     python3 -m unittest discover -s tests -v

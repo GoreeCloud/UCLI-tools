@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -74,6 +74,12 @@ def parser():
     add(rec,"review","compare a staged tree to a digest-bound manifest; never restore",rewind.review,("root","manifest_path","expected_sha256"))
     wf=group("workflow","offline dependency plan review; no execution")
     add(wf,"review","validate a digest-bound workflow DAG without executing stages",flow.review,("path","expected_sha256"))
+    i=group("incident","private incident record validation")
+    add(i,"validate","validate a bounded incident record without echoing contents",incident.validate,("path",))
+    add(i,"retain","preview or exclusively retain a private validated incident record (Linux only)",incident_retention.retain,("source","destination"),True)
+    add(i,"observe","preview or explicitly observe one supported local read-only check and retain failures (Linux only)",incident_observation.observe,("directory","operation","operand"),True)
+    add(i,"extend","preview or exclusively publish a validated incident follow-up snapshot (Linux only)",incident_extension.extend,("source","event","destination"),True)
+    add(i,"verify-lineage","verify private incident snapshots against an independent manifest digest (Linux only)",incident_lineage.verify,("manifest","expected_sha256"))
     c=group("capability","public capability inventory and Mesh qualification gaps")
     add(c,"list","list registered capability metadata",registry.catalog)
     add(c,"show","describe an exact capability ID",registry.describe,("capability_id",))
@@ -94,7 +100,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn in (incident_retention.retain, incident_observation.observe, incident_extension.extend, incident_lineage.verify) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
