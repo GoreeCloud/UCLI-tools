@@ -6,15 +6,25 @@ import re
 import stat
 import subprocess
 from pathlib import Path
-from .formats import DocumentError, validate_text, MAX_TEXT
+from .formats import DocumentError, validate_text, validate_plain, replace_once, line_endings, MAX_PLAIN, MAX_TEXT
 from .helper_io import exchange
 from .jsonutil import strict_json
 from . import __version__
 
-MAX_CLOUD = MAX_TEXT
+MAX_CLOUD = MAX_PLAIN
 PAGE = 4096
 MAX_PATCH = 16384  # JSON escaping can expand the helper frame
 STRONG_ETAG = re.compile(r'"[^"\r\n]{1,250}"')
+
+
+def validate_cloud_text(text, *, allow_split_crlf=False):
+    """Validate cloud text without normalizing the returned bytes.
+
+    A nonfinal page may end halfway through a CRLF pair. The full read
+    validates the assembled text; standalone page reads check the next page.
+    The ordinary format validator remains strict for other formats.
+    """
+    return validate_plain(text, limit=MAX_CLOUD, allow_split_crlf=allow_split_crlf)
 
 
 def path_check(path):
@@ -71,7 +81,7 @@ def call(helper,path,name,args,writable=False,create=False,directory=False):
     ]
     try:
         request=("\n".join(json.dumps(m) for m in msgs)+"\n").encode("utf-8")
-        rows=[strict_json(line) for line in exchange(command,request).splitlines()]
+        rows=[strict_json(line) for line in exchange(command,request).removesuffix("\n").split("\n")]
         if len(rows)!=2:
             raise ValueError("invalid response")
         for row,expected_id in zip(rows,(1,2)):
@@ -128,9 +138,9 @@ def pinned_page(helper,path,meta,offset):
     data=call(helper,path,"opencloud_read_page",{"path":path,"offset":str(offset),"etag":meta["etag"],"file_id":meta["file_id"]})
     if metadata(data)!={k:meta[k] for k in ("revision","etag","file_id","size")}:
         raise DocumentError("OpenCloud page revision conflict")
-    text=validate_text(data.get("text"))
     end=min(offset+PAGE,meta["characters"])
     next_offset=end if end<meta["characters"] else None
+    text=validate_cloud_text(data.get("text"), allow_split_crlf=next_offset is not None)
     if (data.get("offset")!=offset or data.get("characters")!=meta["characters"]
             or data.get("next_offset")!=next_offset or len(text)!=end-offset):
         raise DocumentError("invalid OpenCloud page boundary")
@@ -141,7 +151,12 @@ def read_page(helper,path,offset=0,expected=None):
     meta=stat_document(helper,path)
     if (offset!=0 or expected is not None) and expected!=meta["revision"]:
         raise DocumentError("OpenCloud page revision conflict; restart at offset zero")
-    return pinned_page(helper,path,meta,offset)
+    page=pinned_page(helper,path,meta,offset)
+    if page["text"].endswith("\r"):
+        following=pinned_page(helper,path,meta,page["next_offset"])
+        if not following["text"].startswith("\n"):
+            raise DocumentError("unsupported control character at OpenCloud page boundary")
+    return page
 
 
 def read(helper,path):
@@ -160,10 +175,10 @@ def read(helper,path):
                 break
         else:
             raise DocumentError("OpenCloud page limit exceeded")
-        text=validate_text("".join(pieces))
+        text=validate_cloud_text("".join(pieces))
         data={"text":text,"sha256":meta["revision"],"etag":meta["etag"],"file_id":meta["file_id"],"size":meta["size"]}
     meta=metadata(data)
-    text=validate_text(data.get("text"))
+    text=validate_cloud_text(data.get("text"))
     raw=text.encode("utf-8")
     if len(raw)!=meta["size"] or hashlib.sha256(raw).hexdigest()!=meta["revision"]:
         raise DocumentError("OpenCloud full document integrity failure")
@@ -173,22 +188,22 @@ def read(helper,path):
 def replace(helper,path,expected,etag,file_id,old,new,apply=False):
     if not isinstance(old,str) or not old or not isinstance(new,str):
         raise DocumentError("replacement requires nonempty old and string new")
-    validate_text(old)
-    validate_text(new)
+    validate_plain(old,limit=MAX_TEXT)
+    validate_plain(new,limit=MAX_TEXT)
     if len(new.encode("utf-8"))>MAX_PATCH:
         raise DocumentError("OpenCloud replacement exceeds 16 KiB")
     current=read(helper,path)
     if (current["revision"],current["etag"],current["file_id"])!=(expected,etag,file_id):
         raise DocumentError("OpenCloud revision conflict")
     text=current["text"]
-    if text.count(old)!=1:
-        raise DocumentError("old text must occur exactly once")
-    changed=validate_text(text.replace(old,new,1))
+    changed=validate_cloud_text(replace_once(text,old,new))
     raw=changed.encode("utf-8")
     if not raw or len(raw)>MAX_CLOUD:
-        raise DocumentError("OpenCloud result must contain 1–512 KiB of UTF-8 text (maximum 512 KiB)")
+        raise DocumentError("OpenCloud result must contain 1 byte to 1 MiB of UTF-8 text")
     result={"path":path,"previous_revision":expected,"revision":hashlib.sha256(raw).hexdigest(),
             "dry_run":not apply,"changed":changed!=text}
+    if line_endings(changed)=="mixed"!=line_endings(text):
+        result["introduces_mixed_line_endings"]=True
     if apply and changed!=text:
         start=text.index(old)
         call(helper,path,"opencloud_patch_text",{"path":path,"start":str(start),"end":str(start+len(old)),
