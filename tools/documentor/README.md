@@ -4,9 +4,11 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.25.1 development preview. Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.25.2 development preview (unreleased source; 0.25.1 is the latest published prerelease). Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 The 0.25.1 release-blocker fix validates both scoped OpenCloud helper JSON-RPC envelopes and the nested text payload, rejects malformed, ambiguous or duplicate-key replies, and returns a sanitized uncertain-result error. No automatic mutation retry or new authority is introduced. The owner-local CLI and scoped stdio MCP remain the Stable target; hosted HTTP and provider-specific integrations remain outside Stable scope.
+
+The 0.25.2 maintenance change lets existing Markdown/text documents be read and edited up to 1 MiB, the same bound the paged OpenCloud helper already enforces, and preserves complete CRLF pairs byte for byte. New documents, individual edit fragments and every conversion keep the 512 KiB LF-only bound.
 
 ## Capabilities
 
@@ -103,7 +105,7 @@ On Linux x86_64 / Python 3.12, the test-only hash lock in `qualification/office-
 
 ## Owner-local OpenCloud bridge
 
-Reuse the already enrolled, owner-controlled `gc-opencloud-mcp` adapter; no new credentials or endpoint. This owner-local CLI and separately scoped stdio MCP integration runs on the host with that existing helper. It accepts exact relative Markdown/text paths in the helper's authorized root, up to 512 KiB UTF-8, with a 16 KiB replacement text cap. Full reads first attempt the helper's bounded read, then fall back to revision-pinned 4096-code-point pages and verify the complete SHA-256. A large full read may involve many network requests; prefer individual pages for agent reading. Exact direct-child directory discovery and separately consented non-atomic text creation are optional; no recursive discovery, remote deletion, binary upload or arbitrary remote tools.
+Reuse the already enrolled, owner-controlled `gc-opencloud-mcp` adapter; no new credentials or endpoint. This owner-local CLI and separately scoped stdio MCP integration runs on the host with that existing helper. It accepts exact relative Markdown/text paths in the helper's authorized root, up to 1 MiB UTF-8, with a 16 KiB replacement text cap. Full reads first attempt the helper's bounded read, then fall back to revision-pinned 4096-code-point pages and verify the complete SHA-256. A large full read may involve many network requests; prefer individual pages for agent reading. Exact direct-child directory discovery and separately consented non-atomic text creation are optional; no recursive discovery, remote deletion, binary upload or arbitrary remote tools.
 
 ```sh
 documentor cloud-read 'Documents/example.md' --helper "$HOME/.local/bin/gc-opencloud-mcp"
@@ -250,10 +252,18 @@ ChatGPT/Claude access depends on the chosen client and connector transport. This
 
 - Explicit owner-controlled workspace; relative paths only; reject symlinks, hardlinks, special files, traversal and group/world-writable files/directories.
 - Writes use private mode 0600, same-directory temporary files, atomic create-if-absent or replacement and fsync. Revision checks and advisory locks prevent stale writes between cooperating Documentor processes. Other programs do not honor these locks; do not share the workspace with concurrent untrusted writers. A crash or I/O error after commit can leave an uncertain result: read back before retry.
-- Strict bounds: 512 KiB UTF-8 text, 8 MiB files and expanded Office archives, 256 ZIP entries, 2 MiB CLI/MCP input, 16,384-character MCP pages. No DTDs or entity declarations; never extract archive members to disk.
+- Strict bounds: 1 MiB for existing Markdown/text documents, 512 KiB UTF-8 for new documents, edit fragments and conversion sources, 8 MiB files and expanded Office archives, 256 ZIP entries, 2 MiB CLI/MCP input, 16,384-character MCP pages. No DTDs or entity declarations; never extract archive members to disk.
 - No telemetry or network calls in the core. Optional PDF library runs locally. Returned document text is disclosed to the connected agent host; select documents deliberately. Optional bounded snapshots are not encrypted or an off-host backup; maintain owner-controlled versioned storage.
 - MIPS: local OS identity and workspace permissions are provisional access controls, not GoreeCloud Identity integration; GoreeShield privacy and Wardveil security controls are design constraints, not platform acceptance. Mesh integration remains future work; owner-local OpenCloud CLI and scoped stdio bridge reuse the existing conditional-write adapter. GoreeCloud UI has no graphical surface here; exported documents use neutral typography pending verified document design tokens.
 - Paperless-NGX remains the document processing authority; this editor is not a replacement for storage, records management, conversion infrastructure or backup.
+
+### Large documents and line endings
+
+- `read`, `replace`, `patch`, `append` and `restore` accept an existing `.md` or `.txt` file up to 1 MiB (1,048,576 bytes). An edit whose result would exceed that is refused and the file is left unchanged.
+- Exporting a source above 512 KiB, or one containing CRLF, is refused rather than truncated or normalized.
+- Existing LF, CRLF, mixed endings and a leading BOM are kept. A lone CR and all other control characters are still refused, including when an edit would split a CRLF pair.
+- Anchors are exact. In a CRLF document write `\r\n` in `old` and `new`; the error says so when that is the only mismatch. A result containing `introduces_mixed_line_endings: true` means the edit would add LF to a CRLF document or the reverse; review it before applying.
+- A full cloud read costs one helper request per 4096 characters, and an applied cloud edit reads the document twice. For documents near the bound, prefer an owner-local snapshot, a local `patch`, and the existing guarded conditional replacement.
 
 ## Development
 
