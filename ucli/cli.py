@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage, auth, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage, auth, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect, sandbox_workspace, browser_interact, agent_runner, browser_grid, sandbox_developer, package_guard
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -84,6 +84,48 @@ def parser():
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
     au=group("auth","read-only headless authentication preflight; no credentials or privileged operations")
     add(au,"doctor","inspect local TPM, host-key metadata, Secure Boot and native mount adapter availability; not service readiness",auth.doctor)
+    sb=group("sandbox","owner-local reviewed offline execution; development only")
+    add(sb,"probe","run fixed synthetic namespace and filesystem checks",sandbox_lab.probe)
+    add(sb,"python","execute reviewed private Python in offline namespace",sandbox_lab.python_reviewed,("path","expected_sha256"))
+    add(sb,"plan","inspect a reviewed fixed-operation pipeline; never execute",sandbox_lab.pipeline_plan,("path","expected_sha256"))
+    add(sb,"run","execute a reviewed fixed-operation pipeline offline",sandbox_lab.pipeline_run,("path","expected_sha256"))
+    add(sb,"guarded-probe","verify kernel-backed resource guard and fixed isolation fixture",resource_guard.probe)
+    add(sb,"guarded-python","run reviewed private Python with verified aggregate resource limits",resource_guard.python_reviewed,("path","expected_sha256"))
+    add(sb,"guarded-run","execute a reviewed fixed-operation pipeline under verified resource limits",resource_guard.pipeline_run,("path","expected_sha256"))
+    add(sb,"record","execute reviewed guarded pipeline and return digest-only witness",sandbox_replay.record,("path","expected_sha256"))
+    add(sb,"replay","explicitly replay guarded pipeline and compare pinned witness",sandbox_replay.replay,("path","expected_sha256","receipt_path","expected_receipt_sha256"))
+    add(sb,"workspace-plan","validate pinned private text inputs and workspace DAG without execution",sandbox_workspace.preview,("root","plan_path","plan_sha256"))
+    add(sb,"workspace-run","execute fixed file operations in private ephemeral workspace",sandbox_workspace.run,("root","plan_path","plan_sha256"))
+    add(sb,"workspace-export","reexecute reviewed workspace and exclusively publish pinned text result",sandbox_workspace.export,("root","plan_path","plan_sha256","result_sha256","output"))
+    add(sb,"agent-inventory","list fixed locally admissible agent capabilities",agent_runner.inventory,())
+    add(sb,"agent-plan","validate pinned agent job plans without execution",agent_runner.preview,("root","plan_path","plan_sha256"))
+    add(sb,"agent-run","run explicitly admitted bounded agent jobs with pinned result evidence",agent_runner.run,("root","plan_path","plan_sha256","admission_path","admission_sha256"))
+    add(sb,"monitor","observe aggregate local guarded lifecycle counts without repair",sandbox_developer.monitor)
+    add(sb,"python-check","compile pinned private Python sources without importing or executing",sandbox_developer.python_check,("root","manifest","manifest_sha256"))
+    add(sb,"python-test","run explicitly pinned reviewed unittest modules under ResourceGuard",sandbox_developer.python_test,("root","manifest","manifest_sha256"))
+    add(sb,"wheel-check","inspect a pinned private wheel without extracting or installing",package_guard.check,("path","expected_sha256"))
+    add(sb,"wheel-build","build and inspect deterministic flat pure-Python wheel without publication",package_guard.build,("root","manifest","manifest_sha256"))
+    add(sb,"wheel-export","rebuild and exclusively publish independently pinned wheel",package_guard.export,("root","manifest","manifest_sha256","wheel_sha256","output"))
+    br=group("browser","owner-local offline Chromium; development only")
+    add(br,"doctor","observe nested namespace compatibility without launching a browser",sandbox_lab.browser_doctor)
+    add(br,"inventory","fingerprint private enrolled Chromium runtime",sandbox_lab.browser_inventory,("runtime_dir",))
+    add(br,"fixture","run fixed Chromium JavaScript rendering fixture",sandbox_lab.browser_fixture,("runtime_dir","browser_sha256"))
+    add(br,"render","render reviewed private HTML without external network",sandbox_lab.browser_render,("path","expected_sha256","runtime_dir","browser_sha256"))
+    add(br,"system-inventory","fingerprint fixed root-owned system Chromium tree",browser_system.inventory)
+    add(br,"system-fixture","run fixed JavaScript fixture on pinned system Chromium",browser_system.fixture,("browser_sha256",))
+    add(br,"system-render","render reviewed private HTML on pinned system Chromium",browser_system.render,("path","expected_sha256","browser_sha256"))
+    add(br,"guarded-fixture","verify actual resource-limited system browser rendering",browser_guard.fixture,("browser_sha256",))
+    add(br,"guarded-render","render reviewed HTML under browser resource limits",browser_guard.render,("path","expected_sha256","browser_sha256"))
+    add(br,"capture-png","create new private PNG from reviewed HTML under browser resource limits",browser_guard.png,("path","expected_sha256","browser_sha256","output"))
+    add(br,"capture-pdf","create new private PDF from reviewed HTML under browser resource limits",browser_guard.pdf,("path","expected_sha256","browser_sha256","output"))
+    add(br,"inspect","inspect bounded structural metadata from a guarded DOM snapshot",browser_inspect.inspect,("path","expected_sha256","browser_sha256"))
+    add(br,"automate","run pinned structural assertions against one guarded DOM snapshot",browser_inspect.automate,("path","expected_sha256","browser_sha256","plan_path","plan_sha256"))
+    add(br,"renderer-probe","observe renderer process controls during fixed guarded fixture",browser_interact.renderer_probe,("browser_sha256",))
+    add(br,"interactive-fixture","verify private pipe and fixed DOM interaction fixture",browser_interact.fixture,("browser_sha256",))
+    add(br,"interact","execute reviewed local DOM interaction plan in BrowserGuard",browser_interact.interact,("path","expected_sha256","browser_sha256","plan_path","plan_sha256"))
+    add(br,"grid-inventory","list bounded local browser scheduling limits",browser_grid.inventory,())
+    add(br,"grid-plan","validate pinned browser queue and dependency order without execution",browser_grid.preview,("root","manifest","manifest_sha256"))
+    add(br,"grid-run","execute an admitted local browser queue and verify result digests",browser_grid.run,("root","manifest","manifest_sha256","admission","admission_sha256"))
     cr=group("credential","local non-secret credential label recommendations; never enter secret values")
     add(cr,"name","recommend a vault entry name from NON-SECRET service label, purpose code and scope label (- for none); shell history and argv may be visible",credential.recommend,("service","purpose","scope"))
     q=group("crypto","offline cryptographic reference classification and runtime metadata; not a security verdict")
@@ -132,7 +174,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck, storage_clone.verify, storage_rescue.diagnose, storage_recovery.assess, storage_pool.assess_files) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn in (incident_retention.retain, incident_observation.observe, incident_extension.extend, incident_lineage.verify) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck, storage_clone.verify, storage_rescue.diagnose, storage_recovery.assess, storage_pool.assess_files, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf, browser_inspect.inspect, browser_inspect.automate, sandbox_workspace.preview, sandbox_workspace.run, sandbox_workspace.export, browser_interact.fixture, browser_interact.interact, agent_runner.preview, agent_runner.run, browser_grid.preview, browser_grid.run, browser_interact.renderer_probe, sandbox_developer.monitor, sandbox_developer.python_check, sandbox_developer.python_test, package_guard.check, package_guard.build, package_guard.export) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn in (incident_retention.retain, incident_observation.observe, incident_extension.extend, incident_lineage.verify) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
