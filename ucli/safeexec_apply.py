@@ -208,6 +208,19 @@ def copy_reviewed(source, destination, expected_plan_sha256, apply=False):
                 or safeexec._identity(safeexec._no_links(src.parent)) != plan["destination_parent_identity"]
                 or safeexec._identity(os.fstat(directory)) != plan["destination_parent_identity"]):
             raise ValueError("published destination readback changed")
+        # Metadata timestamps may not advance on same-size rapid rewrites.
+        # Independently rehash the original open source after publication.
+        os.lseek(source_fd, 0, os.SEEK_SET)
+        source_readback = hashlib.sha256()
+        source_size = 0
+        while chunk := os.read(source_fd, min(65536, files.BYTE_LIMIT - source_size + 1)):
+            source_size += len(chunk)
+            if source_size > total:
+                raise ValueError("source grew after publication")
+            source_readback.update(chunk)
+        if (source_size != total
+                or not hmac.compare_digest(source_readback.hexdigest(), plan["source_sha256"])):
+            raise ValueError("source content changed after publication")
         if (_stages(directory)
                 or _fingerprint(os.fstat(source_fd)) != _fingerprint(opened)
                 or _fingerprint(_stat(directory, src.name)) != _fingerprint(opened)):
