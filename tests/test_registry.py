@@ -49,11 +49,13 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual({row["id"]:row["scope"] for row in qualified}, {
             "ucli.adm.status":"status-only","ucli.documentor.formats":"formats-only",
             "ucli.wiki.audit":"synthetic-status-only",
+            "ucli.file.zip-audit":"synthetic-status-only",
             "ucli.wiki.audit-opencloud":"synthetic-status-only",
             "ucli.credential.name":"synthetic-status-only",
             "ucli.crypto.classify":"synthetic-status-only",
             "ucli.fleet.selection":"synthetic-status-only",
-            "ucli.capability.review-gaps":"synthetic-status-only"})
+            "ucli.capability.review-gaps":"synthetic-status-only",
+            "ucli.capability.summary":"synthetic-status-only"})
         self.assertEqual(len(registry.gaps()["capabilities"]) + len(qualified), len(registry.CAPABILITIES))
 
     def test_wiki_mesh_scope_cannot_imply_remote_execution(self):
@@ -87,6 +89,23 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertFalse(row["remote_execution_allowed"])
         self.assertNotIn(row["id"], {item["id"] for item in registry.gaps()["capabilities"]})
 
+    def test_zip_audit_projects_development_scope_without_authorization(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["capability", "show", "ucli.file.zip-audit"]), 0)
+        row, = json.loads(out.getvalue())["capabilities"]
+        self.assertEqual(row["arguments"], ["path"])
+        self.assertEqual(row["risk"], "local-read")
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["mesh"], {
+            "required": True,
+            "state": "development-qualified",
+            "contract": "ucli.file.zip-audit",
+            "production_authorized": False,
+        })
+        self.assertFalse(row["remote_execution_allowed"])
+        self.assertNotIn(row["id"], {item["id"] for item in registry.gaps()["capabilities"]})
+
     def test_write_capability_not_advertised_as_read(self):
         row = registry.describe("ucli.file.copy")["capabilities"][0]
         self.assertEqual(row["risk"], "explicit-write")
@@ -105,3 +124,26 @@ class CapabilityRegistryTests(unittest.TestCase):
             self.assertEqual(main(["capability","show","private-unrecognized-value"]), 1)
         self.assertEqual(out.getvalue(), "")
         self.assertNotIn("private-unrecognized-value",err.getvalue())
+
+    def test_summary_counts_and_boundaries(self):
+        rows = registry.catalog()["capabilities"]
+        result = registry.summary()
+        self.assertEqual(result["registered_descriptors"], len(rows))
+        self.assertEqual(result["core_command_leaves"] + result["module_entry_points"], len(rows))
+        self.assertEqual(result["module_entry_points"], 2)
+        for key in ("by_group", "by_risk", "by_platform", "by_mesh_state"):
+            self.assertEqual(sum(result[key].values()), len(rows))
+            self.assertEqual(list(result[key]), sorted(result[key]))
+        self.assertEqual(result["by_mesh_state"]["required-unqualified"], len(registry.gaps()["capabilities"]))
+        self.assertEqual(result["production_authorized_descriptors"], 0)
+        self.assertEqual(result["remote_execution_allowed_descriptors"], 0)
+        for key in ("installed_state_assessed", "module_internal_commands_counted", "release_readiness_assessed"):
+            self.assertIs(result[key], False)
+        self.assertEqual(result, registry.summary())
+
+    def test_summary_is_inert_and_json_only(self):
+        out, err = io.StringIO(), io.StringIO()
+        with patch("ucli.cli.dispatch", side_effect=AssertionError("dispatch")), patch("subprocess.run", side_effect=AssertionError("process")), patch("socket.socket", side_effect=AssertionError("network")), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(main(["capability", "summary"]), 0)
+        self.assertEqual(json.loads(out.getvalue()), registry.summary())
+        self.assertEqual(err.getvalue(), "")

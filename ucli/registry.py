@@ -22,16 +22,24 @@ class Capability:
 CAPABILITIES = (
     Capability("ucli.file.stat", ("file", "stat"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.file.hash", ("file", "hash"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.file.copy-plan", ("file", "copy-plan"), ("source", "destination"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),
+    Capability("ucli.file.copy-reviewed", ("file", "copy-reviewed"), ("source", "destination", "expected_plan_sha256", "--apply"), "explicit-write", "linux-only", scope="owner-local-private-workspace-copy"),
+    Capability("ucli.file.copy-observe", ("file", "copy-observe"), ("source", "destination", "expected_plan_sha256"), "local-read", "linux-only", scope="owner-local-private-workspace-observation"),
+    Capability("ucli.file.copy-witness", ("file", "copy-witness"), ("source", "destination", "expected_plan_sha256", "expected_witness_sha256"), "local-read", "linux-only", scope="owner-local-continuity-evidence"),
+    Capability("ucli.file.copy-recheck", ("file", "copy-recheck"), ("source", "destination", "expected_plan_sha256"), "local-read", "supported-hosts", scope="owner-local-advisory-plan"),
+    Capability("ucli.file.verify-hash", ("file", "verify-hash"), ("path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-digest-evidence"),
     Capability("ucli.file.find", ("file", "find"), ("root", "pattern"), "local-read", "supported-hosts"),
     Capability("ucli.file.usage", ("file", "usage"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.duplicates", ("file", "duplicates"), ("root",), "local-read", "supported-hosts"),
-    Capability("ucli.file.zip-audit", ("file", "zip-audit"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.file.zip-audit", ("file", "zip-audit"), ("path",), "local-read", "supported-hosts", "development-qualified", "ucli.file.zip-audit", "synthetic-status-only"),
     Capability("ucli.file.compare", ("file", "compare"), ("left", "right"), "local-read", "supported-hosts"),
     Capability("ucli.file.copy", ("file", "copy"), ("source", "destination", "--apply"), "explicit-write", "supported-hosts"),
     Capability("ucli.file.manifest", ("file", "manifest"), ("root",), "local-read", "supported-hosts"),
     Capability("ucli.file.verify-manifest", ("file", "verify-manifest"), ("root", "manifest_path"), "local-read", "supported-hosts"),
     Capability("ucli.system.info", ("system", "info"), (), "local-read", "supported-hosts"),
     Capability("ucli.system.disk", ("system", "disk"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.system.mount-check", ("system", "mount-check"), ("mount_path", "expected_uuid", "export_path"), "local-read", "linux-only", scope="owner-local-mount-observation"),
+    Capability("ucli.system.doctor", ("system", "doctor"), ("path",), "local-read", "supported-hosts", scope="owner-local-resource-observation"),
     Capability("ucli.system.memory", ("system", "memory"), (), "local-read", "linux-only"),
     Capability("ucli.package.detect", ("package", "detect"), (), "local-read", "supported-hosts"),
     Capability("ucli.network.ip", ("network", "ip"), ("address",), "local-compute", "supported-hosts"),
@@ -44,6 +52,7 @@ CAPABILITIES = (
     Capability("ucli.crypto.inventory", ("crypto", "inventory"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.crypto.classify", ("crypto", "classify"), ("purpose", "algorithm"), "local-compute", "supported-hosts", "development-qualified", "ucli.crypto.classify", "synthetic-status-only"),
     Capability("ucli.crypto.discover", ("crypto", "discover"), (), "local-read", "linux-only"),
+    Capability("ucli.crypto.signatures", ("crypto", "signatures"), (), "local-read", "linux-only"),
     Capability("ucli.crypto.runtime", ("crypto", "runtime"), (), "local-read", "supported-hosts"),
     Capability("ucli.fleet.verify", ("fleet", "verify"), ("root", "approval", "expected_sha256"), "local-read", "linux-amd64"),
     Capability("ucli.fleet.selection", ("fleet", "selection"), ("workspace",), "local-read", "linux-amd64", "development-qualified", "ucli.fleet.selection", "synthetic-status-only"),
@@ -54,9 +63,17 @@ CAPABILITIES = (
     Capability("ucli.fleet.launch-check", ("fleet", "launch-check"), ("workspace", "approval", "expected_state", "catalog_sha256"), "module-mixed", "linux-amd64"),
     Capability("ucli.fleet.rehearse-switch", ("fleet", "rehearse-switch"), ("workspace", "old_sha", "new_sha", "--apply"), "explicit-write", "linux-amd64"),
     Capability("ucli.fleet.rehearse-rollback", ("fleet", "rehearse-rollback"), ("workspace", "old_sha", "new_sha", "--apply"), "explicit-write", "linux-amd64"),
+    Capability("ucli.recovery.review", ("recovery", "review"), ("root", "manifest_path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-recovery-candidate-review"),
+    Capability("ucli.workflow.review", ("workflow", "review"), ("path", "expected_sha256"), "local-read", "supported-hosts", scope="owner-local-workflow-review"),
+    Capability("ucli.incident.validate", ("incident", "validate"), ("path",), "local-read", "supported-hosts"),
+    Capability("ucli.incident.retain", ("incident", "retain"), ("source", "destination", "--apply"), "explicit-write", "linux-only"),
+    Capability("ucli.incident.observe", ("incident", "observe"), ("directory", "operation", "operand", "--apply"), "explicit-write", "linux-only"),
+    Capability("ucli.incident.extend", ("incident", "extend"), ("source", "event", "destination", "--apply"), "explicit-write", "linux-only"),
+    Capability("ucli.incident.verify-lineage", ("incident", "verify-lineage"), ("manifest", "expected_sha256"), "local-read", "linux-only"),
     Capability("ucli.capability.list", ("capability", "list"), (), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.show", ("capability", "show"), ("capability_id",), "public-metadata", "supported-hosts"),
     Capability("ucli.capability.gaps", ("capability", "gaps"), (), "public-metadata", "supported-hosts"),
+    Capability("ucli.capability.summary", ("capability", "summary"), (), "public-metadata", "supported-hosts", "development-qualified", "ucli.capability.summary", "synthetic-status-only"),
     Capability("ucli.capability.review-gaps", ("capability", "review-gaps"), ("path", "expected_sha256"), "local-read", "supported-hosts", "development-qualified", "ucli.capability.review-gaps", "synthetic-status-only"),
     Capability("ucli.capability.review-references", ("capability", "review-references"), ("gap_path", "gap_sha256", "scope_path", "scope_sha256", "receipt_path", "receipt_sha256"), "local-read", "supported-hosts", scope="owner-local-evidence-review"),
     Capability("ucli.adm.status", ("adm",), (), "module-mixed", "module-specific", "development-qualified", "cli-adm.status", "status-only"),
@@ -103,3 +120,32 @@ def describe(capability_id):
 def gaps():
     """List entries lacking development qualification, not runtime health."""
     return _envelope(item for item in CAPABILITIES if item.mesh_state == "required-unqualified")
+
+
+def summary():
+    """Count static source descriptors, not installed or qualified utilities."""
+    from collections import Counter
+
+    rows = catalog()["capabilities"]
+    modules = [row for row in rows if len(row["command"]) == 1]
+    core = [row for row in rows if len(row["command"]) > 1]
+    def counts(values):
+        return dict(sorted(Counter(values).items()))
+    return {
+        "schema_version": 1,
+        "kind": "public-static-capability-summary",
+        "owner": OWNER,
+        "ucli_version": __version__,
+        "registered_descriptors": len(rows),
+        "core_command_leaves": len(core),
+        "module_entry_points": len(modules),
+        "by_group": counts(row["command"][0] for row in rows),
+        "by_risk": counts(row["risk"] for row in rows),
+        "by_platform": counts(row["platform"] for row in rows),
+        "by_mesh_state": counts(row["mesh"]["state"] for row in rows),
+        "production_authorized_descriptors": sum(row["mesh"]["production_authorized"] for row in rows),
+        "remote_execution_allowed_descriptors": sum(row["remote_execution_allowed"] for row in rows),
+        "installed_state_assessed": False,
+        "module_internal_commands_counted": False,
+        "release_readiness_assessed": False,
+    }

@@ -20,7 +20,9 @@ ROOT = re.compile(r"/dav/spaces/[A-Za-z0-9$-]{1,160}/GoreeCloud")
 MAX_CALLS = 1024
 MAX_LISTS = 256
 DEADLINE = 240
-HELPER_VERSION = "gc-services 0.3.10"
+# Exact reviewed helper releases. The configuration still pins one exact digest.
+# 0.3.11 only removes a retired service from 0.3.10; list and snapshot are unchanged.
+HELPER_VERSIONS = frozenset(("gc-services 0.3.10", "gc-services 0.3.11"))
 
 
 def decode(raw):
@@ -234,7 +236,7 @@ class Helper:
 
     def version(self):
         with tempfile.TemporaryDirectory(prefix="ucli-wiki-") as d:
-            if self.run(["--version"], 5, d).decode("utf-8").strip() != HELPER_VERSION:
+            if self.run(["--version"], 5, d).decode("utf-8").strip() not in HELPER_VERSIONS:
                 raise ValueError("unqualified helper version")
 
     def __call__(self, op, rel, timeout):
