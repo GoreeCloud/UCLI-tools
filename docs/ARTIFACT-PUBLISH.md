@@ -72,6 +72,8 @@ The result says `uncertain`. Do not upload again. Wait two minutes and run `publ
 Run it on **one** publishing computer for each storage. OpenCloud 9.1.1 ignores "only if unchanged" on uploads and
 removals, and the lock works on that computer only. Nothing else may write to the product folder during an upload.
 
+To send builds from another computer, see [upload over SSH with a limited key](ARTIFACT-UPLOAD-GATE.md).
+
 It needs a compatible owner-installed `gc-services` storage helper in `~/.local/bin`, which holds the sign-in. The
 configuration never contains a password. Save it with mode 0600:
 
