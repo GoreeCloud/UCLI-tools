@@ -36,8 +36,9 @@ def apk(package="com.example.app", code=5, major=0, utf8=False, filler=b"", elem
     data = strings + resources + start
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:
-        archive.writestr("AndroidManifest.xml", struct.pack("<HHI", 3, 8, 8 + len(data)) + data)
-        archive.writestr("filler", filler)
+        # A fixed date keeps the same input byte-identical between calls.
+        for name, content in (("AndroidManifest.xml", struct.pack("<HHI", 3, 8, 8 + len(data)) + data), ("filler", filler)):
+            archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), content)
     return out.getvalue()
 
 
