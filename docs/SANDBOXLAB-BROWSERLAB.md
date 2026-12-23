@@ -2,6 +2,21 @@
 
 Development preview for reviewed local workflows, not a hostile-code security boundary or production release. UCLI owns these reusable tools; Server Tools may consume qualified capabilities later. No host privilege changes, remote execution, automatic downloads or network-enabled browser session.
 
+## Current requirements and known limits
+
+The later sections keep the development history. These points apply now:
+
+- Bubblewrap 0.12.0 or newer is required. Older versions are refused before
+  anything runs, including hosts that passed earlier checks with 0.10.0.
+  `ucli crypto discover` and `ucli crypto signatures` follow the same rule.
+- The guarded browser profile is `browserguard-v2`: 1 GiB of memory, no swap,
+  256 tasks and two CPUs.
+- Prefer the `guarded-` commands. `sandbox python`, `sandbox run` and
+  `browser system-render` are isolated but have no total memory or task limit.
+- `capture-png` and `capture-pdf` fail with `engine-failed` when the page has
+  an image that is missing or on a network address. Embed images in the page.
+- A script stopped by a memory or time limit also reports `engine-failed`.
+
 ## Commands
 
 Run from the checked-out source with `python3 -m ucli` followed by the command below. Use `--help` on each command for exact arguments.
