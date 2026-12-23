@@ -141,6 +141,25 @@ class PublisherJournal:
         """Return the persisted intent and latest completion for read-only review."""
         return tuple(json.loads(v) if v is not None else None for v in self._row())
 
+    def changed(self):
+        """Time of the last durable journal write."""
+        self._row()
+        return (self.root / (self.stem + ".sqlite3")).lstat().st_mtime
+
+    def abandon(self, digest):
+        """Clear an intent after the caller proved the live state is a safe earlier one."""
+        current, _ = self._row()
+        if current is None or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+            raise ValueError("closing requires pending intent and verified inventory digest")
+        closed = json.dumps({"intent": json.loads(current), "abandoned_inventory_sha256": digest},
+                            sort_keys=True, separators=(",", ":"))
+        with self._db:
+            changed = self._db.execute(
+                "UPDATE journal SET pending=NULL, completed=? WHERE id=1 AND pending=?",
+                (closed, current)).rowcount
+            if changed != 1:
+                raise UncertainTransaction("publisher journal did not close the intent")
+
     def finish(self, digest):
         current, _ = self._row()
         if current is None or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
