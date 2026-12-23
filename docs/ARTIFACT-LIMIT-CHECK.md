@@ -13,8 +13,10 @@ The folder must be laid out as `<Platform>/<Product>/`. The platforms and the li
 | Exit code | Output | Meaning |
 | --- | --- | --- |
 | 0 | JSON with `"ok": true` | Every product folder is within the limit |
-| 1 | JSON with `"ok": false` | At least one finding needs a person |
+| 3 | JSON with `"ok": false` | At least one finding needs a person. Trying again does not help |
 | 1 | Error message only | The check could not finish. Treat the state as unknown, not compliant |
+
+The first version of this command used 1 for both. Update any job that treats 1 as a finding.
 
 | Finding | Meaning |
 | --- | --- |
@@ -46,6 +48,7 @@ Replace `ARTIFACT_FOLDER` with your absolute path.
     ExecStart=%h/.local/bin/ucli artifact audit "ARTIFACT_FOLDER"
     Restart=on-failure
     RestartSec=5min
+    RestartPreventExitStatus=3
     TimeoutStartSec=10min
     UMask=0077
     NoNewPrivileges=yes
@@ -66,6 +69,6 @@ Replace `ARTIFACT_FOLDER` with your absolute path.
     [Install]
     WantedBy=timers.target
 
-The retries cover a network folder that is briefly offline. A real finding fails all three runs, so the service stays
-failed and `systemctl --user --failed` lists it. The result is in `journalctl --user -u ucli-artifact-limit.service`.
+The job tries again up to twice when the check could not finish, for example when a network folder is briefly offline.
+A real finding exits 3 and is not retried. Either way the service stays failed, and `systemctl --user --failed` lists it. The result is in `journalctl --user -u ucli-artifact-limit.service`.
 This command sends no notification.

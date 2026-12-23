@@ -10,6 +10,7 @@ from .artifact_retention import CAP, PLATFORMS
 
 MAX_ENTRIES = 4096
 MAX_DEPTH = 16
+FINDING_EXIT = 3
 
 
 def _entries(directory, budget):
