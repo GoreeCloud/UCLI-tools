@@ -121,6 +121,7 @@ CAPABILITIES = (
     Capability("ucli.data.toml-check", ("data", "toml-check"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.time.convert", ("time", "convert"), ("value", "zone"), "local-compute", "supported-hosts"),
     Capability("ucli.wiki.links", ("wiki", "links"), ("root",), "local-read", "supported-hosts", scope="owner-local-markdown-links"),
+    Capability("ucli.repo.secret-history", ("repo", "secret-history"), ("path",), "local-read", "linux-only", scope="owner-local-git-history-credential-locations"),
     Capability("ucli.artifact.audit", ("artifact", "audit"), ("root",), "local-read", "supported-hosts", scope="owner-local-artifact-folder-counts"),
     Capability("ucli.package.detect", ("package", "detect"), (), "local-read", "supported-hosts"),
     Capability("ucli.network.ip", ("network", "ip"), ("address",), "local-compute", "supported-hosts"),
