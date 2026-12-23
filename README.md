@@ -111,7 +111,7 @@ SafeExec reviewed-copy candidate: separate explicit local apply on Linux in a pr
 See [offline storage planning and Linux block observations](docs/STORAGE-PLANNING.md). No disk writes, filesystem resizing, remote authorization or release qualification.
 ### SandboxLab and BrowserLab (development preview)
 
-See [file, document, data and time checks](docs/EVERYDAY-CHECKS.md) for `file secret-scan`, `file tree-compare`, `file verify-sums`, `wiki links`, `text diff`, `text hidden-check`, `data` and `time convert`. All are local and read-only.
+See [file, document, data and time checks](docs/EVERYDAY-CHECKS.md) for `file secret-scan`, `repo secret-history`, `file tree-compare`, `file verify-sums`, `wiki links`, `text diff`, `text hidden-check`, `data` and `time convert`. All are local and read-only.
 
 Use `ucli artifact audit ROOT` for the [read-only artifact folder limit check](docs/ARTIFACT-LIMIT-CHECK.md). It counts files in each product folder and never changes anything.
 

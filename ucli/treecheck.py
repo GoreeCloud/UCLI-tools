@@ -41,6 +41,16 @@ def _placeholder(value):
     return bool(PLACEHOLDER.search(value)) or len(set(value)) < 4 or value.lower() in LABELS
 
 
+def secret_matches(content):
+    """Yield (kind, certainty, line, matched text). Callers must not print the text."""
+    for kind, pattern, group in SECRETS:
+        for match in pattern.finditer(content):
+            value = match.group(group)
+            if group and _placeholder(value):
+                continue
+            yield kind, "possible" if group else "likely", content.count("\n", 0, match.start()) + 1, value
+
+
 def secret_scan(root):
     """Report kind, file and line of likely credentials, never the value."""
     base = Path(root)
@@ -61,15 +71,11 @@ def secret_scan(root):
             continue
         scanned += 1
         content = data.decode("utf-8", errors="replace")
-        for kind, pattern, group in SECRETS:
-            for match in pattern.finditer(content):
-                if group and _placeholder(match.group(group)):
-                    continue
-                total += 1
-                if len(findings) < SHOWN:
-                    findings.append({"file": path.relative_to(base).as_posix(),
-                                     "line": content.count("\n", 0, match.start()) + 1, "kind": kind,
-                                     "certainty": "possible" if group else "likely"})
+        for kind, certainty, line, _ in secret_matches(content):
+            total += 1
+            if len(findings) < SHOWN:
+                findings.append({"file": path.relative_to(base).as_posix(), "line": line, "kind": kind,
+                                 "certainty": certainty})
     findings.sort(key=lambda row: (row["file"], row["line"], row["kind"]))
     return {"ok": not total and not large, "findings_total": total, "findings": findings,
             "files_scanned": scanned, "binary_files_skipped": binary, "large_files_skipped": large,

@@ -1,10 +1,11 @@
 # File, document, data and time checks
 
-Eleven local commands. None of them changes a file, uses the network or runs content it reads.
+Twelve local commands. None of them changes a file, uses the network or runs content it reads.
 
 | Command | What it does | Exit 1 when |
 | --- | --- | --- |
 | `ucli file secret-scan FOLDER` | Finds likely passwords and keys. Shows file, line and kind, never the value | Anything is found, or a file was too large to scan |
+| `ucli repo secret-history REPOSITORY` | Runs the same search over every commit of a local Git repository (Linux only) | Anything is found, or a file version was too large to scan |
 | `ucli file tree-compare LEFT RIGHT` | Compares the files in two folders | The folders differ |
 | `ucli file verify-sums SHA256SUMS` | Checks a checksum list against the files beside it | A file is missing or does not match |
 | `ucli wiki links FOLDER` | Finds broken relative links in Markdown files | A link target is missing |
@@ -27,8 +28,19 @@ An error message with no JSON output means the check did not finish. Do not trea
 ### `file secret-scan`
 
 - `likely` means the text has the exact shape of a known key. `possible` means a value is assigned to a name such as `password`, or a password is inside a web address. Check both by hand.
-- A clean result is not proof that a folder is safe to publish. The scan does not read Git history, binary files or files over 2 MiB, and it knows only these kinds: private keys, GitHub, GitLab, AWS, Google, Slack, Stripe, npm and Anthropic keys, JSON web tokens, passwords in web addresses and assigned secrets.
+- A clean result is not proof that a folder is safe to publish. The scan does not read Git history (use `repo secret-history`), binary files or files over 2 MiB, and it knows only these kinds: private keys, GitHub, GitLab, AWS, Google, Slack, Stripe, npm and Anthropic keys, JSON web tokens, passwords in web addresses and assigned secrets.
 - Obvious placeholders such as `changeme`, `${NAME}`, `example` and `synthetic` are ignored for `possible` findings.
+
+### `repo secret-history`
+
+Deleting a secret from a file does not remove it from Git. This command reads every file version and every commit and tag message that a branch, tag or other ref can reach.
+
+- `file` and `line` show where a value first appears in the scan, and `versions` how many file versions hold it. A `file` of `null` means a commit or tag message. `in_current_files` tells you whether the current branch still has it.
+- To see one match yourself, run `git cat-file -p OBJECT` with the `object` value. That prints the secret, so do not do it in a shared log.
+- If a finding is real, replace the password or key first. Rewriting history does not help once others may have copied it.
+- Shallow clones, partial clones, linked worktrees and repositories owned by another user are refused. A damaged or missing object is an error, never a pass. For a published repository, scan a fresh `git clone --mirror`, which also has pull request refs.
+- It runs only `/usr/bin/git` read commands, with networking off and without your personal or system Git settings. Hooks, filters and diff programs named by the repository do not run.
+- Limits: 500,000 objects, 2 GiB of content, 20,000 different findings and 30 minutes for each Git process. The list shows 200 findings; the totals are exact. Commits that no ref can reach are not scanned.
 
 ### `wiki links`
 
