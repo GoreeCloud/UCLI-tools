@@ -68,7 +68,7 @@ def digest(path):
     return {"path": str(p), "bytes": total, "sha256": h.hexdigest()}
 
 
-def walk(root):
+def walk(root, skip=()):
     p = Path(root)
     if p.is_symlink() or not p.is_dir():
         raise ValueError("expected a real directory")
@@ -76,7 +76,7 @@ def walk(root):
     def fail(error):
         raise error
     for parent, dirs, names in os.walk(p, followlinks=False, onerror=fail):
-        dirs[:] = sorted(d for d in dirs if not (Path(parent)/d).is_symlink())
+        dirs[:] = sorted(d for d in dirs if d not in skip and not (Path(parent)/d).is_symlink())
         count += len(dirs) + len(names)
         if count > LIMIT:
             raise ValueError("tree exceeds 10000 entries")
