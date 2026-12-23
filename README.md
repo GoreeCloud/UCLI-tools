@@ -111,4 +111,6 @@ SafeExec reviewed-copy candidate: separate explicit local apply on Linux in a pr
 See [offline storage planning and Linux block observations](docs/STORAGE-PLANNING.md). No disk writes, filesystem resizing, remote authorization or release qualification.
 ### SandboxLab and BrowserLab (development preview)
 
+Use `ucli artifact audit ROOT` for the [read-only artifact folder limit check](docs/ARTIFACT-LIMIT-CHECK.md). It counts files in each product folder and never changes anything.
+
 See [reviewed local sandbox and headless-browser tools](docs/SANDBOXLAB-BROWSERLAB.md) for commands, security boundaries and qualification status.

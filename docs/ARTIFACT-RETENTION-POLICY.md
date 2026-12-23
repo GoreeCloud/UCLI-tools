@@ -1,7 +1,7 @@
 # OpenCloud artifact retention decision policy
 
-Internal document revision: rev.3.
-Last edited: 2026-12-22T19:21:57+00:00.
+Internal document revision: rev.4.
+Last edited: 2026-12-23T03:20:00+00:00.
 
 These internal Python modules implement the three-actual-file maximum
 from GoreeCloud Directive section 8.1. They are not a publisher or a storage
@@ -80,3 +80,8 @@ for the test results.
 The planner accepts one self-contained file per numeric build. It refuses
 folders that hold checksum files or builds without a number; a person must sort
 those first.
+
+## Drift check
+
+`ucli artifact audit` is the separate [read-only limit check](ARTIFACT-LIMIT-CHECK.md). It uses the same limit and
+platform list, but only counts files. It is not a storage adapter and cannot remove anything.
