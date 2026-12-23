@@ -109,3 +109,6 @@ SafeExec reviewed-copy candidate: separate explicit local apply on Linux in a pr
 ## Partition Atlas and Storage Forecast (development)
 
 See [offline storage planning and Linux block observations](docs/STORAGE-PLANNING.md). No disk writes, filesystem resizing, remote authorization or release qualification.
+### SandboxLab and BrowserLab (development preview)
+
+See [reviewed local sandbox and headless-browser tools](docs/SANDBOXLAB-BROWSERLAB.md) for commands, security boundaries and qualification status.
