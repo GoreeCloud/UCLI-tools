@@ -1,0 +1,353 @@
+import contextlib
+import hashlib
+import io
+import json
+import os
+import struct
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+from ucli import artifact_publish as p
+from ucli.artifact_identity import android, identify
+from ucli.cli import main
+
+ROOT = "/dav/spaces/synthetic/GoreeCloud"
+
+
+def apk(package="com.example.app", code=5, major=0, utf8=False, filler=b"", element="manifest"):
+    words = ["versionCode", "versionCodeMajor", "package", element, package]
+    offsets, body = b"", b""
+    for word in words:
+        offsets += struct.pack("<I", len(body))
+        raw = word.encode()
+        body += bytes((len(word), len(raw))) + raw + b"\0" if utf8 else struct.pack("<H", len(word)) + word.encode("utf-16-le") + b"\0\0"
+    body += b"\0" * (-len(body) % 4)
+    strings = struct.pack("<HHI5I", 1, 28, 28 + len(offsets) + len(body), len(words), 0, 0x100 if utf8 else 0, 28 + len(offsets), 0) + offsets + body
+    resources = struct.pack("<HHI2I", 0x180, 8, 16, 0x0101021B, 0x01010576)
+    rows = [struct.pack("<3IHBBI", 0xFFFFFFFF, 0, 0xFFFFFFFF, 8, 0, 0x10, code)]
+    if major:
+        rows.append(struct.pack("<3IHBBI", 0xFFFFFFFF, 1, 0xFFFFFFFF, 8, 0, 0x10, major))
+    rows.append(struct.pack("<3IHBBI", 0xFFFFFFFF, 2, 4, 8, 0, 3, 4))
+    start = struct.pack("<HHI2I", 0x102, 16, 36 + 20 * len(rows), 1, 0xFFFFFFFF) + struct.pack("<2I6H", 0xFFFFFFFF, 3, 20, 20, len(rows), 0, 0, 0) + b"".join(rows)
+    data = strings + resources + start
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        # A fixed date keeps the same input byte-identical between calls.
+        for name, content in (("AndroidManifest.xml", struct.pack("<HHI", 3, 8, 8 + len(data)) + data), ("filler", filler)):
+            archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), content)
+    return out.getvalue()
+
+
+class IdentityTests(unittest.TestCase):
+    def test_android(self):
+        for utf8 in (False, True):
+            self.assertEqual(android(apk(code=71, utf8=utf8)), ("com.example.app", 71))
+        self.assertEqual(android(apk(code=1, major=2))[1], (2 << 32) + 1)
+        self.assertEqual(identify("App-0.1.0-dev-build5-abc.apk", apk()), ("android-version-code", "com.example.app", 5))
+        self.assertEqual(identify("App-debug.apk", apk())[2], 5)
+
+    def test_android_refusals(self):
+        good = apk()
+        cut = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(good)) as archive:
+            manifest = archive.read("AndroidManifest.xml")
+        bad = [b"", b"PK", good[:60], apk(code=0), apk(element="other"), apk(package="x y")]
+        for size in range(0, len(manifest), 7):
+            cut = io.BytesIO()
+            with zipfile.ZipFile(cut, "w") as archive:
+                archive.writestr("AndroidManifest.xml", manifest[:size])
+            bad.append(cut.getvalue())
+        for data in bad:
+            with self.assertRaises(ValueError):
+                android(data)
+        with self.assertRaisesRegex(ValueError, "differs"):
+            identify("App-build6.apk", good)
+
+    def test_names(self):
+        self.assertEqual(identify("tool-build12-linux.tar.gz", b"x"), ("build-number", None, 12))
+        old, new = identify("ui-1.9.10.tgz", b"")[2], identify("ui-1.10.0.tgz", b"")[2]
+        self.assertLess(old, new)
+        self.assertEqual(identify("tool-0.4.0-71c2eaa-linux-amd64.tar.gz", b"")[0], "release-version")
+        for name in ("tool.tgz", "tool-1.0.0-dev.1-41df0c1.tar.gz", "tool-1.0.0-rc1.tgz", "tool-1.0.0.tgz.sha256", "a-1.0.0-2.0.0.tgz",
+                     "a-build1-build2.tgz", "tool-1.0.0.1.tgz", "rebuild7.tgz", "a-1.0.tgz"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                identify(name, b"")
+
+
+class Storage:
+    """Synthetic helper that behaves like the guarded storage commands."""
+
+    def __init__(self):
+        self.files, self.serial, self.trash, self.calls, self.fault = {}, 0, [], [], {}
+
+    def put(self, name, data):
+        self.serial += 1
+        self.files[name] = (data, f'"tag{self.serial}"', f"id{self.serial}")
+
+    def names(self, path):
+        assert path == ROOT + "/Artifacts/Android/sample"
+        return {name: "folder" if value is None else "file" for name, value in self.files.items()}
+
+    def read(self, path):
+        data, tag, number = self.files[path.rsplit("/", 1)[1]]
+        return data, {"etag": tag, "file_id": number, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+
+    def transfer(self, action, path, *options):
+        name, given = path.rsplit("/", 1)[1], dict(zip(options[::2], options[1::2]))
+        self.calls.append((action, name))
+        fault = self.fault.get(action)
+        if fault == "before":
+            raise ValueError("synthetic refusal")
+        if action == "delete":
+            data, tag, number = self.files[name]
+            if (given["--expected-etag"], given["--expected-id"]) != (tag, number):
+                raise ValueError("synthetic revision change")
+            self.trash.append(name)
+            del self.files[name]
+            result = {"status": "verified_absent", "backup_sha256": hashlib.sha256(data).hexdigest()}
+        else:
+            if name in self.files:
+                raise ValueError("synthetic conflict")
+            data = Path(given["--input"]).read_bytes()
+            self.put(name, data if fault != "corrupt" else data + b"!")
+            result = {"status": "verified_created", "sha256": hashlib.sha256(data).hexdigest()}
+        if fault == "after":
+            raise ValueError("synthetic lost reply")
+        if fault == "stop":
+            raise KeyboardInterrupt
+        return json.dumps(result).encode()
+
+
+@unittest.skipUnless(sys.platform == "linux", "Linux publisher only")
+class PublishTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve()
+        self.state = self.base / "state"
+        self.state.mkdir(mode=0o700)
+        self.config = self.base / "config.json"
+        self.store = Storage()
+        for code in (3, 4, 5):
+            self.store.put(f"App-build{code}.apk", apk(code=code, filler=bytes([code])))
+        self.new = self.build(6)
+        self.configure()
+        patch = mock.patch.object(p, "SETTLE_SECONDS", 0)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def configure(self, **changes):
+        model = {"schema_version": 1, "dav_root": ROOT, "artifact_folder": "Artifacts", "helper_sha256": "0" * 64,
+                 "state_dir": str(self.state), "protected_sha256": [], **changes}
+        self.config.unlink(missing_ok=True)
+        self.config.write_text(json.dumps(model))
+        self.config.chmod(0o600)
+
+    def build(self, code, name=None, **options):
+        path = self.base / (name or f"App-build{code}.apk")
+        path.write_bytes(apk(code=code, filler=bytes([code]), **options))
+        return path
+
+    def plan(self, file=None):
+        return p.publish_plan(self.config, "Android", "sample", file or self.new, helper=self.store)
+
+    def publish(self, file=None, digest=None, apply=True):
+        file = file or self.new
+        return p.publish(self.config, "Android", "sample", file, digest or self.plan(file)["plan_sha256"], apply, helper=self.store)
+
+    def status(self):
+        return p.publish_status(self.config, "Android", "sample", helper=self.store)
+
+    def resolve(self, apply=True):
+        return p.publish_resolve(self.config, "Android", "sample", apply, helper=self.store)
+
+    def builds(self):
+        return sorted(self.store.files)
+
+    def test_preview_changes_nothing(self):
+        result = self.plan()
+        self.assertEqual(([a["build"] for a in result["move_to_trash"]], [a["build"] for a in result["keep"]], result["upload"]["build"]), ([3], [4, 5], 6))
+        self.assertEqual(self.publish(apply=False)["status"], "preview")
+        self.assertEqual((self.store.calls, len(self.store.files)), ([], 3))
+
+    def test_publish_keeps_three_and_recovery_copy(self):
+        result = self.publish()
+        self.assertEqual((result["ok"], result["status"], result["files_in_folder"]), (True, "published", 3))
+        self.assertEqual(self.builds(), ["App-build4.apk", "App-build5.apk", "App-build6.apk"])
+        self.assertEqual(self.store.calls, [("delete", "App-build3.apk"), ("upload", "App-build6.apk")])
+        self.assertEqual(Path(result["recovery_copies"][0]).read_bytes(), apk(code=3, filler=b"\3"))
+        self.assertEqual(self.status()["status"], "clear")
+        second = self.publish(self.build(7))
+        self.assertEqual(self.store.trash, ["App-build3.apk", "App-build4.apk"])
+        kept = list((self.state / "recovery/Android.sample").iterdir())
+        self.assertEqual([str(k) for k in kept], second["recovery_copies"])
+
+    def test_first_uploads_remove_nothing(self):
+        self.store.files.clear()
+        for code in (6, 7, 8):
+            self.assertEqual(self.publish(self.build(code))["move_to_trash"], [])
+        self.assertEqual((len(self.store.files), self.store.trash), (3, []))
+
+    def test_cleanup_without_upload(self):
+        self.store.put("App-build6.apk", apk(code=6))
+        result = self.publish("-")
+        self.assertEqual((result["status"], self.store.trash, len(self.store.files)), ("within-limit", ["App-build3.apk"], 3))
+        self.assertEqual(self.publish("-")["move_to_trash"], [])
+
+    def test_order_uses_content_not_name(self):
+        self.store.files.clear()
+        for name, code in (("z-old.apk", 1), ("m.apk", 2), ("a-new.apk", 9)):
+            self.store.put(name, apk(code=code, filler=name.encode()))
+        self.assertEqual(self.plan(self.build(10))["move_to_trash"][0]["name"], "z-old.apk")
+
+    def test_refused_builds(self):
+        text = self.base / "note.txt"
+        text.write_text("x")
+        empty = self.base / "App-build9.apk"
+        empty.write_bytes(b"")
+        link = self.base / "link.apk"
+        link.symlink_to(self.new)
+        cases = [self.build(5, "Again.apk"), self.build(2), self.build(7, "Other.apk", package="com.example.other"),
+                 self.build(8, "App-build7.apk"), self.build(6, "bad name.apk"), text, empty, link, self.base / "absent.apk"]
+        for path in cases:
+            with self.subTest(path=path.name), self.assertRaises((ValueError, OSError)):
+                self.plan(path)
+        self.assertEqual(self.store.calls, [])
+
+    def test_unclear_folders_are_refused(self):
+        original = dict(self.store.files)
+        for name, data in (("App-build5.apk.sha256", b"x"), ("sub", None), ("Copy-debug.apk", apk(code=5, filler=b"z")),
+                           ("Other.apk", apk(package="com.example.other", code=2)), ("notes-1.0.0.tgz", b"x")):
+            with self.subTest(name=name):
+                self.store.files = dict(original)
+                if data is None:
+                    self.store.files[name] = None
+                else:
+                    self.store.put(name, data)
+                with self.assertRaises(ValueError):
+                    self.plan()
+        self.store.files = {f"App-{n}.apk": (b"", "", "") for n in range(p.FOLDER_FILES + 1)}
+        with self.assertRaisesRegex(ValueError, "too many"):
+            self.plan()
+
+    def test_protected_build_is_never_removed(self):
+        self.configure(protected_sha256=[hashlib.sha256(self.store.files["App-build3.apk"][0]).hexdigest()])
+        with self.assertRaisesRegex(ValueError, "rollback"):
+            self.plan()
+
+    def test_changed_folder_or_file_needs_a_new_plan(self):
+        digest = self.plan()["plan_sha256"]
+        self.store.put("App-build4.apk", apk(code=4, filler=b"other"))
+        with self.assertRaisesRegex(ValueError, "new plan"):
+            self.publish(digest=digest)
+        digest = self.plan()["plan_sha256"]
+        self.new.write_bytes(apk(code=6, filler=b"other"))
+        with self.assertRaisesRegex(ValueError, "new plan"):
+            self.publish(digest=digest)
+        self.assertEqual(self.store.calls, [])
+
+    def test_failed_removal_leaves_everything_and_can_be_closed(self):
+        self.store.fault["delete"] = "before"
+        self.assertEqual((self.publish()["status"], len(self.store.files)), ("uncertain", 3))
+        self.assertEqual(self.status()["status"], "not-started")
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.plan()
+        self.assertFalse(self.resolve(apply=False)["resolved"])
+        self.assertEqual(self.status()["status"], "not-started")
+        self.assertTrue(self.resolve()["resolved"])
+        self.store.fault.clear()
+        self.assertTrue(self.publish()["ok"])
+
+    def test_failed_upload_after_removal_can_be_finished_later(self):
+        self.store.fault["upload"] = "before"
+        self.assertFalse(self.publish()["ok"])
+        self.assertEqual((self.builds(), self.status()["status"]), (["App-build4.apk", "App-build5.apk"], "stopped-before-upload"))
+        recovery = self.state / "recovery/Android.sample" / hashlib.sha256(apk(code=3, filler=b"\3")).hexdigest()
+        self.assertTrue(recovery.exists())
+        self.resolve()
+        self.store.fault.clear()
+        self.assertEqual((self.publish()["ok"], len(self.store.files)), (True, 3))
+
+    def test_lost_reply_after_success_is_recognized(self):
+        self.store.fault["upload"] = "after"
+        self.assertEqual(self.publish()["status"], "uncertain")
+        self.assertEqual(self.status()["status"], "finished")
+        self.assertEqual((self.resolve()["status"], self.status()["status"], len(self.store.files)), ("finished", "clear", 3))
+
+    def test_wrong_bytes_or_other_writer_need_a_person(self):
+        self.store.fault["upload"] = "corrupt"
+        self.assertEqual(self.publish()["status"], "uncertain")
+        self.assertEqual(self.status()["status"], "needs-a-person")
+        result = self.resolve()
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.status()["status"], "needs-a-person")
+        self.assertEqual(len(self.store.calls), 2)
+
+    def test_interruption_keeps_the_intent(self):
+        self.store.fault["delete"] = "stop"
+        with self.assertRaises(KeyboardInterrupt):
+            self.publish()
+        self.store.fault.clear()
+        self.assertEqual(self.status()["status"], "stopped-before-upload")
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.publish(digest="0" * 64)
+
+    def test_resolve_waits_for_a_running_request(self):
+        self.store.fault["upload"] = "before"
+        self.publish()
+        with mock.patch.object(p, "SETTLE_SECONDS", 3600), self.assertRaisesRegex(ValueError, "wait"):
+            self.resolve()
+
+    def test_second_publisher_is_refused(self):
+        publisher = p.Publisher(self.config, "Android", "sample", self.store)
+        with publisher.lock("Android", "sample"), self.assertRaises(RuntimeError):
+            self.plan()
+
+    def test_unsafe_configuration_is_refused(self):
+        for change in ({"dav_root": "/dav/spaces/x/Other"}, {"artifact_folder": "../up"}, {"helper_sha256": "x"},
+                       {"state_dir": "relative"}, {"protected_sha256": ["x"]}, {"extra": 1}, {"schema_version": True}):
+            with self.subTest(change=change):
+                self.configure(**change)
+                with self.assertRaises((ValueError, OSError)):
+                    self.plan()
+        self.configure()
+        self.config.chmod(0o644)
+        with self.assertRaises(ValueError):
+            self.plan()
+        self.config.chmod(0o600)
+        self.state.chmod(0o755)
+        with self.assertRaises(ValueError):
+            self.plan()
+        self.state.chmod(0o700)
+        for platform, product in (("Phone", "sample"), ("Android", "../sample"), ("Android", "")):
+            with self.assertRaises(ValueError):
+                p.publish_plan(self.config, platform, product, self.new, helper=self.store)
+
+    def test_cli_exit_codes(self):
+        out, err = io.StringIO(), io.StringIO()
+        real = p.Publisher
+        with mock.patch.object(p, "Publisher", lambda c, a, b, helper=None: real(c, a, b, self.store)), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(main(["artifact", "publish-plan", str(self.config), "Android", "sample", str(self.new)]), 0)
+            digest = json.loads(out.getvalue())["plan_sha256"]
+            self.assertEqual(main(["artifact", "publish", str(self.config), "Android", "sample", str(self.new), digest]), 0)
+            self.assertEqual(self.store.calls, [])
+            self.store.fault["upload"] = "before"
+            self.assertEqual(main(["artifact", "publish", str(self.config), "Android", "sample", str(self.new), digest, "--apply"]), 1)
+            self.assertEqual(main(["artifact", "publish-status", str(self.config), "Android", "sample"]), 1)
+            self.assertEqual(main(["artifact", "publish-plan", str(self.config), "Android", "sample", str(self.new)]), 1)
+        self.assertIn("unresolved", err.getvalue())
+
+
+class UnsupportedPlatformTests(unittest.TestCase):
+    def test_other_platforms_refuse(self):
+        with mock.patch.object(p.sys, "platform", "other"), self.assertRaises(ValueError):
+            p.publish_plan("config", "Android", "sample", "file")
+
+
+if __name__ == "__main__":
+    unittest.main()
