@@ -22,6 +22,7 @@ from . import headless, wiki
 from .artifact_identity import identify, label
 from .artifact_journal import PublisherJournal
 from .artifact_retention import Artifact, Plan, _digest, _inventory, _scope, plan, verify_final
+from .artifact_signer import signers
 from .artifact_transaction import Recovery, UncertainTransaction, execute
 from .files import open_regular, regular
 
@@ -31,6 +32,7 @@ CALL_SECONDS = 150
 SETTLE_SECONDS = 120
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}")
 KEYS = {"schema_version", "dav_root", "artifact_folder", "helper_sha256", "state_dir", "protected_sha256"}
+OPTIONAL = {"approved_signers"}
 
 
 def _sha(data):
@@ -41,12 +43,15 @@ def _config(path):
     if sys.platform != "linux":
         raise ValueError("publishing supports Linux only")
     model = headless.decode(headless.private(path, 65536))
-    if not isinstance(model, dict) or set(model) != KEYS or type(model["schema_version"]) is not int or model["schema_version"] != 1:
+    if not isinstance(model, dict) or set(model) - OPTIONAL != KEYS or type(model["schema_version"]) is not int or model["schema_version"] != 1:
         raise ValueError("invalid publisher configuration")
     if not isinstance(model["dav_root"], str) or not headless.ROOT.fullmatch(model["dav_root"]):
         raise ValueError("invalid storage root")
     wiki.components(model["artifact_folder"])
-    digests = [model["helper_sha256"], *(model["protected_sha256"] if isinstance(model["protected_sha256"], list) else [None])]
+    model.setdefault("approved_signers", [])
+    digests = [model["helper_sha256"]]
+    for key in ("protected_sha256", "approved_signers"):
+        digests += model[key] if isinstance(model[key], list) else [None]
     if any(not isinstance(value, str) or not wiki.SHA.fullmatch(value) for value in digests):
         raise ValueError("invalid digest in publisher configuration")
     state = Path(model["state_dir"]) if isinstance(model["state_dir"], str) else Path()
@@ -110,6 +115,8 @@ class Publisher:
         self.platform, self.product = platform, product
         self.path = f"{model['dav_root']}/{model['artifact_folder']}/{platform}/{product}"
         self.protected = frozenset(model["protected_sha256"])
+        self.approved = frozenset(model["approved_signers"])
+        self.signers = {}
         if helper is None:
             helper = _Helper(model["dav_root"], model["helper_sha256"], Path.home())
             helper.version()
@@ -134,6 +141,14 @@ class Publisher:
             raise ValueError("files belong to different apps or use different version styles")
         self.scheme = (scheme, identity)
         digest = _sha(data)
+        if name.lower().endswith(".apk"):
+            try:
+                self.signers[digest] = signers(data)
+            except ValueError:
+                # A damaged stored file must not hide the state of the folder.
+                if not file_id:
+                    raise
+                self.signers[digest] = ()
         return Artifact(self.platform, self.product, name, build, len(data), digest, file_id, etag, True,
                         bool(file_id) and digest in self.protected)
 
@@ -163,6 +178,8 @@ class Publisher:
         self.stage = Path(work) / "build"
         _create(self.stage, data)
         self.staged = self._receipt(source.name, data)
+        if self.signers.get(self.staged.sha256) == ():
+            raise ValueError("package has no v2 or v3 signature")
         return self.staged
 
     def verify_stage(self, artifact):
@@ -214,6 +231,23 @@ def _brief(artifact):
     return {"name": artifact.name, **label(artifact.name, artifact.build), "bytes": artifact.size, "sha256": artifact.sha256}
 
 
+def _signer(publisher, value):
+    """Compare the new package's certificate with the newest one already stored."""
+    if value.incoming is None or value.incoming.sha256 not in publisher.signers:
+        return {}
+    new = publisher.signers[value.incoming.sha256]
+    stored = [a for a in value.retained + value.retired if a != value.incoming]
+    newest = max(stored, key=lambda a: a.build, default=None)
+    same = None if newest is None else publisher.signers[newest.sha256] == new
+    result = {"signer": {"certificate_sha256": list(new), "compared_with": newest.name if newest else None,
+                         "same_as_newest": same, "change_approved": same is False and set(new) <= publisher.approved}}
+    if same is False and publisher.signers[newest.sha256]:
+        result["warning"] = f"signed with a different key than {newest.name}; it cannot update an installed copy of that build"
+    elif same is False:
+        result["warning"] = f"the signing key of {newest.name} could not be read, so the keys were not compared"
+    return result
+
+
 def _plan_digest(value):
     return hashlib.sha256(json.dumps(asdict(value), sort_keys=True, separators=(",", ":")).encode("ascii")).hexdigest()
 
@@ -239,7 +273,8 @@ def publish_plan(config, platform, product, file, helper=None):
     """Read-only. A file of "-" plans a cleanup without an upload."""
     publisher = Publisher(config, platform, product, helper)
     with tempfile.TemporaryDirectory(prefix="ucli-publish-") as work:
-        return {"ok": True, **_describe(_prepare(publisher, file, work), "preview")}
+        value = _prepare(publisher, file, work)
+        return {"ok": True, **_describe(value, "preview"), **_signer(publisher, value)}
 
 
 def publish(config, platform, product, file, expected_plan_sha256, apply=False, helper=None):
@@ -249,9 +284,12 @@ def publish(config, platform, product, file, expected_plan_sha256, apply=False, 
         value = _prepare(publisher, file, work)
         if _plan_digest(value) != expected_plan_sha256:
             raise ValueError("folder or file differs from the reviewed plan; make a new plan")
+        signer = _signer(publisher, value)
         if apply is not True:
-            return {"ok": True, **_describe(value, "preview")}
-        result = _describe(value, "published" if value.incoming else "within-limit")
+            return {"ok": True, **_describe(value, "preview"), **signer}
+        if signer.get("warning") and not signer["signer"]["change_approved"]:
+            raise ValueError(signer["warning"] + "; add its certificate to approved_signers if this is intended")
+        result = {**_describe(value, "published" if value.incoming else "within-limit"), **signer}
         try:
             digest = execute(publisher, value, approved=True)
         except UncertainTransaction:

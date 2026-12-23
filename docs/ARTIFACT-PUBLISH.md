@@ -35,12 +35,24 @@ Recovery copies stay in the state folder until the next successful upload that r
 - a build that is not newer than every build in the folder, or has the same number or the same content
 - two different apps, two version styles, checksum files, subfolders, or a stage without a number, such as `1.0.0-dev`
 - two files with the same version, even when the commit in the name differs
+- an app signed with a different key than the newest build in the folder, or without a v2 or v3 signature
 - removing a build listed in `protected_sha256`
 - files that are empty or over 32 MiB, and names with spaces
 - a second upload to the same product while one is running or unresolved
 
-It does **not** check the app signature or where the build came from. Reports say `signature_checked: false`. Check
-both before uploading.
+## Signing key of an Android app
+
+Android refuses to update an installed app when the signing key changes. The preview reads the certificate inside the
+APK and compares it with the newest build in the folder. If they differ, it shows a `warning` and `publish --apply`
+stops before anything is moved or uploaded.
+
+If you change the key on purpose, add the new certificate's SHA-256 to `approved_signers` in the configuration. The
+preview shows it as `certificate_sha256`. The warning stays, but the upload can go ahead. A key change that Android
+itself accepts through signing lineage is also reported as different.
+
+This only reads which certificate is **named**. It does not prove that the signature is valid or where the build came
+from, so reports still say `signature_checked: false`. Check both before uploading, for example with
+`apksigner verify --print-certs`.
 
 ## If an upload is interrupted
 
@@ -69,8 +81,9 @@ configuration never contains a password. Save it with mode 0600:
       "artifact_folder": "Artifacts",
       "helper_sha256": "SHA-256 of the reviewed helper",
       "state_dir": "/home/you/.local/share/ucli-publish",
-      "protected_sha256": []
+      "protected_sha256": [],
+      "approved_signers": []
     }
 
-`state_dir` must be a real local folder with mode 0700. It holds the lock, the unfinished-upload record and the recovery
+`approved_signers` may be left out. `state_dir` must be a real local folder with mode 0700. It holds the lock, the unfinished-upload record and the recovery
 copies. Do not place it on a network folder.
