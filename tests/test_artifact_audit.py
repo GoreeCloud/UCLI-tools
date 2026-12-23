@@ -134,7 +134,7 @@ class ArtifactAuditTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)["ok"]), (0, True))
         self.fill("Linux/Sample Tool", 1, "private-name")
         code, out, _ = self.run_cli(str(self.root))
-        self.assertEqual((code, json.loads(out)["ok"]), (1, False))
+        self.assertEqual((code, json.loads(out)["ok"]), (3, False))
         self.assertNotIn("private-name", out)
         code, out, err = self.run_cli(str(self.root.parent / "missing"))
         self.assertEqual((code, out), (1, ""))
