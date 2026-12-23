@@ -21,17 +21,20 @@ The product folder must already exist. All four commands exit 1 when something n
 
 - Copies the build to a private folder, so every later step uses the same bytes.
 - Reads the build order from the files. For an APK this is the package name and version code inside the APK; a
-  `buildN` in the file name must agree. Other files need one `buildN` in the name, or one plain `X.Y.Z` version.
+  `buildN` in the file name must agree. Other files need one `buildN` in the name, or one `X.Y.Z`
+  version, with an optional stage: `-dev.N`, `-alpha.N`, `-beta.N` or `-rc.N`. Stages count in that order, and a version
+  without a stage comes last.
 - Saves a checked recovery copy of the oldest build, moves that build to Trash, uploads the new one, then reads the
   whole folder again. The folder never holds a fourth file.
-- Prints the name, build, size, SHA-256 and time. Put these in the product's own record; the command does not edit it.
+- Prints the name, build or version, size, SHA-256 and time. Put these in the product's own record; the command does not edit it.
 
 Recovery copies stay in the state folder until the next successful upload that removes a build from the same product.
 
 ## What it refuses
 
 - a build that is not newer than every build in the folder, or has the same number or the same content
-- two different apps, two version styles, checksum files, subfolders, or pre-release names without a build number
+- two different apps, two version styles, checksum files, subfolders, or a stage without a number, such as `1.0.0-dev`
+- two files with the same version, even when the commit in the name differs
 - removing a build listed in `protected_sha256`
 - files that are empty or over 32 MiB, and names with spaces
 - a second upload to the same product while one is running or unresolved
