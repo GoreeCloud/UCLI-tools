@@ -1,11 +1,12 @@
 # OpenCloud artifact retention decision policy
 
-Internal document revision: rev.4.
-Last edited: 2026-12-23T03:20:00+00:00.
+Internal document revision: rev.5.
+Last edited: 2026-12-23T18:30:00+00:00.
 
 These internal Python modules implement the three-actual-file maximum
-from GoreeCloud Directive section 8.1. They are not a publisher or a storage
-connector. They do not enumerate, upload, delete, restore, or schedule.
+from GoreeCloud Directive section 8.1. On their own they do not enumerate,
+upload, delete, restore, or schedule. `ucli artifact publish` connects them to
+storage; see [upload within the limit](ARTIFACT-PUBLISH.md).
 
 A trusted adapter must enumerate the entire product/platform directory
 recursively, independently verify every file's ownership, numeric build,
@@ -47,7 +48,7 @@ admitting another transaction. The Boolean approval is not storage authority.
 The adapter must separately verify scope, credentials, provenance, recoverability,
 and exclude noncooperating writers or refuse operation. Synthetic in-memory tests
 exercise sequencing and injected faults; they do not prove real storage durability,
-atomicity, cross-process locking or Trash recovery. No live adapter is registered.
+atomicity, cross-process locking or Trash recovery.
 
 ## Single-publisher journal (Linux development)
 
@@ -70,7 +71,8 @@ behavior, cross-host exclusion, live OpenCloud write guards, or restoration.
 
 ## Storage adapter limits
 
-No storage adapter is included, and nothing here connects to a server. In tests
+`artifact_publish.py` is the only storage adapter. It runs an owner-installed
+helper and is limited to one publishing computer. In tests
 against a disposable OpenCloud 9.1.1 instance, conditional uploads and deletes
 did not protect a file that had already changed. An adapter must therefore make
 sure that only one publisher can write to a product folder, or use a separately

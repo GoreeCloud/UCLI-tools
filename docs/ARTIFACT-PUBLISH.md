@@ -1,0 +1,73 @@
+# Upload a build within the three-file limit
+
+`ucli artifact publish` puts one build into its product folder on OpenCloud and moves the oldest build to the
+OpenCloud Trash when the folder is already full. It previews first and stops at any doubt. Linux only, development preview.
+
+## Commands
+
+    ucli artifact publish-plan CONFIG PLATFORM PRODUCT FILE
+    ucli artifact publish CONFIG PLATFORM PRODUCT FILE PLAN_SHA256 --apply
+    ucli artifact publish-status CONFIG PLATFORM PRODUCT
+    ucli artifact publish-resolve CONFIG PLATFORM PRODUCT --apply
+
+1. `publish-plan` reads every file in the folder and shows what would be uploaded, moved to Trash and kept.
+2. `publish` needs the `plan_sha256` from that preview. Without `--apply` it only previews again. If the folder or the
+   file has changed since, it refuses and you make a new plan.
+3. Use `-` as FILE to bring a folder back to three files without uploading anything.
+
+The product folder must already exist. All four commands exit 1 when something needs attention.
+
+## What it does
+
+- Copies the build to a private folder, so every later step uses the same bytes.
+- Reads the build order from the files. For an APK this is the package name and version code inside the APK; a
+  `buildN` in the file name must agree. Other files need one `buildN` in the name, or one plain `X.Y.Z` version.
+- Saves a checked recovery copy of the oldest build, moves that build to Trash, uploads the new one, then reads the
+  whole folder again. The folder never holds a fourth file.
+- Prints the name, build, size, SHA-256 and time. Put these in the product's own record; the command does not edit it.
+
+Recovery copies stay in the state folder until the next successful upload that removes a build from the same product.
+
+## What it refuses
+
+- a build that is not newer than every build in the folder, or has the same number or the same content
+- two different apps, two version styles, checksum files, subfolders, or pre-release names without a build number
+- removing a build listed in `protected_sha256`
+- files that are empty or over 32 MiB, and names with spaces
+- a second upload to the same product while one is running or unresolved
+
+It does **not** check the app signature or where the build came from. Reports say `signature_checked: false`. Check
+both before uploading.
+
+## If an upload is interrupted
+
+The result says `uncertain`. Do not upload again. Wait two minutes and run `publish-status`:
+
+| Status | Meaning | Next |
+| --- | --- | --- |
+| `finished` | Everything arrived; only the reply was lost | `publish-resolve --apply` |
+| `not-started` | The folder is unchanged | `publish-resolve --apply`, then a new plan |
+| `stopped-before-upload` | The oldest build is in Trash, the new one was not uploaded | `publish-resolve --apply`, then a new plan |
+| `needs-a-person` | The folder does not match the plan | Look at the folder; nothing is changed for you |
+
+`publish-resolve` only closes the unfinished record. It never uploads, removes or restores a file.
+
+## Setup
+
+Run it on **one** publishing computer for each storage. OpenCloud 9.1.1 ignores "only if unchanged" on uploads and
+removals, and the lock works on that computer only. Nothing else may write to the product folder during an upload.
+
+It needs a compatible owner-installed `gc-services` storage helper in `~/.local/bin`, which holds the sign-in. The
+configuration never contains a password. Save it with mode 0600:
+
+    {
+      "schema_version": 1,
+      "dav_root": "/dav/spaces/SPACE_ID/GoreeCloud",
+      "artifact_folder": "Artifacts",
+      "helper_sha256": "SHA-256 of the reviewed helper",
+      "state_dir": "/home/you/.local/share/ucli-publish",
+      "protected_sha256": []
+    }
+
+`state_dir` must be a real local folder with mode 0700. It holds the lock, the unfinished-upload record and the recovery
+copies. Do not place it on a network folder.
