@@ -110,6 +110,7 @@ CAPABILITIES = (
     Capability("ucli.system.mount-check", ("system", "mount-check"), ("mount_path", "expected_uuid", "export_path"), "local-read", "linux-only", scope="owner-local-mount-observation"),
     Capability("ucli.system.doctor", ("system", "doctor"), ("path",), "local-read", "supported-hosts", scope="owner-local-resource-observation"),
     Capability("ucli.system.memory", ("system", "memory"), (), "local-read", "linux-only"),
+    Capability("ucli.artifact.audit", ("artifact", "audit"), ("root",), "local-read", "supported-hosts", scope="owner-local-artifact-folder-counts"),
     Capability("ucli.package.detect", ("package", "detect"), (), "local-read", "supported-hosts"),
     Capability("ucli.network.ip", ("network", "ip"), ("address",), "local-compute", "supported-hosts"),
     Capability("ucli.text.count", ("text", "count"), ("path",), "local-read", "supported-hosts"),
