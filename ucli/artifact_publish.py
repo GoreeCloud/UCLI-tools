@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from . import headless, wiki
-from .artifact_identity import identify
+from .artifact_identity import identify, label
 from .artifact_journal import PublisherJournal
 from .artifact_retention import Artifact, Plan, _digest, _inventory, _scope, plan, verify_final
 from .artifact_transaction import Recovery, UncertainTransaction, execute
@@ -211,7 +211,7 @@ class Publisher:
 
 
 def _brief(artifact):
-    return {"name": artifact.name, "build": artifact.build, "bytes": artifact.size, "sha256": artifact.sha256}
+    return {"name": artifact.name, **label(artifact.name, artifact.build), "bytes": artifact.size, "sha256": artifact.sha256}
 
 
 def _plan_digest(value):

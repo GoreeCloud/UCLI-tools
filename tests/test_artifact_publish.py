@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from ucli import artifact_publish as p
-from ucli.artifact_identity import android, identify
+from ucli.artifact_identity import android, identify, label
 from ucli.cli import main
 
 ROOT = "/dav/spaces/synthetic/GoreeCloud"
@@ -71,9 +71,25 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(identify("tool-build12-linux.tar.gz", b"x"), ("build-number", None, 12))
         old, new = identify("ui-1.9.10.tgz", b"")[2], identify("ui-1.10.0.tgz", b"")[2]
         self.assertLess(old, new)
-        self.assertEqual(identify("tool-0.4.0-71c2eaa-linux-amd64.tar.gz", b"")[0], "release-version")
-        for name in ("tool.tgz", "tool-1.0.0-dev.1-41df0c1.tar.gz", "tool-1.0.0-rc1.tgz", "tool-1.0.0.tgz.sha256", "a-1.0.0-2.0.0.tgz",
+        self.assertEqual(identify("tool-0.4.0-71c2eaa-linux-amd64.tar.gz", b"")[0], "version")
+        for name in ("tool.tgz", "tool-1.0.0-rc1.tgz", "tool-1.0.0.tgz.sha256", "a-1.0.0-2.0.0.tgz",
                      "a-build1-build2.tgz", "tool-1.0.0.1.tgz", "rebuild7.tgz", "a-1.0.tgz"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                identify(name, b"")
+
+    def test_stage_order(self):
+        names = ["t-0.1.0-dev.2-0ac2ab8.tar.gz", "t-0.1.0-dev.15.tar.gz", "t-0.1.0-alpha.1.tgz", "t-0.1.0-beta.3.tgz", "t-0.1.0-RC.1.tgz",
+                 "t-0.1.0.tgz", "t-0.1.1-dev.0.tgz", "t-0.2.0-dev.1.tgz", "t-1.0.0-dev.1.tgz"]
+        orders = [identify(name, b"")[2] for name in names]
+        self.assertEqual(orders, sorted(set(orders)))
+        self.assertEqual(identify(names[1], b"")[2], identify("t-0.1.0-dev.15-0ac2ab8-linux-amd64-recovery.tar.gz", b"")[2])
+        self.assertEqual([label(name, 1) for name in names[1:6:4]], [{"version": "0.1.0-dev.15"}, {"version": "0.1.0"}])
+        self.assertEqual((label("t-build4.tgz", 4), label("t-1.0.0.apk", 7)), ({"build": 4}, {"build": 7}))
+
+    def test_unclear_stages(self):
+        for name in ("t-1.0.0-dev.tgz", "t-1.0.0-dev-3.tgz", "t-1.0.0-dev.3.4.tgz", "t-1.0.0-dev.03.tgz", "t-1.0.0-dev.3a.tgz",
+                     "t-1.0.0-dev.3-beta.1.tgz", "t-1.0.0-preview.3.tgz", "t-dev.3-1.0.0.tgz", "t-1.0.0-dev.1234567.tgz",
+                     "preview-t-1.0.0-dev.3.tgz", "t-1.0.0-dev.3.tar.gz.sha256", "t-1.0.0-dev.3_1.tgz"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 identify(name, b"")
 
@@ -197,6 +213,24 @@ class PublishTests(unittest.TestCase):
         result = self.publish("-")
         self.assertEqual((result["status"], self.store.trash, len(self.store.files)), ("within-limit", ["App-build3.apk"], 3))
         self.assertEqual(self.publish("-")["move_to_trash"], [])
+
+    def test_versions_with_stages(self):
+        self.store.files.clear()
+        for name in ("tool-0.1.0-dev.9-aaaaaaa.tgz", "tool-0.1.0-dev.10-bbbbbbb.tgz", "tool-0.1.0-dev.15-ccccccc.tgz"):
+            self.store.put(name, name.encode())
+        new = self.base / "tool-0.1.0-alpha.1-ddddddd.tgz"
+        new.write_bytes(b"new")
+        result = self.publish(new)
+        self.assertEqual(([a["version"] for a in result["move_to_trash"]], result["upload"]["version"]), (["0.1.0-dev.9"], "0.1.0-alpha.1"))
+        again = self.base / "tool-0.1.0-dev.16-eeeeeee.tgz"
+        again.write_bytes(b"older stage")
+        with self.assertRaisesRegex(ValueError, "newer"):
+            self.plan(again)
+        self.store.files.clear()
+        for commit in ("aaaaaaa", "bbbbbbb"):
+            self.store.put(f"tool-0.1.0-dev.1-{commit}.tgz", commit.encode())
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            self.plan("-")
 
     def test_order_uses_content_not_name(self):
         self.store.files.clear()

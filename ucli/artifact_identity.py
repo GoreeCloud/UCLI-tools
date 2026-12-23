@@ -1,7 +1,8 @@
 """Read the build order of a package from its own content or an exact name.
 
 Android packages are ordered by the version code inside the file. Other files
-need one build number or one plain X.Y.Z version in the name. No signature check.
+need one build number or one X.Y.Z version in the name, with an optional
+stage such as -dev.15. No signature check.
 """
 import io
 import re
@@ -11,6 +12,10 @@ import zipfile
 MANIFEST_LIMIT = 4 * 1024 * 1024
 BUILD = re.compile(r"(?<![A-Za-z0-9])build[-_.]?([0-9]{1,9})(?![A-Za-z0-9])", re.IGNORECASE)
 VERSION = re.compile(r"(?<![A-Za-z0-9.])v?([0-9]{1,5})\.([0-9]{1,5})\.([0-9]{1,5})(?![0-9]|\.[0-9])")
+# Stages from first to last. A version without a stage comes after all of them.
+STAGES = ("dev", "alpha", "beta", "rc")
+STAGE = re.compile(r"-(dev|alpha|beta|rc)\.(0|[1-9][0-9]{0,5})(?![0-9A-Za-z_]|\.[0-9])", re.IGNORECASE)
+SIDECAR = (".sha256", ".sha512", ".sig", ".asc", ".json", ".md", ".txt")
 PRERELEASE = re.compile(r"(?<![A-Za-z])(?:dev|alpha|beta|rc|pre|preview|nightly|snapshot|canary)(?![A-Za-z])", re.IGNORECASE)
 VERSION_CODE, VERSION_CODE_MAJOR = 0x0101021B, 0x01010576
 
@@ -104,8 +109,29 @@ def identify(name, data):
         return "android-version-code", package, code
     if numbers:
         return "build-number", None, int(numbers[0])
-    versions = VERSION.findall(name)
-    if len(versions) != 1 or PRERELEASE.search(name) or name.lower().endswith((".sha256", ".sha512", ".sig", ".asc", ".json", ".md", ".txt")):
-        raise ValueError("no clear build number or release version in a file name")
-    major, minor, patch = map(int, versions[0])
-    return "release-version", None, major * 10 ** 12 + minor * 10 ** 6 + patch + 1
+    return "version", None, _version(name)[1]
+
+
+def _version(name):
+    """Return the version written in a file name and a number that sorts it."""
+    versions = list(VERSION.finditer(name))
+    if len(versions) != 1 or name.lower().endswith(SIDECAR):
+        raise ValueError("no clear build number or version in a file name")
+    text, end, stage, step = ".".join(versions[0].groups()), versions[0].end(), len(STAGES), 0
+    found = STAGE.match(name, end)
+    if found:
+        stage, step, end = STAGES.index(found[1].lower()), int(found[2]), found.end()
+        text += f"-{STAGES[stage]}.{step}"
+    if PRERELEASE.search(name[:versions[0].start()] + " " + name[end:]):
+        raise ValueError("unclear pre-release version in a file name")
+    order = 0
+    for part in (*map(int, versions[0].groups()), stage, step):
+        order = order * 10 ** 6 + part
+    return text, order + 1
+
+
+def label(name, order):
+    """Describe the order for a person: a build number, or the version in the name."""
+    if name.lower().endswith(".apk") or BUILD.search(name):
+        return {"build": order}
+    return {"version": _version(name)[0]}
