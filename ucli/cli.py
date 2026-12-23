@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage, auth, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect, sandbox_workspace, browser_interact, agent_runner, browser_grid, sandbox_developer, package_guard, artifact_audit
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage, auth, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect, sandbox_workspace, browser_interact, agent_runner, browser_grid, sandbox_developer, package_guard, artifact_audit, treecheck, linkcheck, data, textcheck, timezones
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -35,6 +35,9 @@ def parser():
     add(f,"manifest","emit a bounded regular-file SHA-256 tree manifest",manifest.snapshot,("root",))
     add(f,"zip-audit","preflight ZIP metadata without extracting or showing names",zip_audit.audit,("path",))
     add(f,"verify-manifest","compare a tree with an existing manifest",manifest.verify,("root","manifest_path"))
+    add(f,"tree-compare","compare the files in two folders by path, size and SHA-256",treecheck.tree_compare,("left","right"))
+    add(f,"verify-sums","verify a SHA256SUMS file against the files beside it",treecheck.verify_sums,("path",))
+    add(f,"secret-scan","find likely passwords and keys in a folder; never shows the values",treecheck.secret_scan,("root",))
     s=group("system","local platform and resource inspection")
     add(s,"info","show OS and CPU count",system.info)
     add(s,"disk","show filesystem capacity",system.disk,("path",))
@@ -81,7 +84,17 @@ def parser():
     add(t,"count","count lines, words and characters",text.count,("path",))
     add(t,"json-check","validate JSON syntax",text.json_check,("path",))
     add(t,"json-format","format JSON to stdout",text.json_format,("path",))
+    add(t,"diff","show the differences between two text files",textcheck.diff,("left","right"))
+    add(t,"hidden-check","find invisible, direction-changing and control characters",textcheck.hidden_check,("path",))
+    da=group("data","CSV, JSON Lines and TOML checks")
+    add(da,"csv-check","check CSV headers and row lengths",data.csv_check,("path",))
+    add(da,"csv-to-json","convert a clean CSV file to JSON records; values stay text",data.csv_to_json,("path",))
+    add(da,"jsonl-check","validate every line of a JSON Lines file",data.jsonl_check,("path",))
+    add(da,"toml-check","validate TOML syntax",data.toml_check,("path",))
+    ti=group("time","offline time conversion")
+    add(ti,"convert","convert ISO 8601 time with an offset, or Unix seconds, to a named zone",timezones.convert,("value","zone"))
     w=group("wiki","bounded read-only documentation integrity audit")
+    add(w,"links","find broken relative links in a Markdown folder; no network access",linkcheck.links,("root",))
     add(w,"audit","verify a private Markdown snapshot against an approved manifest",wiki.audit,("root","manifest"))
     add(w,"audit-opencloud","headless owner-local read-only OpenCloud wiki audit",headless.audit_opencloud,("config",))
     au=group("auth","read-only headless authentication preflight; no credentials or privileged operations")
@@ -176,7 +189,7 @@ def main(argv=None):
     try:
         result=args.fn(*params,**({"apply":args.apply} if args.mutates else {}))
         print(json.dumps(result,ensure_ascii=True,indent=2,allow_nan=False))
-        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck, storage_clone.verify, storage_rescue.diagnose, storage_recovery.assess, storage_pool.assess_files, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf, browser_inspect.inspect, browser_inspect.automate, sandbox_workspace.preview, sandbox_workspace.run, sandbox_workspace.export, browser_interact.fixture, browser_interact.interact, agent_runner.preview, agent_runner.run, browser_grid.preview, browser_grid.run, browser_interact.renderer_probe, sandbox_developer.monitor, sandbox_developer.python_check, sandbox_developer.python_test, package_guard.check, package_guard.build, package_guard.export, artifact_audit.audit) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn in (incident_retention.retain, incident_observation.observe, incident_extension.extend, incident_lineage.verify) and not result["ok"]) else 0
+        return 1 if (args.fn is manifest.verify and not result["matches"]) or (args.fn in (wiki.audit, headless.audit_opencloud, fleet.verify, zip_audit.audit, gap_review.review, reference_review.review, proof.verify_file, safeexec.recheck_copy, doctor.resources, rewind.review, safeexec_apply.copy_reviewed, mount_guard.check, safeexec_observe.observe, safeexec_observe.witness, storage_plan.recheck_file, storage_plan.forecast_file, storage_lab.rehearse, storage_guard.recheck, storage_drift.compare_files, storage_drift.live, storage_filesystem.assess_files, storage_identity.recheck, storage_clone.verify, storage_rescue.diagnose, storage_recovery.assess, storage_pool.assess_files, sandbox_lab.probe, sandbox_lab.python_reviewed, sandbox_lab.pipeline_plan, sandbox_lab.pipeline_run, sandbox_lab.browser_inventory, sandbox_lab.browser_fixture, sandbox_lab.browser_render, sandbox_lab.browser_doctor, resource_guard.probe, resource_guard.python_reviewed, resource_guard.pipeline_run, sandbox_replay.record, sandbox_replay.replay, browser_system.inventory, browser_system.fixture, browser_system.render, browser_guard.fixture, browser_guard.render, browser_guard.png, browser_guard.pdf, browser_inspect.inspect, browser_inspect.automate, sandbox_workspace.preview, sandbox_workspace.run, sandbox_workspace.export, browser_interact.fixture, browser_interact.interact, agent_runner.preview, agent_runner.run, browser_grid.preview, browser_grid.run, browser_interact.renderer_probe, sandbox_developer.monitor, sandbox_developer.python_check, sandbox_developer.python_test, package_guard.check, package_guard.build, package_guard.export, artifact_audit.audit, treecheck.tree_compare, treecheck.verify_sums, treecheck.secret_scan, textcheck.hidden_check, data.csv_check, data.jsonl_check, linkcheck.links) and not result["ok"]) or (args.fn is incident.validate and not result["valid"]) or (args.fn in (incident_retention.retain, incident_observation.observe, incident_extension.extend, incident_lineage.verify) and not result["ok"]) else 0
     except (OSError,ValueError,RecursionError) as error:
         print("ucli: "+json.dumps(str(error),ensure_ascii=True),file=sys.stderr)
         return 1
