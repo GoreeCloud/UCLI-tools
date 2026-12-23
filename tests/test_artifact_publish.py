@@ -13,12 +13,32 @@ from unittest import mock
 
 from ucli import artifact_publish as p
 from ucli.artifact_identity import android, identify, label
+from ucli.artifact_signer import V2, V3, signers
 from ucli.cli import main
 
 ROOT = "/dav/spaces/synthetic/GoreeCloud"
 
 
-def apk(package="com.example.app", code=5, major=0, utf8=False, filler=b"", element="manifest"):
+def field(*parts):
+    data = b"".join(parts)
+    return struct.pack("<I", len(data)) + data
+
+
+def sign(data, certificates=(b"key",), number=V2, extra=b"", more=()):
+    """Add a signing block that names these certificates. The signature itself is not real."""
+    pairs = b""
+    for scheme, names in ((number, certificates), *more):
+        rows = b"".join(field(field(field(), field(field(c)), field()), field(), field()) for c in names)
+        value = struct.pack("<I", scheme) + field(rows) + extra
+        pairs += struct.pack("<Q", len(value)) + value
+    size = struct.pack("<Q", len(pairs) + 24)
+    end = data.rfind(b"PK\x05\x06")
+    (at,) = struct.unpack_from("<I", data, end + 16)
+    block = size + pairs + size + b"APK Sig Block 42"
+    return data[:at] + block + data[at:end + 16] + struct.pack("<I", at + len(block)) + data[end + 20:]
+
+
+def apk(package="com.example.app", code=5, major=0, utf8=False, filler=b"", element="manifest", key=b"key"):
     words = ["versionCode", "versionCodeMajor", "package", element, package]
     offsets, body = b"", b""
     for word in words:
@@ -39,7 +59,7 @@ def apk(package="com.example.app", code=5, major=0, utf8=False, filler=b"", elem
         # A fixed date keeps the same input byte-identical between calls.
         for name, content in (("AndroidManifest.xml", struct.pack("<HHI", 3, 8, 8 + len(data)) + data), ("filler", filler)):
             archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), content)
-    return out.getvalue()
+    return sign(out.getvalue(), (key,)) if key else out.getvalue()
 
 
 class IdentityTests(unittest.TestCase):
@@ -92,6 +112,36 @@ class IdentityTests(unittest.TestCase):
                      "preview-t-1.0.0-dev.3.tgz", "t-1.0.0-dev.3.tar.gz.sha256", "t-1.0.0-dev.3_1.tgz"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 identify(name, b"")
+
+
+class SignerTests(unittest.TestCase):
+    def test_certificates(self):
+        plain, digest = apk(key=None), lambda value: hashlib.sha256(value).hexdigest()
+        self.assertEqual(signers(plain), ())
+        self.assertEqual(signers(sign(plain)), (digest(b"key"),))
+        self.assertEqual(signers(sign(plain, (b"b", b"a"), V3)), tuple(sorted((digest(b"a"), digest(b"b")))))
+        self.assertEqual(signers(sign(plain, number=0x1234)), ())
+        self.assertEqual(android(sign(plain)), android(plain))
+
+    def test_newest_scheme_is_used(self):
+        data = sign(apk(key=None), (b"old",), more=((V3, (b"new",)),))
+        self.assertEqual(signers(data), (hashlib.sha256(b"new").hexdigest(),))
+        with self.assertRaises(ValueError):
+            signers(sign(apk(key=None), more=((V2, (b"key",)),)))
+
+    def test_damaged_blocks_are_refused(self):
+        good = apk()
+        start = good.rfind(b"APK Sig Block 42")
+        for data in (b"", good[:-1], good + b"x", sign(apk(key=None), ()), sign(apk(key=None), (b"",)), sign(apk(key=None), extra=b"x"),
+                     good[:start - 8] + b"\xff" * 8 + good[start:], good[:start - 8] + bytes(8) + good[start:]):
+            with self.assertRaises(ValueError):
+                signers(data)
+        for at in range(start - 80, start):
+            damaged = good[:at] + bytes([good[at] ^ 0xFF]) + good[at + 1:]
+            try:
+                self.assertIsInstance(signers(damaged), tuple)
+            except ValueError:
+                pass
 
 
 class Storage:
@@ -232,6 +282,51 @@ class PublishTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             self.plan("-")
 
+    def test_same_key_is_reported(self):
+        result = self.plan()
+        self.assertEqual((result["signer"]["same_as_newest"], result["signer"]["compared_with"]), (True, "App-build5.apk"))
+        self.assertNotIn("warning", result)
+        self.assertNotIn("signer", self.plan("-"))
+        self.store.files.clear()
+        self.assertIsNone(self.plan()["signer"]["same_as_newest"])
+
+    def test_different_key_warns_and_stops(self):
+        other = self.build(6, key=b"other")
+        result = self.plan(other)
+        self.assertIn("App-build5.apk", result["warning"])
+        self.assertFalse(result["signer"]["change_approved"])
+        self.assertIn("warning", self.publish(other, apply=False))
+        with self.assertRaisesRegex(ValueError, "different key"):
+            self.publish(other)
+        self.assertEqual((self.store.calls, self.status()["status"]), ([], "clear"))
+        self.configure(approved_signers=[hashlib.sha256(b"third").hexdigest()])
+        with self.assertRaisesRegex(ValueError, "different key"):
+            self.publish(other)
+        self.configure(approved_signers=[hashlib.sha256(b"other").hexdigest()])
+        result = self.publish(other)
+        self.assertEqual((result["ok"], result["signer"]["change_approved"], "warning" in result), (True, True, True))
+
+    def test_only_the_newest_stored_key_counts(self):
+        self.store.put("App-build3.apk", apk(code=3, key=b"old key"))
+        self.store.put("App-build4.apk", apk(code=4, key=None))
+        self.assertTrue(self.plan()["signer"]["same_as_newest"])
+        self.assertTrue(self.publish()["ok"])
+
+    def test_unreadable_stored_key_stops_an_upload(self):
+        for data in (apk(code=5, key=None), apk(code=5) + b"x"):
+            self.store.files.pop("App-build5.apk")
+            with mock.patch("ucli.artifact_publish.identify", side_effect=lambda name, _: ("android-version-code", "app", int(name[9]))):
+                self.store.put("App-build5.apk", data)
+                result = self.plan()
+                self.assertIn("could not be read", result["warning"])
+                with self.assertRaisesRegex(ValueError, "could not be read"):
+                    self.publish()
+        self.assertEqual(self.store.calls, [])
+
+    def test_unsigned_package_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no v2 or v3"):
+            self.plan(self.build(6, key=None))
+
     def test_order_uses_content_not_name(self):
         self.store.files.clear()
         for name, code in (("z-old.apk", 1), ("m.apk", 2), ("a-new.apk", 9)):
@@ -343,7 +438,7 @@ class PublishTests(unittest.TestCase):
 
     def test_unsafe_configuration_is_refused(self):
         for change in ({"dav_root": "/dav/spaces/x/Other"}, {"artifact_folder": "../up"}, {"helper_sha256": "x"},
-                       {"state_dir": "relative"}, {"protected_sha256": ["x"]}, {"extra": 1}, {"schema_version": True}):
+                       {"state_dir": "relative"}, {"protected_sha256": ["x"]}, {"approved_signers": "x"}, {"approved_signers": ["x"]}, {"extra": 1}, {"schema_version": True}):
             with self.subTest(change=change):
                 self.configure(**change)
                 with self.assertRaises((ValueError, OSError)):
