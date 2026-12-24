@@ -64,6 +64,10 @@ class AndroidAccessTests(unittest.TestCase):
         adb = self.folder / "adb"
         adb.write_text(FAKE.format(python=sys.executable, state=str(self.folder / "state"), calls=str(self.folder / "calls")))
         adb.chmod(0o700)
+        if os.name == "nt":
+            # Windows runs no scripts by their first line, so start it through a command file.
+            script, adb = adb, self.folder / "adb.cmd"
+            adb.write_text(f'@"{sys.executable}" -I "{script}" %*\n')
         for patch in (mock.patch.object(access, "_adb", lambda: str(adb)),
                       mock.patch.object(access, "SIGNER", hashlib.sha256(CERTIFICATE).hexdigest())):
             patch.start()
