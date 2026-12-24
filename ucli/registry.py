@@ -105,6 +105,7 @@ CAPABILITIES = (
     Capability("ucli.storage.plan", ("storage", "plan"), ('path', 'request_path'), "local-read", "linux-only", scope="owner-local-advisory-storage"),
     Capability("ucli.storage.recheck", ("storage", "recheck"), ('path', 'request_path', 'expected_sha256'), "local-read", "linux-only", scope="owner-local-advisory-storage"),
     Capability("ucli.storage.forecast", ("storage", "forecast"), ('path',), "local-read", "linux-only", scope="owner-local-advisory-storage"),
+    Capability("ucli.android-access.start", ("android-access", "start"), (), "local-execution", "supported-hosts", scope="owner-usb-phone-interactive-read-only-helper"),
     Capability("ucli.system.info", ("system", "info"), (), "local-read", "supported-hosts"),
     Capability("ucli.system.disk", ("system", "disk"), ("path",), "local-read", "supported-hosts"),
     Capability("ucli.system.mount-check", ("system", "mount-check"), ("mount_path", "expected_uuid", "export_path"), "local-read", "linux-only", scope="owner-local-mount-observation"),

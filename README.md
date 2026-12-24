@@ -113,6 +113,8 @@ See [offline storage planning and Linux block observations](docs/STORAGE-PLANNIN
 
 See [file, document, data and time checks](docs/EVERYDAY-CHECKS.md) for `file secret-scan`, `repo secret-history`, `file tree-compare`, `file verify-sums`, `wiki links`, `text diff`, `text hidden-check`, `data` and `time convert`. All are local and read-only.
 
+Use `ucli android-access start` to [connect Android Access on a USB phone](docs/ANDROID-ACCESS.md). The phone shows a one-time code and decides everything else.
+
 Use `ucli artifact audit ROOT` for the [read-only artifact folder limit check](docs/ARTIFACT-LIMIT-CHECK.md). It counts files in each product folder and never changes anything.
 
 Use `ucli artifact publish-plan` and `ucli artifact publish` to [upload a build within the three-file limit](docs/ARTIFACT-PUBLISH.md). Preview is the default; the oldest build goes to the OpenCloud Trash.

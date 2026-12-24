@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 from .modules import dispatch
-from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage, auth, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect, sandbox_workspace, browser_interact, agent_runner, browser_grid, sandbox_developer, package_guard, artifact_audit, treecheck, linkcheck, data, textcheck, timezones, repo_history, artifact_publish
+from . import __version__, files, system, text, registry, manifest, wiki, headless, credential, crypto, crypto_native, fleet, selection, activation, launcher_rehearsal, zip_audit, gap_review, reference_review, proof, safeexec, doctor, flow, rewind, safeexec_apply, mount_guard, safeexec_observe, incident, incident_retention, incident_observation, incident_extension, incident_lineage, auth, storage_plan, storage_inventory, storage_table, storage_lab, storage_native_lab, storage_guard, storage_drift, storage_filesystem, storage_identity, storage_clone, storage_rescue, storage_recovery, storage_pulse, storage_pool, sandbox_lab, resource_guard, sandbox_replay, browser_system, browser_guard, browser_inspect, sandbox_workspace, browser_interact, agent_runner, browser_grid, sandbox_developer, package_guard, artifact_audit, treecheck, linkcheck, data, textcheck, timezones, repo_history, artifact_publish, android_access
 
 def parser():
     p=argparse.ArgumentParser(prog="ucli",description="Ultimate Command Line Tools — One command. Many capabilities.")
@@ -182,6 +182,8 @@ def parser():
     add(c,"summary","count static source capabilities; not installed or release readiness",registry.summary)
     add(c,"review-gaps","review private gap-record structure; not evidence verification",gap_review.review,("path","expected_sha256"))
     add(c,"review-references","compare scoped reference observations; not provider authentication",reference_review.review,("gap_path","gap_sha256","scope_path","scope_sha256","receipt_path","receipt_sha256"))
+    aa=group("android-access","Android Access on a USB-connected phone")
+    add(aa,"start","start the read-only helper after the phone shows a one-time code; the phone decides the rest",android_access.start)
     groups.add_parser("documentor",help="UCLI document creation and editing module")
     groups.add_parser("adm",help="UCLI advanced download management module")
     return p
