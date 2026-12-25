@@ -14,11 +14,12 @@ import stat
 import subprocess
 import sys
 
-LIMIT = 32 * 1024 * 1024
+LIMIT = 64 * 1024 * 1024
 KEEP_SECONDS = 24 * 3600
 MAX_FILES = 6
 NAME = r"([A-Za-z0-9][A-Za-z0-9._-]{0,199})"
-SCOPE = r"(Android|Linux|Windows|MacOS|iOS|Web|Cross-Platform) ([A-Za-z0-9][A-Za-z0-9._-]{0,99})"
+# A space inside a product name arrives as %20, because a space separates the parts of a request.
+SCOPE = r"(Android|Linux|Windows|MacOS|iOS|Web|Cross-Platform) ([A-Za-z0-9][A-Za-z0-9_-]*(?:%20[A-Za-z0-9_-]+)*)"
 SHA = r"([0-9a-f]{64})"
 REQUESTS = {
     "put": re.compile(rf"put {NAME} ([1-9][0-9]{{0,8}}) {SHA}"),
@@ -59,7 +60,7 @@ def digest(path):
 def put(incoming, name, size, sha, source):
     size = int(size)
     if size > LIMIT:
-        raise Refused("file is over 32 MiB")
+        raise Refused("file is over 64 MiB")
     now = datetime.datetime.now().timestamp()
     for old in incoming.iterdir():
         # Only files this gate stored are in here; unused ones go after a day.
@@ -88,7 +89,7 @@ def put(incoming, name, size, sha, source):
 
 def command(kind, groups, incoming, config):
     """Return the fixed ucli arguments for a request."""
-    platform, product = groups[:2]
+    platform, product = groups[0], groups[1].replace("%20", " ")
     arguments = [f"publish-{kind}" if kind != "publish" else kind, str(config), platform, product]
     if kind in ("plan", "publish"):
         arguments.append(str(incoming / groups[2]) if groups[2] else "-")
@@ -108,7 +109,7 @@ def serve(text, home, source, output, run=subprocess.run):
     try:
         kind, groups = parse(text)
         if kind == "version":
-            output.write(b"artifact-gate 1\n")
+            output.write(b"artifact-gate 2\n")
             code = 0
         elif kind == "put":
             put(incoming, *groups, source)

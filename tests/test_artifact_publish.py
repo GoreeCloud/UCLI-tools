@@ -264,6 +264,22 @@ class PublishTests(unittest.TestCase):
         self.assertEqual((result["status"], self.store.trash, len(self.store.files)), ("within-limit", ["App-build3.apk"], 3))
         self.assertEqual(self.publish("-")["move_to_trash"], [])
 
+    def test_product_name_with_a_space(self):
+        with mock.patch.object(Storage, "names", lambda store, path: {n: "file" for n in store.files}):
+            call = lambda function, *extra: function(self.config, "Android", "System Manager", *extra, helper=self.store)
+            digest = call(p.publish_plan, self.new)["plan_sha256"]
+            result = call(p.publish, self.new, digest, True)
+            self.assertEqual((result["ok"], result["files_in_folder"], call(p.publish_status)["status"]), (True, 3, "clear"))
+            self.assertIn("Android.System Manager", result["recovery_copies"][0])
+        for name in ("System  Manager", " System", "System ", "a/b", "a\tb", "a\nb", "..", "x" * 65, "a ../b"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                p.publish_plan(self.config, "Android", name, self.new, helper=self.store)
+
+    def test_size_limit(self):
+        self.assertEqual(p.FILE_LIMIT, 64 * 1024 * 1024)
+        with mock.patch.object(p, "FILE_LIMIT", self.new.stat().st_size - 1), self.assertRaisesRegex(ValueError, "64 MiB"):
+            self.plan()
+
     def test_versions_with_stages(self):
         self.store.files.clear()
         for name in ("tool-0.1.0-dev.9-aaaaaaa.tgz", "tool-0.1.0-dev.10-bbbbbbb.tgz", "tool-0.1.0-dev.15-ccccccc.tgz"):

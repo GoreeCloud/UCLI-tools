@@ -6,6 +6,7 @@
     send.py status PLATFORM PRODUCT
     send.py resolve PLATFORM PRODUCT
 
+Put a product name with a space in quotes, such as "System Manager".
 Use - as FILE to bring a folder back to three files. The SSH settings file is
 ~/.ssh/ucli-upload-gate.conf and must define the host `upload-gate`.
 """
@@ -23,10 +24,10 @@ def call(request, data=b""):
 
 
 def main(arguments, call=call):
-    if not arguments or len(arguments) != COUNTS.get(arguments[0]) or any(not a or " " in a for a in arguments[1:3]):
+    if not arguments or len(arguments) != COUNTS.get(arguments[0]) or any(not a or "%" in a for a in arguments[1:3]):
         print(__doc__, file=sys.stderr)
         return 2
-    kind, scope = arguments[0], " ".join(arguments[1:3])
+    kind, scope = arguments[0], " ".join(a.replace(" ", "%20") for a in arguments[1:3])
     if kind in ("status", "resolve"):
         return call(f"{kind} {scope}")
     name = "-"
