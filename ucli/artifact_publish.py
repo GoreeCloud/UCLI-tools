@@ -26,7 +26,7 @@ from .artifact_signer import signers
 from .artifact_transaction import Recovery, UncertainTransaction, execute
 from .files import open_regular, regular
 
-FILE_LIMIT = 32 * 1024 * 1024
+FILE_LIMIT = 64 * 1024 * 1024
 FOLDER_FILES = 12
 CALL_SECONDS = 150
 SETTLE_SECONDS = 120
@@ -170,7 +170,7 @@ class Publisher:
         """Copy the new build into a private stage so later steps use the same bytes."""
         source, info = regular(file)
         if not 0 < info.st_size <= FILE_LIMIT:
-            raise ValueError("file is empty or over 32 MiB")
+            raise ValueError("file is empty or over 64 MiB")
         with open_regular(source, info) as stream:
             data = stream.read(FILE_LIMIT + 1)
         if len(data) != info.st_size:

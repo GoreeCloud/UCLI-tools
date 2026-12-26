@@ -51,14 +51,14 @@ class GateTests(unittest.TestCase):
                      "plan Android app -x", "plan Android app /etc/passwd", "plan Android app .hidden", "plan Android app a;id", "plan Android app $(id)",
                      "plan Android app a b", "plan  Android app -", " plan Android app -", "plan Android app -\n", "publish Android app -",
                      f"publish Android app - {SHA} --apply", f"publish Android app - {SHA[:-1]}", f"publish Android app - {SHA.upper()[:-1]}G", "status Android app extra",
-                     f"put ../x 1 {SHA}", f"put x 0 {SHA}", f"put x -1 {SHA}", "put x 1 abc", "version --all", "VERSION", "scp -t /tmp", "/usr/lib/openssh/sftp-server",
+                     "status Linux System Manager", "status Linux System%20", "status Linux %20System", "status Linux System%20%20Manager", "status Linux System%2FManager", "status Linux a.b", f"put ../x 1 {SHA}", f"put x 0 {SHA}", f"put x -1 {SHA}", "put x 1 abc", "version --all", "VERSION", "scp -t /tmp", "/usr/lib/openssh/sftp-server",
                      "rsync --server . .", "plan Android app \u0661"):
             with self.subTest(text=text):
                 self.assertEqual(self.ask(text), (1, "refused: request not allowed\n"))
         self.assertEqual((self.calls, list(self.incoming.iterdir())), ([], []))
 
     def test_fixed_commands(self):
-        self.assertEqual(self.ask("version"), (0, "artifact-gate 1\n"))
+        self.assertEqual(self.ask("version"), (0, "artifact-gate 2\n"))
         self.assertEqual(self.put()[0], 0)
         file, config = str(self.incoming / "App-build6.apk"), str(self.home / ".config/ucli/artifact-publish.json")
         for text, expected in ((f"plan Android app App-build6.apk", ["publish-plan", config, "Android", "app", file]), ("plan Android app -", ["publish-plan", config, "Android", "app", "-"]),
@@ -70,6 +70,8 @@ class GateTests(unittest.TestCase):
             self.assertEqual((set(options["env"]), options["stdin"]), ({"HOME", "PATH", "LANG"}, subprocess.DEVNULL))
             self.assertNotIn("shell", options)
         self.assertEqual(list(self.incoming.iterdir()), [])
+        self.ask("status Linux System%20Manager")
+        self.assertEqual(self.calls[-1][0][-2:], ["Linux", "System Manager"])
 
     def test_failed_upload_keeps_the_file(self):
         self.put()
@@ -135,6 +137,7 @@ class SendTests(unittest.TestCase):
             self.assertEqual(send.main(["status", "Web", "ui"], record), 0)
             self.assertEqual(seen, [(f"put a.tgz 3 {sha}", b"abc"), ("plan Web ui a.tgz", b""), (f"publish Web ui - {SHA}", b""), ("status Web ui", b"")])
             self.assertEqual(send.main(["plan", "Web", "ui", str(file)], lambda *_: 7), 7)
+            self.assertEqual((send.main(["status", "Linux", "System Manager"], record), seen[-1][0]), (0, "status Linux System%20Manager"))
 
 
 if __name__ == "__main__":

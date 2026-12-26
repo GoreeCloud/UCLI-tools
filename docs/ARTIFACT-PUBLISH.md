@@ -15,7 +15,7 @@ OpenCloud Trash when the folder is already full. It previews first and stops at 
    file has changed since, it refuses and you make a new plan.
 3. Use `-` as FILE to bring a folder back to three files without uploading anything.
 
-The product folder must already exist. All four commands exit 1 when something needs attention.
+The product folder must already exist. Put a folder name with a space in quotes, such as `"System Manager"`. All four commands exit 1 when something needs attention.
 
 ## What it does
 
@@ -37,7 +37,7 @@ Recovery copies stay in the state folder until the next successful upload that r
 - two files with the same version, even when the commit in the name differs
 - an app signed with a different key than the newest build in the folder, or without a v2 or v3 signature
 - removing a build listed in `protected_sha256`
-- files that are empty or over 32 MiB, and names with spaces
+- files that are empty or over 64 MiB, and file names with spaces
 - a second upload to the same product while one is running or unresolved
 
 ## Signing key of an Android app
@@ -74,7 +74,7 @@ removals, and the lock works on that computer only. Nothing else may write to th
 
 To send builds from another computer, see [upload over SSH with a limited key](ARTIFACT-UPLOAD-GATE.md).
 
-It needs a compatible owner-installed `gc-services` storage helper in `~/.local/bin`, which holds the sign-in. The
+It needs a compatible owner-installed `gc-services` storage helper (0.3.13-dev or newer for files over 32 MiB) in `~/.local/bin`, which holds the sign-in. The
 configuration never contains a password. Save it with mode 0600:
 
     {

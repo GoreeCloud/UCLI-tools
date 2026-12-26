@@ -21,7 +21,7 @@ and run the upload, with an SSH key that can do nothing else. Linux only, develo
 ## Limits
 
 - No shell, terminal, forwarding or other command. A request can name a product and a file name, never a path.
-- A file is accepted only when its size and SHA-256 match. At most 32 MiB each and six waiting files.
+- A file is accepted only when its size and SHA-256 match. At most 64 MiB each and six waiting files.
 - A waiting file is removed after a successful upload, or by the next `put` after one day.
 - The key can still upload a build that the upload command accepts. Protect it like any other access.
 - The log on the publishing computer has the time, result and accepted request. A refused request is not written out.

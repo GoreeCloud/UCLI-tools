@@ -37,8 +37,12 @@ class Plan:
     compliant: bool
 
 
+# One space may stand between words, as in "System Manager".
+PRODUCT = re.compile(r"(?=.{1,64}\Z)[A-Za-z0-9][A-Za-z0-9_-]*(?: [A-Za-z0-9_-]+)*")
+
+
 def _scope(platform, product):
-    if not isinstance(platform, str) or platform not in PLATFORMS or not isinstance(product, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", product):
+    if not isinstance(platform, str) or platform not in PLATFORMS or not isinstance(product, str) or not PRODUCT.fullmatch(product):
         raise ValueError("unsupported product/platform scope")
 
 

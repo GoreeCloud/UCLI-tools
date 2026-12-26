@@ -21,8 +21,9 @@ MAX_CALLS = 1024
 MAX_LISTS = 256
 DEADLINE = 240
 # Exact reviewed helper releases. The configuration still pins one exact digest.
-# 0.3.11 only removes a retired service from 0.3.10; list and snapshot are unchanged.
-HELPER_VERSIONS = frozenset(("gc-services 0.3.10", "gc-services 0.3.11"))
+# 0.3.11 only removes a retired service from 0.3.10. 0.3.13-dev adds an optional read limit and
+# raises the file limit to 64 MiB. List and snapshot answer the same way in all of them.
+HELPER_VERSIONS = frozenset(("gc-services 0.3.10", "gc-services 0.3.11", "gc-services 0.3.13-dev"))
 
 
 def decode(raw):
