@@ -40,7 +40,8 @@ def restore(workspace, path, expected, snapshot_revision, apply=False, expected_
             next_revision = f"rev.{number + 1}"
             start = current.start("rows") + rev.start(1)
             end = current.start("rows") + rev.end(1)
-            planned = formats.validate_text(text[:start] + next_revision + text[end:current.start("body")] + body)
+            planned = formats.validate_plain(text[:start] + next_revision + text[end:current.start("body")] + body)
+            controlled(planned, now)
         payload = json.dumps(["metadata-restore-v1", path, expected, snapshot_revision, digest(encode_document(planned, style))],
                              ensure_ascii=True, separators=(",", ":")).encode()
         plan_sha = digest(payload)

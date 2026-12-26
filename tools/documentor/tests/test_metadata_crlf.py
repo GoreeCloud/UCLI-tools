@@ -79,6 +79,6 @@ class MetadataCRLFTests(unittest.TestCase):
 
     def test_raw_size_bound(self):
         with self.assertRaises(DocumentError):
-            metadata_edit.encode_document("\n"*(formats.MAX_TEXT//2+1),"\r\n")
+            metadata_edit.encode_document("\n"*(formats.MAX_PLAIN//2+1),"\r\n")
         with self.assertRaises(DocumentError):
-            metadata_edit.decode_document(b"\r\n"*(formats.MAX_TEXT//2+1))
+            metadata_edit.decode_document(b"\r\n"*(formats.MAX_PLAIN//2+1))

@@ -4,11 +4,13 @@
 
 A native, local-first document creator and writer for human command-line users and AI agents. Both the Linux CLI and the local Model Context Protocol (MCP) server use one document engine. No cloud account, browser, AI model API or network listener is required for the local engine. The optional experimental loopback HTTP preview is disabled unless explicitly launched.
 
-**Status:** 0.25.2 development preview (unreleased source; 0.25.1 is the latest published prerelease). Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
+**Status:** 0.26.0 development preview (unreleased source; 0.25.1 is the latest published prerelease). Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
 The 0.25.1 release-blocker fix validates both scoped OpenCloud helper JSON-RPC envelopes and the nested text payload, rejects malformed, ambiguous or duplicate-key replies, and returns a sanitized uncertain-result error. No automatic mutation retry or new authority is introduced. The owner-local CLI and scoped stdio MCP remain the Stable target; hosted HTTP and provider-specific integrations remain outside Stable scope.
 
 The 0.25.2 maintenance change lets existing Markdown/text documents be read and edited up to 1 MiB, the same bound the paged OpenCloud helper already enforces, and preserves complete CRLF pairs byte for byte. New documents, individual edit fragments and every conversion keep the 512 KiB LF-only bound.
+
+Version 0.26.0 adds controlled edits for Markdown documents with a control table: `check-metadata`, `metadata-create`, `metadata-init`, `metadata-patch` and `metadata-restore`. Each change is previewed first, needs the digest from that preview to apply, raises the internal revision by one, sets the last edited time and keeps the earlier version in private history. See [Metadata validation](docs/METADATA-VALIDATION.md).
 
 ## Capabilities
 

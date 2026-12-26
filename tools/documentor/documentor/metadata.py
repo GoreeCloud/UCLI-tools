@@ -1,7 +1,7 @@
 """Bounded, read-only Markdown document-control checks; no document content output."""
 import datetime as dt
 import re
-from .formats import DocumentError, MAX_TEXT
+from .formats import DocumentError, MAX_PLAIN
 from .workspace import digest
 
 REV = re.compile(r"(rev\.)?([1-9][0-9]{0,8})(?:\.[0-9]{1,9}){0,5}(?: \([^()\r\n]{1,160}\))?", re.ASCII)
@@ -70,7 +70,7 @@ def fields(text):
 
 
 def assess(raw, now):
-    if len(raw) > MAX_TEXT:
+    if len(raw) > MAX_PLAIN:
         raise DocumentError("metadata input exceeds text limit")
     text = raw.decode("utf-8")
     if "\x00" in text or "\r" in text.replace("\r\n", ""):

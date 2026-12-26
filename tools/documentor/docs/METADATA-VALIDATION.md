@@ -2,9 +2,9 @@
 
 | Document control | Value |
 | --- | --- |
-| Internal document revision | rev.8 |
+| Internal document revision | rev.9 |
 | External document version | 0.1.0-dev |
-| Last edited | 2026-12-09T05:08:47Z |
+| Last edited | 2026-12-26T10:10:00Z |
 | Status | Development candidate; not a release |
 
 ## Local CLI
@@ -24,7 +24,7 @@ The check is an opt-in CLI for explicitly selected snapshots, not a recursive sc
 
 ## Controlled local body edits
 
-The separate opt-in command supports a strict Markdown profile with uniform LF or CRLF: one H1, a canonical document-control table immediately below it, exactly one canonical rev.N, external edition and last-edited row, and a body beginning with an H2. Unsupported or ambiguous profiles are refused. The input patch is a private JSON array of 1–32 exact body-only old/new replacements.
+The separate opt-in command supports a strict Markdown profile with uniform LF or CRLF: one H1, a control table immediately below it whose heading is `Document control` or `Field`, exactly one canonical rev.N, external edition and last-edited row, a blank line, and a body. A body that begins with an H2 must keep one there. Existing documents may be up to 1 MiB; new documents and replacement texts stay within 512 KiB. A result with a second control table is refused in the preview. Unsupported or ambiguous profiles are refused. The input patch is a private JSON array of 1–32 exact body-only old/new replacements.
 
     ucli documentor --root PRIVATE_WORKSPACE metadata-patch DOCUMENT.md --expected SOURCE_SHA256 --patch-file PRIVATE_PATCH.json
     ucli documentor --root PRIVATE_WORKSPACE --history metadata-patch DOCUMENT.md --expected SOURCE_SHA256 --patch-file PRIVATE_PATCH.json --apply --expected-plan REVIEWED_PLAN_SHA256
