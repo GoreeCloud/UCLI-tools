@@ -21,6 +21,7 @@ import time
 from . import headless, wiki
 from .artifact_identity import identify, label
 from .artifact_journal import PublisherJournal
+from .artifact_log import UploadLog, entry
 from .artifact_retention import Artifact, Plan, _digest, _inventory, _scope, plan, verify_final
 from .artifact_signer import signers
 from .artifact_transaction import Recovery, UncertainTransaction, execute
@@ -32,7 +33,7 @@ CALL_SECONDS = 150
 SETTLE_SECONDS = 120
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}")
 KEYS = {"schema_version", "dav_root", "artifact_folder", "helper_sha256", "state_dir", "protected_sha256"}
-OPTIONAL = {"approved_signers"}
+OPTIONAL = {"approved_signers", "log_folder"}
 
 
 def _sha(data):
@@ -49,6 +50,10 @@ def _config(path):
         raise ValueError("invalid storage root")
     wiki.components(model["artifact_folder"])
     model.setdefault("approved_signers", [])
+    if model.setdefault("log_folder", None) is not None:
+        parts, artifacts = wiki.components(model["log_folder"]), wiki.components(model["artifact_folder"])
+        if parts[:len(artifacts)] == artifacts:
+            raise ValueError("the upload log must be outside the artifact folder")
     digests = [model["helper_sha256"]]
     for key in ("protected_sha256", "approved_signers"):
         digests += model[key] if isinstance(model[key], list) else [None]
@@ -106,6 +111,10 @@ def _folder(path):
     return path
 
 
+def _log(model, state, helper):
+    return None if model["log_folder"] is None else UploadLog(state / "log", model["dav_root"], model["log_folder"], helper)
+
+
 class Publisher:
     """Adapter for artifact_transaction.execute, bound to one product folder."""
 
@@ -122,11 +131,31 @@ class Publisher:
             helper.version()
         self.helper = helper
         self.journal = PublisherJournal(_folder(state / "journal"), platform, product)
+        self.value = None
         self.kept = _folder(_folder(state / "recovery") / f"{platform}.{product}")
         self.stage = None
         self.staged = None
         self.scheme = None
-        self.pending, self.begin, self.finish = self.journal.pending, self.journal.begin, self.journal.finish
+        self.pending, self.begin = self.journal.pending, self.journal.begin
+        self.log = _log(model, state, helper)
+        self.completed_at = None
+        self.unlogged = False
+
+    def note(self, value, gone=None):
+        """Save the log entry before the transaction closes, so an interruption cannot lose it."""
+        self.completed_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        removed = value.retired if gone is None else gone
+        if self.log and (removed or (value.incoming and gone is None)):
+            try:
+                self.log.queue(entry(value, self.completed_at, _plan_digest(value), _brief(value.incoming) if value.incoming and gone is None else None,
+                                     [_brief(a) for a in removed], stopped=gone is not None))
+            except (OSError, ValueError):
+                # The folder is already right. Say that the entry is missing, but do not leave the upload open.
+                self.unlogged = True
+
+    def finish(self, digest):
+        self.note(self.value)
+        self.journal.finish(digest)
 
     @contextmanager
     def lock(self, platform, product):
@@ -290,6 +319,7 @@ def publish(config, platform, product, file, expected_plan_sha256, apply=False, 
         if signer.get("warning") and not signer["signer"]["change_approved"]:
             raise ValueError(signer["warning"] + "; add its certificate to approved_signers if this is intended")
         result = {**_describe(value, "published" if value.incoming else "within-limit"), **signer}
+        publisher.value = value
         try:
             digest = execute(publisher, value, approved=True)
         except UncertainTransaction:
@@ -298,8 +328,32 @@ def publish(config, platform, product, file, expected_plan_sha256, apply=False, 
     if value.retired:
         publisher.drop_old_recovery(value.retired)
     return {"ok": True, **result, "inventory_sha256": digest, "files_in_folder": len(value.retained),
-            "completed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "recovery_copies": [str(publisher.kept / a.sha256) for a in value.retired]}
+            "completed_at": publisher.completed_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "recovery_copies": [str(publisher.kept / a.sha256) for a in value.retired], **_send(publisher)}
+
+
+def _send(publisher):
+    if publisher.log is None:
+        return {}
+    sent = publisher.log.send()
+    return {"log": {**sent, "status": "entry-not-saved"} if publisher.unlogged else sent}
+
+
+def publish_log(config, apply=False, helper=None):
+    """Show the log entries that still wait on this computer, or send them."""
+    model, state = _config(config)
+    if model["log_folder"] is None:
+        raise ValueError("no log_folder in the publisher configuration")
+    if helper is None:
+        helper = _Helper(model["dav_root"], model["helper_sha256"], Path.home())
+        helper.version()
+    log = _log(model, state, helper)
+    entries = [item for _, item in log.entries()]
+    result = {"schema_version": 1, "kind": "artifact-upload-log", "entries": entries}
+    if apply is not True:
+        return {"ok": not entries, **result, "log": {"status": "waiting" if entries else "written", "folder": log.folder, "waiting": len(entries)}}
+    sent = log.send()
+    return {"ok": not sent["waiting"], **result, "log": sent}
 
 
 def _restore(intent):
@@ -354,8 +408,11 @@ def publish_resolve(config, platform, product, apply=False, helper=None):
             return {**result, "ok": False}
         if apply is not True:
             return {**result, "ok": True, "resolved": False}
+        publisher.value = value
         if state == "finished":
             publisher.finish(digest)
         else:
+            publisher.note(value, [a for a in value.retired if a not in live])
             publisher.journal.abandon(digest)
-        return {**result, "ok": not publisher.pending(), "resolved": True}
+        result = {**result, "ok": not publisher.pending(), "resolved": True}
+    return {**result, **_send(publisher)}

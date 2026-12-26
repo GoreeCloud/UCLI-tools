@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+from ucli import artifact_log
 from ucli import artifact_publish as p
 from ucli.artifact_identity import android, identify, label
 from ucli.artifact_signer import V2, V3, signers
@@ -190,6 +191,8 @@ class Storage:
 
 @unittest.skipUnless(sys.platform == "linux", "Linux publisher only")
 class PublishTests(unittest.TestCase):
+    storage = Storage
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -197,7 +200,7 @@ class PublishTests(unittest.TestCase):
         self.state = self.base / "state"
         self.state.mkdir(mode=0o700)
         self.config = self.base / "config.json"
-        self.store = Storage()
+        self.store = self.storage()
         for code in (3, 4, 5):
             self.store.put(f"App-build{code}.apk", apk(code=code, filler=bytes([code])))
         self.new = self.build(6)
@@ -486,6 +489,190 @@ class PublishTests(unittest.TestCase):
             self.assertEqual(main(["artifact", "publish-status", str(self.config), "Android", "sample"]), 1)
             self.assertEqual(main(["artifact", "publish-plan", str(self.config), "Android", "sample", str(self.new)]), 1)
         self.assertIn("unresolved", err.getvalue())
+
+
+class LogStorage(Storage):
+    """The same synthetic storage, with a second folder for the log."""
+
+    def __init__(self):
+        super().__init__()
+        self.logs, self.log_fault, self.log_calls = Storage(), None, []
+
+    def _is_log(self, path):
+        return path.startswith(ROOT + "/Records/Uploads")
+
+    def names(self, path):
+        if not self._is_log(path):
+            return super().names(path)
+        if self.log_fault == "offline":
+            raise ValueError("synthetic outage")
+        return {name: "file" for name in self.logs.files}
+
+    def read(self, path):
+        return self.logs.read(path) if self._is_log(path) else super().read(path)
+
+    def transfer(self, action, path, *options):
+        if not self._is_log(path):
+            return super().transfer(action, path, *options)
+        name, given = path.rsplit("/", 1)[1], dict(zip(options[::2], options[1::2]))
+        self.log_calls.append(action)
+        fault, self.log_fault = self.log_fault, None if self.log_fault in ("race", "after") else self.log_fault
+        if fault == "race":
+            data = self.logs.files[name][0]
+            self.logs.put(name, data.replace(b"Times are UTC.", b"Times are UTC. A person added this."))
+        if action == "replace":
+            data, tag, number = self.logs.files[name]
+            if (given["--expected-etag"], given["--expected-id"]) != (tag, number):
+                raise ValueError("synthetic revision change")
+        elif action != "upload" or name in self.logs.files:
+            raise ValueError("synthetic conflict")
+        data = Path(given["--input"]).read_bytes()
+        self.logs.put(name, data)
+        if fault == "after":
+            raise ValueError("synthetic lost reply")
+        return json.dumps({"sha256": hashlib.sha256(data).hexdigest()}).encode()
+
+
+@unittest.skipUnless(sys.platform == "linux", "Linux publisher only")
+class LogTests(unittest.TestCase):
+    storage = LogStorage
+    build, plan, publish, status, resolve = (getattr(PublishTests, name) for name in ("build", "plan", "publish", "status", "resolve"))
+
+    def configure(self, **changes):
+        PublishTests.configure(self, **{"log_folder": "Records/Uploads", **changes})
+
+    def setUp(self):
+        PublishTests.setUp(self)
+        clock = mock.patch.object(p.time, "strftime", side_effect=lambda form, _=None: self.now if form.endswith("Z") else self.now[:-1] + "+00:00")
+        self.now = "2026-12-26T01:15:01Z"
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def text(self, month="2026-12"):
+        return self.store.logs.files[month + ".md"][0].decode()
+
+    def waiting(self):
+        return sorted(path.name for path in (self.state / "log/waiting").iterdir())
+
+    def test_every_upload_is_written(self):
+        result = self.publish()
+        self.assertEqual(result["log"], {"status": "written", "folder": "Records/Uploads", "waiting": 0})
+        first = self.text()
+        for part in ("# Artifact uploads — December 2026\n", "| Internal document revision | rev.1 |", "| Last edited | 2026-12-26T01:15:01+00:00 |",
+                     "### 2026-12-26 01:15 UTC — Android/sample\n", f"- Uploaded: `App-build6.apk`, build 6, {self.new.stat().st_size:,} bytes, SHA-256 `{result['upload']['sha256']}`\n",
+                     f"- Moved to Trash: `App-build3.apk`, build 3, ", f"- Entry: `{result['plan_sha256'][:16]}`\n"):
+            self.assertIn(part, first)
+        self.now = "2026-12-26T02:00:00Z"
+        self.publish(self.build(7))
+        second = self.text()
+        self.assertIn("| Internal document revision | rev.2 |", second)
+        self.assertLess(second.index("App-build7.apk"), second.index("App-build6.apk"))
+        self.assertTrue(second.endswith(first.split("newest first\n\n")[1]))
+        self.assertEqual((self.waiting(), self.store.log_calls), ([], ["upload", "replace"]))
+
+    def test_nothing_to_log(self):
+        self.assertEqual(self.publish("-")["log"]["status"], "written")
+        self.assertEqual((self.store.logs.files, self.plan().get("log")), ({}, None))
+        self.publish(apply=False)
+        self.assertEqual(self.store.logs.files, {})
+
+    def test_cleanup_and_months(self):
+        self.store.put("App-build6.apk", apk(code=6))
+        self.publish("-")
+        self.assertNotIn("Uploaded:", self.text())
+        self.now = "2027-01-01T00:00:00Z"
+        self.publish(self.build(7))
+        self.assertIn("# Artifact uploads — January 2027", self.text("2027-01"))
+        self.assertNotIn("App-build7", self.text())
+
+    def test_outage_keeps_the_entry(self):
+        self.store.log_fault = "offline"
+        result = self.publish()
+        self.assertEqual((result["ok"], result["log"]), (True, {"status": "waiting", "folder": "Records/Uploads", "waiting": 1}))
+        shown = p.publish_log(self.config, helper=self.store)
+        self.assertEqual((shown["ok"], shown["entries"][0]["upload"]["name"]), (False, "App-build6.apk"))
+        self.assertFalse(p.publish_log(self.config, True, helper=self.store)["ok"])
+        self.store.log_fault, self.now = None, "2026-12-26T03:00:00Z"
+        self.assertEqual(self.publish(self.build(7))["log"]["status"], "written")
+        self.assertTrue(self.text().index("App-build7.apk") < self.text().index("App-build6.apk"))
+        self.assertEqual((self.waiting(), p.publish_log(self.config, helper=self.store)["ok"]), ([], True))
+
+    def test_waiting_entry_can_be_sent_alone(self):
+        self.store.log_fault = "offline"
+        self.publish()
+        self.store.log_fault = None
+        self.assertEqual(p.publish_log(self.config, True, helper=self.store)["log"]["status"], "written")
+        self.assertIn("App-build6.apk", self.text())
+
+    def test_lost_reply_does_not_write_twice(self):
+        self.store.log_fault = "after"
+        self.assertEqual(self.publish()["log"]["status"], "written")
+        self.assertEqual((self.text().count("- Entry:"), self.store.log_calls), (1, ["upload"]))
+
+    def test_change_by_someone_else_is_kept(self):
+        self.publish()
+        self.store.log_fault, self.now = "race", "2026-12-26T02:00:00Z"
+        self.assertEqual(self.publish(self.build(7))["log"]["status"], "written")
+        self.assertIn("A person added this.", self.text())
+        self.assertEqual(self.text().count("- Entry:"), 2)
+
+    def test_unexpected_layout_is_not_touched(self):
+        self.store.logs.put("2026-12.md", b"# Something else\n")
+        self.assertEqual(self.publish()["log"]["status"], "waiting")
+        self.assertEqual((self.text(), self.store.log_calls), ("# Something else\n", []))
+
+    def test_interrupted_upload_is_logged_when_it_is_closed(self):
+        self.store.fault["upload"] = "after"
+        self.assertEqual(self.publish()["status"], "uncertain")
+        self.assertEqual(self.store.logs.files, {})
+        self.assertEqual(self.resolve()["log"]["status"], "written")
+        self.assertIn("- Uploaded: `App-build6.apk`", self.text())
+
+    def test_stopped_upload_logs_only_the_removal(self):
+        self.store.fault["upload"] = "before"
+        self.publish()
+        self.resolve()
+        text = self.text()
+        self.assertNotIn("Uploaded:", text)
+        self.assertIn("- Moved to Trash: `App-build3.apk`", text)
+        self.assertIn("did not happen", text)
+        self.store.fault.clear()
+        self.assertTrue(self.publish()["ok"])
+        self.assertEqual(self.text().count("- Entry:"), 2)
+
+    def test_nothing_happened_logs_nothing(self):
+        self.store.fault["delete"] = "before"
+        self.publish()
+        self.resolve()
+        self.assertEqual((self.store.logs.files, self.waiting()), ({}, []))
+
+    def test_crash_after_the_entry_was_saved(self):
+        with mock.patch.object(p.PublisherJournal, "finish", side_effect=ValueError("synthetic")):
+            self.assertEqual(self.publish()["status"], "uncertain")
+        self.assertEqual(len(self.waiting()), 1)
+        self.now = "2026-12-26T04:00:00Z"
+        self.assertEqual(self.resolve()["status"], "finished")
+        self.assertEqual((self.text().count("- Entry:"), self.waiting()), (1, []))
+
+    def test_local_save_failure_does_not_leave_the_upload_open(self):
+        with mock.patch.object(artifact_log.UploadLog, "queue", side_effect=OSError("full")):
+            result = self.publish()
+        self.assertEqual((result["ok"], result["log"]["status"], self.status()["status"]), (True, "entry-not-saved", "clear"))
+
+    def test_busy_log_waits(self):
+        log = p.Publisher(self.config, "Android", "sample", self.store).log
+        with mock.patch.object(artifact_log, "LOCK_SECONDS", 0), log._lock():
+            self.assertEqual(self.publish()["log"]["status"], "waiting")
+
+    def test_unsafe_log_configuration(self):
+        for folder in ("Artifacts", "Artifacts/Android/sample", "../up", "/abs", "", 5):
+            with self.subTest(folder=folder), self.assertRaises((ValueError, OSError)):
+                self.configure(log_folder=folder)
+                self.plan()
+        self.configure(log_folder=None)
+        self.assertNotIn("log", self.publish())
+        with self.assertRaises(ValueError):
+            p.publish_log(self.config, helper=self.store)
 
 
 class UnsupportedPlatformTests(unittest.TestCase):

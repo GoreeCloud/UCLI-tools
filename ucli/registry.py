@@ -127,6 +127,7 @@ CAPABILITIES = (
     Capability("ucli.artifact.publish", ("artifact", "publish"), ("config", "platform", "product", "file", "expected_plan_sha256", "--apply"), "explicit-write", "linux-only", scope="owner-local-single-publisher-artifact-folder"),
     Capability("ucli.artifact.publish-status", ("artifact", "publish-status"), ("config", "platform", "product"), "local-read", "linux-only", scope="owner-local-single-publisher-artifact-folder"),
     Capability("ucli.artifact.publish-resolve", ("artifact", "publish-resolve"), ("config", "platform", "product", "--apply"), "explicit-write", "linux-only", scope="owner-local-single-publisher-artifact-folder"),
+    Capability("ucli.artifact.publish-log", ("artifact", "publish-log"), ("config", "--apply"), "explicit-write", "linux-only", scope="owner-local-single-publisher-artifact-folder"),
     Capability("ucli.artifact.audit", ("artifact", "audit"), ("root",), "local-read", "supported-hosts", scope="owner-local-artifact-folder-counts"),
     Capability("ucli.package.detect", ("package", "detect"), (), "local-read", "supported-hosts"),
     Capability("ucli.network.ip", ("network", "ip"), ("address",), "local-compute", "supported-hosts"),
