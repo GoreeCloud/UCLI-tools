@@ -7,6 +7,10 @@ from html import escape
 from pathlib import PurePosixPath
 
 MAX_TEXT = 512 * 1024
+# Existing Markdown/text files only: matches the paged OpenCloud helper bound.
+# New documents, fragments and every renderer keep MAX_TEXT.
+MAX_PLAIN = 1024 * 1024
+PLAIN = {".md", ".txt"}
 MAX_FILE = 8 * 1024 * 1024
 EDITABLE = {".md", ".txt", ".docx", ".odt"}
 MANAGED_ONLY = {".xlsx", ".pptx"}
@@ -30,6 +34,40 @@ def validate_text(text):
     if any(ord(c) < 32 and c not in "\n\t" for c in text) or any(ord(c) in (0xfffe, 0xffff) for c in text):
         raise DocumentError("unsupported control character; use LF line endings")
     return text
+
+
+PLAIN_CONTROL = re.compile("[\x00-\x08\x0b-\x1f\ufffe\uffff]")
+
+
+def validate_plain(text, *, limit=MAX_PLAIN, allow_split_crlf=False):
+    """Validate existing Markdown/text without normalizing its line endings.
+
+    Only complete CRLF pairs are accepted in addition to LF. allow_split_crlf
+    is for a nonfinal page whose last character is the CR of a CRLF pair.
+    """
+    if not isinstance(text, str):
+        raise DocumentError("text must be a string")
+    if len(text.encode("utf-8")) > limit:
+        raise DocumentError("document text exceeds limit")
+    checked = text[:-1] if allow_split_crlf and text.endswith("\r") else text
+    if PLAIN_CONTROL.search(checked.replace("\r\n", "\n")):
+        raise DocumentError("unsupported control character; use LF or complete CRLF line endings")
+    return text
+
+
+def line_endings(text):
+    crlf = text.count("\r\n")
+    lf = text.count("\n") - crlf
+    return "mixed" if crlf and lf else "crlf" if crlf else "lf" if lf else "none"
+
+
+def replace_once(text, old, new, label="old text"):
+    """Exact single replacement; never retries with different line endings."""
+    if text.count(old) != 1:
+        if "\n" in old and "\r" not in old and text.count(old.replace("\n", "\r\n")) == 1:
+            raise DocumentError(label + " must occur exactly once; this document uses CRLF, so write \\r\\n in old and new")
+        raise DocumentError(label + " must occur exactly once")
+    return text.replace(old, new, 1)
 
 
 def heading(line):
@@ -191,7 +229,7 @@ def office_text(ext, raw):
 
 def read(ext, raw):
     if ext in (".md", ".txt"):
-        return validate_text(raw.decode("utf-8")), True
+        return validate_plain(raw.decode("utf-8")), True
     if ext in (".docx", ".odt"):
         return office_text(ext, raw)
     if ext in MANAGED_ONLY:

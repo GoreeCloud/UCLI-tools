@@ -129,7 +129,11 @@ class HeadlessTests(unittest.TestCase):
             self.assertEqual(main(["wiki", "audit-opencloud", "private-config"]), 1)
         self.assertNotIn("private-config", out.getvalue())
         row = registry.describe("ucli.wiki.audit-opencloud")["capabilities"][0]
-        self.assertEqual(row["mesh"]["state"], "required-unqualified")
+        self.assertEqual(row["mesh"]["state"], "development-qualified")
+        self.assertEqual(row["mesh"]["contract"], "ucli.wiki.audit-opencloud")
+        self.assertEqual(row["scope"], "synthetic-status-only")
+        self.assertEqual(row["arguments"], ["config"])
+        self.assertFalse(row["mesh"]["production_authorized"])
         self.assertFalse(row["remote_execution_allowed"])
 
 
@@ -212,8 +216,19 @@ else:
             Path(self.values["manifest"]).chmod(0o644)
             self.assertFalse(self.audit()["ok"])
 
-    def test_pinned_but_wrong_version(self):
-        self.helper.write_text(self.script.replace("gc-services 0.3.10", "gc-services 0.3.99"), encoding="utf-8")
+    def pin_version(self, version):
+        self.helper.write_text(self.script.replace("gc-services 0.3.10", version), encoding="utf-8")
         self.values["helper_sha256"] = hashlib.sha256(self.helper.read_bytes()).hexdigest()
         self.save_config()
-        self.assertEqual(self.audit()["status"], "refused")
+
+    def test_pinned_reviewed_versions(self):
+        for version in sorted(headless.HELPER_VERSIONS):
+            with self.subTest(version):
+                self.pin_version(version)
+                self.assertTrue(self.audit()["ok"])
+
+    def test_pinned_but_wrong_version(self):
+        for version in ("gc-services 0.3.99", "gc-services 0.3.1", "gc-services 0.3.11-dev", "gc-services 0.3.110"):
+            with self.subTest(version):
+                self.pin_version(version)
+                self.assertEqual(self.audit()["status"], "refused")
