@@ -6,9 +6,9 @@ A native, local-first document creator and writer for human command-line users a
 
 **Status:** 0.26.0 development preview (unreleased source; 0.25.1 is the latest published prerelease). Linux/Python 3.11+; not a Stable release. The core is original MIT-licensed Python using the standard library. PDF export optionally uses third-party ReportLab (BSD-style license); it is not bundled. Other platforms and hosted MCP clients are not yet qualified.
 
-The 0.25.1 release-blocker fix validates both scoped OpenCloud helper JSON-RPC envelopes and the nested text payload, rejects malformed, ambiguous or duplicate-key replies, and returns a sanitized uncertain-result error. No automatic mutation retry or new authority is introduced. The owner-local CLI and scoped stdio MCP remain the Stable target; hosted HTTP and provider-specific integrations remain outside Stable scope.
+The 0.25.1 release-blocker fix validates both scoped Drive helper JSON-RPC envelopes and the nested text payload, rejects malformed, ambiguous or duplicate-key replies, and returns a sanitized uncertain-result error. No automatic mutation retry or new authority is introduced. The owner-local CLI and scoped stdio MCP remain the Stable target; hosted HTTP and provider-specific integrations remain outside Stable scope.
 
-The 0.25.2 maintenance change lets existing Markdown/text documents be read and edited up to 1 MiB, the same bound the paged OpenCloud helper already enforces, and preserves complete CRLF pairs byte for byte. New documents, individual edit fragments and every conversion keep the 512 KiB LF-only bound.
+The 0.25.2 maintenance change lets existing Markdown/text documents be read and edited up to 1 MiB, the same bound the paged Drive helper already enforces, and preserves complete CRLF pairs byte for byte. New documents, individual edit fragments and every conversion keep the 512 KiB LF-only bound.
 
 Version 0.26.0 adds controlled edits for Markdown documents with a control table: `check-metadata`, `metadata-create`, `metadata-init`, `metadata-patch` and `metadata-restore`. Each change is previewed first, needs the digest from that preview to apply, raises the internal revision by one, sets the last edited time and keeps the earlier version in private history. See [Metadata validation](docs/METADATA-VALIDATION.md).
 
@@ -46,7 +46,7 @@ For optional PDF support install `.[pdf]` instead of `.` in a project environmen
 ## Project dossier filename audit (development candidate)
 
 ```sh
-documentor cloud-dossier 'Projects/Example' --helper /absolute/trusted/gc-opencloud-mcp
+documentor cloud-dossier 'Projects/Example' --helper /absolute/trusted/gc-drive-mcp
 ```
 
 This read-only command uses the existing guarded directory-listing adapter for one exact direct child of Projects. It checks the nine mandatory Markdown roles (description, roadmap, implemented features, planned features, design plans, license, integrations, changelogs and competitive objectives), recognizes ASCII case, the established space/hyphen filename equivalents and singular CHANGELOG.md, and returns present, missing or ambiguous matches. Folders and text files do not count. A missing recognized name may still have a differently named canonical equivalent requiring manual content and ownership review. The report never reads content, follows child directories, creates documents, grants access or claims project compliance; structure_complete describes unambiguous filename matches only. A successful audit returns JSON even when gaps exist. Failures return a nonzero status. The scoped cloud MCP tool cloud_project_dossier is available only with directory discovery and an exact project directory grant; a parent Projects grant does not authorize children.
@@ -113,14 +113,14 @@ Version 1 stores the complete Markdown in a Base64-encoded XML part (not encrypt
 
 On Linux x86_64 / Python 3.12, the test-only hash lock in `qualification/office-linux-x86_64-py312.lock` provides python-docx 1.2.0 and odfdo 3.27.4. The required CI workflow runs `qualification/office_interop.py` against generated synthetic packages. It verifies native heading/table/inline formatting through independent readers and confirms externally edited DOCX is protected from overwrite. UnRTF 0.21.10 text extraction was separately verified from an isolated extracted Ubuntu package. This is reader-level qualification, not visual layout acceptance or full format conformance. Independent EPUBCheck 5.4.0 validation passed; desktop e-reader visual acceptance remains open.
 
-## Owner-local OpenCloud bridge
+## Owner-local Drive bridge
 
-Reuse the already enrolled, owner-controlled `gc-opencloud-mcp` adapter; no new credentials or endpoint. This owner-local CLI and separately scoped stdio MCP integration runs on the host with that existing helper. It accepts exact relative Markdown/text paths in the helper's authorized root, up to 1 MiB UTF-8, with a 16 KiB replacement text cap. Full reads first attempt the helper's bounded read, then fall back to revision-pinned 4096-code-point pages and verify the complete SHA-256. A large full read may involve many network requests; prefer individual pages for agent reading. Exact direct-child directory discovery and separately consented non-atomic text creation are optional; no recursive discovery, remote deletion, binary upload or arbitrary remote tools.
+Reuse the already enrolled, owner-controlled `gc-drive-mcp` adapter; no new credentials or endpoint. This owner-local CLI and separately scoped stdio MCP integration runs on the host with that existing helper. It accepts exact relative Markdown/text paths in the helper's authorized root, up to 1 MiB UTF-8, with a 16 KiB replacement text cap. Full reads first attempt the helper's bounded read, then fall back to revision-pinned 4096-code-point pages and verify the complete SHA-256. A large full read may involve many network requests; prefer individual pages for agent reading. Exact direct-child directory discovery and separately consented non-atomic text creation are optional; no recursive discovery, remote deletion, binary upload or arbitrary remote tools.
 
 ```sh
-documentor cloud-read 'Documents/example.md' --helper "$HOME/.local/bin/gc-opencloud-mcp"
+documentor cloud-read 'Documents/example.md' --helper "$HOME/.local/bin/gc-drive-mcp"
 # Copy revision, etag and file_id from the current read.
-printf '{"old":"Original","new":"Revised"}' | documentor cloud-replace 'Documents/example.md' --helper "$HOME/.local/bin/gc-opencloud-mcp" --expected "$rev" --etag "$etag" --file-id "$file_id"
+printf '{"old":"Original","new":"Revised"}' | documentor cloud-replace 'Documents/example.md' --helper "$HOME/.local/bin/gc-drive-mcp" --expected "$rev" --etag "$etag" --file-id "$file_id"
 # Repeat with --apply only after reviewing the exact replacement.
 ```
 
@@ -129,7 +129,7 @@ Remote replacement requires a unique exact match, current SHA-256, strong ETag a
 ### Scoped cloud MCP session
 
 ```sh
-documentor cloud-mcp --helper "$HOME/.local/bin/gc-opencloud-mcp" \
+documentor cloud-mcp --helper "$HOME/.local/bin/gc-drive-mcp" \
   --allow-path Documents/example.md
 ```
 
@@ -146,17 +146,17 @@ Cloud mode is separate from the local workspace MCP server and exposes only two 
 ### Discovery and creation
 
 ```sh
-documentor cloud-list Documents --helper "$HOME/.local/bin/gc-opencloud-mcp"
-documentor cloud-mcp --helper "$HOME/.local/bin/gc-opencloud-mcp" --allow-directory Documents
+documentor cloud-list Documents --helper "$HOME/.local/bin/gc-drive-mcp"
+documentor cloud-mcp --helper "$HOME/.local/bin/gc-drive-mcp" --allow-directory Documents
 ```
 
 Use `--allow-directory` for up to 16 exact directories (use `.` for the project root), separately from file permissions. A listing is one level deep and returns only folders and Markdown/text filenames; it never grants permission to read any child. The helper limits the source directory to 256 entries. The returned count describes only the visible document projection; source_count records the original direct-child count and excluded_file_count records omitted non-text files. Even an empty projection can have excluded files. The listing_scope is document_projection and inventory_complete is always false: this output is not a complete recursive artifact inventory and must not authorize retention, deletion, or publication. No excluded filenames or additional file access are granted.
 
-Creation requires an absent, exact Markdown/text target, 1–16384 UTF-8 bytes, and explicit acceptance of the provider's known non-atomic create risk. OpenCloud's observed PUT behavior does not reliably enforce create-if-absent; a concurrent creator could be overwritten between the absence check and the write. Do not enable creation in shared or concurrently edited locations. Prefer owner-exclusive disposable or newly planned filenames. This command is disabled without the acknowledgment flag:
+Creation requires an absent, exact Markdown/text target, 1–16384 UTF-8 bytes, and explicit acceptance of the provider's known non-atomic create risk. Drive's observed PUT behavior does not reliably enforce create-if-absent; a concurrent creator could be overwritten between the absence check and the write. Do not enable creation in shared or concurrently edited locations. Prefer owner-exclusive disposable or newly planned filenames. This command is disabled without the acknowledgment flag:
 
 ```sh
 # Only after approving the exact target and risk:
-printf 'New document\n' | documentor cloud-create Documents/new.md --helper "$HOME/.local/bin/gc-opencloud-mcp" --accept-nonatomic-create
+printf 'New document\n' | documentor cloud-create Documents/new.md --helper "$HOME/.local/bin/gc-drive-mcp" --accept-nonatomic-create
 ```
 
 For cloud MCP, add both `--allow-path Documents/new.md` and `--allow-create-path Documents/new.md`, and call `cloud_document_create` with `accept_nonatomic: true` only following user approval. Creation permission is independent of edit permission. The adapter requires a verified creation response, then independently checks bytes, digest, ETag and file identity. Never retry an ambiguous mutation. Live creation through this new bridge has not yet been qualified; synthetic contract and denial tests cover the path.
@@ -188,7 +188,7 @@ ChatGPT and Claude connectivity is not required for Stable (founder decision, De
 
 ## Experimental HTTP transport qualification
 
-The optional `http-preview` command runs a read-only modern (2026-07-28) and legacy (2025-11-25, 2025-06-18, 2025-03-26) MCP JSON endpoint on IPv4 loopback only. It is intentionally **not** a hosted connector, production authentication system, or OAuth resource server. Do not proxy, tunnel, publish, or point it at sensitive documents. Use a disposable private workspace and an owner-only random token file; no token is printed or accepted on the command line. The server exposes exactly the three local read-only tools (formats, templates, read), with 1–32 exact file allowlist entries. It never exposes edits, history or OpenCloud. It requires a matching Host, bearer token and request metadata headers on each request, refuses browser Origin/cookies/proxy headers, rejects oversized or malformed bodies and disables request logging. It uses a single synchronous loopback listener; no concurrency/SSE/production hardening guarantee.
+The optional `http-preview` command runs a read-only modern (2026-07-28) and legacy (2025-11-25, 2025-06-18, 2025-03-26) MCP JSON endpoint on IPv4 loopback only. It is intentionally **not** a hosted connector, production authentication system, or OAuth resource server. Do not proxy, tunnel, publish, or point it at sensitive documents. Use a disposable private workspace and an owner-only random token file; no token is printed or accepted on the command line. The server exposes exactly the three local read-only tools (formats, templates, read), with 1–32 exact file allowlist entries. It never exposes edits, history or Drive. It requires a matching Host, bearer token and request metadata headers on each request, refuses browser Origin/cookies/proxy headers, rejects oversized or malformed bodies and disables request logging. It uses a single synchronous loopback listener; no concurrency/SSE/production hardening guarantee.
 
 ```sh
 # Create a private disposable workspace and a separate private token file.
@@ -264,7 +264,7 @@ ChatGPT/Claude access depends on the chosen client and connector transport. This
 - Writes use private mode 0600, same-directory temporary files, atomic create-if-absent or replacement and fsync. Revision checks and advisory locks prevent stale writes between cooperating Documentor processes. Other programs do not honor these locks; do not share the workspace with concurrent untrusted writers. A crash or I/O error after commit can leave an uncertain result: read back before retry.
 - Strict bounds: 1 MiB for existing Markdown/text documents, 512 KiB UTF-8 for new documents, edit fragments and conversion sources, 8 MiB files and expanded Office archives, 256 ZIP entries, 2 MiB CLI/MCP input, 16,384-character MCP pages. No DTDs or entity declarations; never extract archive members to disk.
 - No telemetry or network calls in the core. Optional PDF library runs locally. Returned document text is disclosed to the connected agent host; select documents deliberately. Optional bounded snapshots are not encrypted or an off-host backup; maintain owner-controlled versioned storage.
-- MIPS: local OS identity and workspace permissions are provisional access controls, not GoreeCloud Identity integration; GoreeShield privacy and Wardveil security controls are design constraints, not platform acceptance. Mesh integration remains future work; owner-local OpenCloud CLI and scoped stdio bridge reuse the existing conditional-write adapter. GoreeCloud UI has no graphical surface here; exported documents use neutral typography pending verified document design tokens.
+- MIPS: local OS identity and workspace permissions are provisional access controls, not GoreeCloud Identity integration; GoreeShield privacy and Wardveil security controls are design constraints, not platform acceptance. Mesh integration remains future work; owner-local Drive CLI and scoped stdio bridge reuse the existing conditional-write adapter. GoreeCloud UI has no graphical surface here; exported documents use neutral typography pending verified document design tokens.
 - Paperless-NGX remains the document processing authority; this editor is not a replacement for storage, records management, conversion infrastructure or backup.
 
 ### Large documents and line endings
@@ -282,7 +282,7 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall -q documentor
 ```
 
-The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and OpenCloud adapter contract fixtures. The v0.4 suite adds Unicode page reassembly, digest and boundary checks, scoped cloud tool authorization and RTF escaping. The v0.5 suite adds scoped directory and creation contract tests, EPUB archive/navigation checks and modern/legacy MCP structured response fixtures. The v0.6 suite adds modern stateless stdio and legacy fallback tests plus real local HTTP authentication, scope, header and malformed-request rejection. The v0.7 suite adds legacy HTTP session lifecycle, private non-cacheable tool lists and an independent SDK regression test. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
+The core suite uses synthetic temporary workspaces and exercises Office round-trips, stale/concurrent writes, no overwrite, dry runs, path isolation, malformed XML/archive rejection, HTML escaping, CLI and MCP protocol behavior. The additional suite covers atomic patch rollback, opt-in history and exact-byte restoration, quota/tamper checks, scoped MCP writes and static HTML rendering. The v0.3 suite adds template validation, native rich Office XML/extraction and Drive adapter contract fixtures. The v0.4 suite adds Unicode page reassembly, digest and boundary checks, scoped cloud tool authorization and RTF escaping. The v0.5 suite adds scoped directory and creation contract tests, EPUB archive/navigation checks and modern/legacy MCP structured response fixtures. The v0.6 suite adds modern stateless stdio and legacy fallback tests plus real local HTTP authentication, scope, header and malformed-request rejection. The v0.7 suite adds legacy HTTP session lifecycle, private non-cacheable tool lists and an independent SDK regression test. Optional PDF tests skip without ReportLab. See [security policy](SECURITY.md) and [development roadmap](docs/roadmap.md).
 
 Licensed under [MIT](LICENSE). Original project source; uses public OOXML, OpenDocument and MCP protocols. The PDF renderer retains the applicable third-party font license notice; no font binaries or third-party dependency packages are bundled in the core wheel. See [licensing qualification](qualification/LICENSING.md) for the reviewed distribution boundary and outstanding rights gates.
 
@@ -689,9 +689,9 @@ new MCP tool or remote endpoint is enabled. Empty findings do not imply
 accessibility conformance; human assistive-technology testing, reading
 order, meaningful labels and actual language remain author responsibilities.
 
-### OpenCloud helper resource boundaries
+### Drive helper resource boundaries
 
-The owner-local OpenCloud bridge now streams its exact scoped request and
+The owner-local Drive bridge now streams its exact scoped request and
 response using nonblocking pipes, with a 2 MiB request cap, 256 KiB
 response cap and 180-second total exchange deadline. The helper is
 launched without a shell in a private child session; failed exchanges

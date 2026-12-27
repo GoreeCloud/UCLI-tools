@@ -63,7 +63,7 @@ are qualified.
    Identity implementation rather than weaken resource checks.
 3. Qualify the trusted Identity adapter including TLS, timeouts, provider
    authentication, revocation and token redaction. Never send bearer tokens
-   through to OpenCloud.
+   through to Drive.
 4. Wire reviewed Mesh, owner, GoreeShield and Wardveil decisions and test the
    authenticated transport with no public exposure; verify metadata and
    authentication challenges, expiry, revocation and cross-client denial.

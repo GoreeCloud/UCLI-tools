@@ -38,19 +38,19 @@ class HelperIO(unittest.TestCase):
     def test_bridge_uncertain_result_sanitized(self):
         with patch("documentor.cloud.helper_check",return_value="/synthetic/helper"),patch("documentor.cloud.exchange",side_effect=ValueError("private diagnostic")):
             with self.assertRaisesRegex(DocumentError,"read back before retry") as error:
-                cloud.call("/synthetic/helper","sample.md","opencloud_stat",{"path":"sample.md"})
+                cloud.call("/synthetic/helper","sample.md","drive_stat",{"path":"sample.md"})
             self.assertNotIn("private diagnostic",str(error.exception))
     def valid_response(self):
         return [
             {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18",
-                "capabilities":{},"serverInfo":{"name":"goreecloud-opencloud-owner-local"}}},
+                "capabilities":{},"serverInfo":{"name":"goreecloud-drive-owner-local"}}},
             {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":json.dumps({"ok":True})}]}},
         ]
 
     def test_valid_protocol_exchange(self):
         response=self.valid_response()
         with patch("documentor.cloud.helper_check",return_value="/synthetic/helper"),patch("documentor.cloud.exchange",return_value="\n".join(map(json.dumps,response))) as invoke:
-            self.assertEqual(cloud.call("/synthetic/helper","sample.md","opencloud_stat",{"path":"sample.md"}),{"ok":True})
+            self.assertEqual(cloud.call("/synthetic/helper","sample.md","drive_stat",{"path":"sample.md"}),{"ok":True})
             command,request=invoke.call_args.args
             self.assertEqual(command,["/synthetic/helper","--allow-path","sample.md"])
             self.assertEqual(len(request.splitlines()),3)
@@ -85,8 +85,8 @@ class HelperIO(unittest.TestCase):
         for i,frame in enumerate(frames):
             with self.subTest(case=i),patch("documentor.cloud.helper_check",return_value="/synthetic/helper"),patch("documentor.cloud.exchange",return_value=frame) as invoke:
                 with self.assertRaisesRegex(DocumentError,"read back before retry") as error:
-                    cloud.call("/synthetic/helper","sample.md","opencloud_patch_text",{"path":"sample.md"},writable=True)
-                self.assertEqual(str(error.exception),"OpenCloud adapter failed or result uncertain; read back before retry")
+                    cloud.call("/synthetic/helper","sample.md","drive_patch_text",{"path":"sample.md"},writable=True)
+                self.assertEqual(str(error.exception),"Drive adapter failed or result uncertain; read back before retry")
                 self.assertEqual(invoke.call_count,1)
 
 if __name__=="__main__":unittest.main()

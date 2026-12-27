@@ -7,7 +7,7 @@ from html import escape
 from pathlib import PurePosixPath
 
 MAX_TEXT = 512 * 1024
-# Existing Markdown/text files only: matches the paged OpenCloud helper bound.
+# Existing Markdown/text files only: matches the paged Drive helper bound.
 # New documents, fragments and every renderer keep MAX_TEXT.
 MAX_PLAIN = 1024 * 1024
 PLAIN = {".md", ".txt"}

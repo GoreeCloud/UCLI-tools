@@ -21,7 +21,7 @@ that transport. Existing applicable MIPS requirements remain in force.
 | Document fidelity | Independent supported-format readers, generated Office rendering, PDF/EPUB validation; document supported limitations |
 | Lifecycle | Offline reproducible build, clean install, upgrade and removal without workspace loss |
 | Privacy and security | Scope checks, dependency review, recovery and corruption tests, applicable MIPS controls; no public transport |
-| Authoritative storage | Verified owner-local OpenCloud CLI and guarded revision-pinned replacement; optional non-atomic creation excluded unless separately approved |
+| Authoritative storage | Verified owner-local Drive CLI and guarded revision-pinned replacement; optional non-atomic creation excluded unless separately approved |
 | Recovery | Verified local and Kopia restore; production enrollment, key custody and off-host recovery separately verified before relying on them |
 | Distribution | Reviewed release provenance/signing and verified package installation |
 | Acceptance | Evidence reviewed against applicable governing requirements; no automatic Stable declaration |
@@ -85,7 +85,7 @@ key custody.
 
 MIPS evidence must be evaluated by the corresponding platform authorities:
 local scope and content minimization support GoreeShield; package and
-recovery validation support Wardveil; standard MCP and guarded OpenCloud
+recovery validation support Wardveil; standard MCP and guarded Drive
 bridge support Mesh integration. These are application controls, not a
 claim of completed integration with the GoreeShield/Wardveil/Identity/UI
 platforms. Hosted transport stays disabled pending its authorization.

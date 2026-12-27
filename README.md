@@ -117,6 +117,6 @@ Use `ucli android-access start` to [connect Android Access on a USB phone](docs/
 
 Use `ucli artifact audit ROOT` for the [read-only artifact folder limit check](docs/ARTIFACT-LIMIT-CHECK.md). It counts files in each product folder and never changes anything.
 
-Use `ucli artifact publish-plan` and `ucli artifact publish` to [upload a build within the three-file limit](docs/ARTIFACT-PUBLISH.md). Preview is the default; the oldest build goes to the OpenCloud Trash.
+Use `ucli artifact publish-plan` and `ucli artifact publish` to [upload a build within the three-file limit](docs/ARTIFACT-PUBLISH.md). Preview is the default; the oldest build goes to the Drive Trash.
 
 See [reviewed local sandbox and headless-browser tools](docs/SANDBOXLAB-BROWSERLAB.md) for commands, security boundaries and qualification status.

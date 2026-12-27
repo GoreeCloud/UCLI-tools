@@ -160,18 +160,18 @@ class HelperFrames(unittest.TestCase):
         """The helper prints raw non-ASCII JSON, one frame per LF."""
         text = "a\u2028b\u2029c\x85d"
         rows = [{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-06-18", "capabilities": {},
-                 "serverInfo": {"name": "goreecloud-opencloud-owner-local"}}},
+                 "serverInfo": {"name": "goreecloud-drive-owner-local"}}},
                 {"jsonrpc": "2.0", "id": 2, "result": {"content": [
                     {"type": "text", "text": json.dumps({"text": text}, ensure_ascii=False)}]}}]
         reply = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
         with patch("documentor.cloud.helper_check", return_value="/synthetic/helper"), \
                 patch("documentor.cloud.exchange", return_value=reply):
-            self.assertEqual(cloud.call("/synthetic/helper", "a.md", "opencloud_read", {"path": "a.md"}), {"text": text})
+            self.assertEqual(cloud.call("/synthetic/helper", "a.md", "drive_read", {"path": "a.md"}), {"text": text})
         for broken in (reply + "\n", "\n" + reply, reply + reply):
             with patch("documentor.cloud.helper_check", return_value="/synthetic/helper"), \
                     patch("documentor.cloud.exchange", return_value=broken):
                 with self.assertRaises(DocumentError):
-                    cloud.call("/synthetic/helper", "a.md", "opencloud_read", {"path": "a.md"})
+                    cloud.call("/synthetic/helper", "a.md", "drive_read", {"path": "a.md"})
 
 
 if __name__ == "__main__":

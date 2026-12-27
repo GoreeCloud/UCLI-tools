@@ -24,13 +24,13 @@ class FakeAdapter:
     def __call__(self, helper, path, name, args, writable=False):
         assert path == PATH
         meta = self.metadata()
-        if name == "opencloud_read":
+        if name == "drive_read":
             if self.paged:
                 raise formats.DocumentError("synthetic full read limit")
             return {**meta, "text": self.text}
-        if name == "opencloud_stat":
+        if name == "drive_stat":
             return {**meta, "characters": len(self.text)}
-        if name == "opencloud_read_page":
+        if name == "drive_read_page":
             assert args["etag"] == self.etag
             assert args["file_id"] == "synthetic"
             offset = int(args["offset"])
@@ -38,7 +38,7 @@ class FakeAdapter:
             return {**meta, "characters": len(self.text),
                     "offset": offset, "next_offset": end if end < len(self.text) else None,
                     "text": self.text[offset:end]}
-        if name == "opencloud_patch_text":
+        if name == "drive_patch_text":
             assert writable and args["etag"] == self.etag
             assert args["file_id"] == "synthetic"
             start, end = int(args["start"]), int(args["end"])
