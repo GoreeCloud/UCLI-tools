@@ -24,9 +24,9 @@ class V04(unittest.TestCase):
     def test_paged_full_read_unicode(self):
         text="Café 中文 🙂\n"*5000
         def simulate(helper,path,name,args,**kwargs):
-            if name=="opencloud_read":
+            if name=="drive_read":
                 raise DocumentError("full read unavailable")
-            if name=="opencloud_stat":
+            if name=="drive_stat":
                 return meta(text)
             self.assertEqual(args["etag"],'"abc"')
             self.assertEqual(args["file_id"],"file-id")

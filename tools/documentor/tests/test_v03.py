@@ -90,7 +90,7 @@ class V03(unittest.TestCase):
             result=cloud.replace("/helper","a.md",data["sha256"],data["etag"],"id","Original","New")
             self.assertTrue(result["dry_run"])
             self.assertEqual(call.call_count,1)
-            self.assertEqual(call.call_args.args[2],"opencloud_read")
+            self.assertEqual(call.call_args.args[2],"drive_read")
     def test_cloud_write_revision_and_readback(self):
         old=self.metadata()
         new=self.metadata("Café\nNew",'"def"')
@@ -99,7 +99,7 @@ class V03(unittest.TestCase):
             self.assertTrue(result["verified"])
             self.assertEqual(result["etag"],new["etag"])
             args=call.call_args_list[1]
-            self.assertEqual(args.args[2],"opencloud_patch_text")
+            self.assertEqual(args.args[2],"drive_patch_text")
             self.assertEqual(args.args[3]["start"],"5")
             self.assertEqual(args.args[3]["etag"],old["etag"])
             self.assertTrue(args.kwargs["writable"])
