@@ -17,7 +17,7 @@ from ucli.artifact_identity import android, identify, label
 from ucli.artifact_signer import V2, V3, signers
 from ucli.cli import main
 
-ROOT = "/dav/spaces/synthetic/GoreeCloud"
+ROOT = "/dav/spaces/synthetic"
 
 
 def field(*parts):

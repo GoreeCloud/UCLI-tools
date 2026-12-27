@@ -74,7 +74,7 @@ class _Helper(headless.Helper):
     def transfer(self, action, path, *options):
         with tempfile.TemporaryDirectory(prefix="ucli-publish-") as work:
             try:
-                return self.run(["transfer", "opencloud", action, "--path", path, *options], CALL_SECONDS, work)
+                return self.run(["transfer", "drive", action, "--path", path, *options], CALL_SECONDS, work)
             except (RuntimeError, subprocess.SubprocessError):
                 raise ValueError(f"storage {action} was refused or is uncertain") from None
 

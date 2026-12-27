@@ -112,12 +112,12 @@ class HeadlessTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_config_root_and_fields(self):
-        valid = {"schema_version": 1, "dav_root": "/dav/spaces/fictional-space/GoreeCloud", "manifest": "/approved.json", "manifest_sha256": "a"*64, "helper_sha256": "b"*64}
+        valid = {"schema_version": 1, "dav_root": "/dav/spaces/fictional-space", "manifest": "/approved.json", "manifest_sha256": "a"*64, "helper_sha256": "b"*64}
         # Absolute path syntax varies by platform; use native path.
         from pathlib import Path
         valid["manifest"] = str(Path.cwd() / "approved.json")
         self.assertEqual(headless.config_values(valid), valid)
-        for root in ("https://example.invalid", "/dav/spaces/x/Other", "/dav/spaces/../GoreeCloud", "/dav/spaces/x/GoreeCloud/"):
+        for root in ("https://example.invalid", "/dav/spaces/x/Other", "/dav/spaces/..", "/dav/spaces/x/", "/dav/spaces/"):
             with self.assertRaises(ValueError):
                 headless.config_values({**valid, "dav_root": root})
         with self.assertRaises(ValueError):
@@ -125,12 +125,12 @@ class HeadlessTests(unittest.TestCase):
 
     def test_cli_refusal_and_registry(self):
         out = io.StringIO()
-        with patch("ucli.headless.audit_opencloud", return_value=headless.receipt()), contextlib.redirect_stdout(out):
-            self.assertEqual(main(["wiki", "audit-opencloud", "private-config"]), 1)
+        with patch("ucli.headless.audit_drive", return_value=headless.receipt()), contextlib.redirect_stdout(out):
+            self.assertEqual(main(["wiki", "audit-drive", "private-config"]), 1)
         self.assertNotIn("private-config", out.getvalue())
-        row = registry.describe("ucli.wiki.audit-opencloud")["capabilities"][0]
+        row = registry.describe("ucli.wiki.audit-drive")["capabilities"][0]
         self.assertEqual(row["mesh"]["state"], "development-qualified")
-        self.assertEqual(row["mesh"]["contract"], "ucli.wiki.audit-opencloud")
+        self.assertEqual(row["mesh"]["contract"], "ucli.wiki.audit-drive")
         self.assertEqual(row["scope"], "synthetic-status-only")
         self.assertEqual(row["arguments"], ["config"])
         self.assertFalse(row["mesh"]["production_authorized"])
@@ -156,11 +156,11 @@ class HelperProcessTests(unittest.TestCase):
 import hashlib,json,os,pathlib,sys
 assert not any(k in os.environ for k in ('DISPLAY','WAYLAND_DISPLAY','DBUS_SESSION_BUS_ADDRESS'))
 if sys.argv[1:] == ['--version']:
- print('gc-services 0.3.10');sys.exit(0)
-assert len(sys.argv)==8 and sys.argv[1:3]==['transfer','opencloud']
+ print('gc-services 0.3.17-dev');sys.exit(0)
+assert len(sys.argv)==8 and sys.argv[1:3]==['transfer','drive']
 op,flag,path,flag2,output=sys.argv[3:]
 assert flag=='--path' and flag2=='--output' and op in ('list','snapshot')
-root='/dav/spaces/synthetic/GoreeCloud'
+root='/dav/spaces/synthetic'
 assert path==root or path.startswith(root+'/')
 rel=path[len(root):].lstrip('/')
 p=pathlib.Path(output)
@@ -182,7 +182,7 @@ else:
         manifest.write_bytes(encode({"schema_version": 1, "files": {"AI-OS/CORE/INDEX.md": hashlib.sha256(raw).hexdigest()}}))
         manifest.chmod(0o600)
         self.config = self.home / "config.json"
-        self.values = {"schema_version": 1, "dav_root": "/dav/spaces/synthetic/GoreeCloud", "manifest": str(manifest),
+        self.values = {"schema_version": 1, "dav_root": "/dav/spaces/synthetic", "manifest": str(manifest),
                        "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
                        "helper_sha256": hashlib.sha256(self.helper.read_bytes()).hexdigest()}
         self.save_config()
@@ -193,7 +193,7 @@ else:
 
     def audit(self):
         with patch("ucli.headless.Path.home", return_value=self.home):
-            return headless.audit_opencloud(self.config)
+            return headless.audit_drive(self.config)
 
     def test_real_synthetic_process_and_scrubbed_env(self):
         with patch.dict(os.environ, {"DISPLAY": "synthetic", "DBUS_SESSION_BUS_ADDRESS": "synthetic"}):
@@ -217,7 +217,7 @@ else:
             self.assertFalse(self.audit()["ok"])
 
     def pin_version(self, version):
-        self.helper.write_text(self.script.replace("gc-services 0.3.10", version), encoding="utf-8")
+        self.helper.write_text(self.script.replace("gc-services 0.3.17-dev", version), encoding="utf-8")
         self.values["helper_sha256"] = hashlib.sha256(self.helper.read_bytes()).hexdigest()
         self.save_config()
 
@@ -228,7 +228,7 @@ else:
                 self.assertTrue(self.audit()["ok"])
 
     def test_pinned_but_wrong_version(self):
-        for version in ("gc-services 0.3.99", "gc-services 0.3.1", "gc-services 0.3.11-dev", "gc-services 0.3.110"):
+        for version in ("gc-services 0.3.99", "gc-services 0.3.1", "gc-services 0.3.17", "gc-services 0.3.16-dev", "gc-services 0.3.17-dev0"):
             with self.subTest(version):
                 self.pin_version(version)
                 self.assertEqual(self.audit()["status"], "refused")

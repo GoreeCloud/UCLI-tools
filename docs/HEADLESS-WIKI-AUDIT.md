@@ -1,14 +1,14 @@
-# Headless OpenCloud wiki audit (development)
+# Headless wiki audit in GoreeCloud Drive (development)
 
-Linux owner-local only. Reuses the enrolled, verified gc-services 0.3.10 or 0.3.11 helper,
+Linux owner-local only. Reuses the enrolled, verified gc-services 0.3.17-dev helper,
 the UCLI wiki parser/bounds, and an explicit approved baseline. No new endpoint,
 credential, shell command selection or write route.
 
-`python3 -B -m ucli wiki audit-opencloud PRIVATE_CONFIG`
+`python3 -B -m ucli wiki audit-drive PRIVATE_CONFIG`
 
 Private owner-only mode-0600 regular config and manifest, no symlinks or hard
 links. Config schema version 1: dav_root (exact approved
-`/dav/spaces/SPACE/GoreeCloud`), manifest (absolute path), manifest_sha256
+`/dav/spaces/SPACE`, one whole Drive), manifest (absolute path), manifest_sha256
 (approved SHA-256 of manifest bytes), helper_sha256 (reviewed SHA-256 of
 existing owner-only mode-0700 `$HOME/.local/bin/gc-services`).
 Verify actual helper source/provenance and pin independently; a hash alone is

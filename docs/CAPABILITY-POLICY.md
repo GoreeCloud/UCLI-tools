@@ -32,7 +32,7 @@ approval, fleet deployment, sandbox or release gates.
 - Verify the gap, existing capabilities, ownership and requirements before implementation.
 - Implement the utility in UCLI, with consistent help, bounded resources, stable output and platform-appropriate tests.
 - Define and qualify the actual scoped Mesh contract; test permitted and denied calls, malformed input, outage and recovery where applicable. Mutations need appropriate approval and recovery.
-- Record source, exact syntax, safety, non-secret authentication mechanism, evidence and limitations in the authoritative OpenCloud CLI registry; synchronize related tasks and source records.
+- Record source, exact syntax, safety, non-secret authentication mechanism, evidence and limitations in the authoritative Drive CLI registry; synchronize related tasks and source records.
 - Pass existing protected-branch, security, signing and release acceptance gates.
 
 If an actual Mesh dependency is unavailable, implement safe local components, document the blocker and track connection qualification. A manifest, mock, README or synthetic fixture alone is not an operational connection. No production-ready claim or release waiver follows from this policy. It applies during authorized work and configured automation, not unrestricted background execution or expanded access.
