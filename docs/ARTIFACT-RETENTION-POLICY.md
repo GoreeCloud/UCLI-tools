@@ -1,4 +1,4 @@
-# OpenCloud artifact retention decision policy
+# Drive artifact retention decision policy
 
 Internal document revision: rev.5.
 Last edited: 2026-12-23T18:30:00+00:00.
@@ -27,7 +27,7 @@ not authorization. It neither proves actual signatures nor guarantees
 atomicity, concurrency exclusion or recoverable Trash.
 
 Test with python -B -m unittest discover -s tests -p test_artifact_retention.py -v.
-Before live use, qualify the authenticated OpenCloud adapter, shared
+Before live use, qualify the authenticated Drive adapter, shared
 serialization, recovery receipts, interrupted/uncertain operations,
 scheduled drift reconciliation and all applicable MIPS. No live write,
 deployment, scheduled job or Stable/Anchor qualification is implied.
@@ -55,7 +55,7 @@ atomicity, cross-process locking or Trash recovery.
 `PublisherJournal` supplies the local lock and durable intent boundary for a
 trusted adapter. Provision one stable, private directory on a publisher host
 with a local filesystem, reliable locking, and fsync. All publishers must run
-through that same host and directory. Do not put it on an OpenCloud mount or
+through that same host and directory. Do not put it on a Drive mount or
 assume it excludes direct WebDAV clients or other hosts. The lock is scoped to
 one product/platform. The journal keeps pending intent plus the last verified
 completion; start and completion are not admitted with malformed or conflicting
@@ -67,7 +67,7 @@ it must not retry, restore, or clear a pending plan just because the lock is
 now available. Completion stores a final readback digest and clears pending in
 one transaction. The tests exercise separate processes, real abrupt exit, and
 fault injection against synthetic data. They do not prove host power-loss
-behavior, cross-host exclusion, live OpenCloud write guards, or restoration.
+behavior, cross-host exclusion, live Drive write guards, or restoration.
 
 ## Storage adapter limits
 

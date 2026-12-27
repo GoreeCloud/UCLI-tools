@@ -1,4 +1,4 @@
-"""Owner-local, read-only OpenCloud wiki audit via a pinned enrolled helper.
+"""Owner-local, read-only wiki audit in GoreeCloud Drive via a pinned enrolled helper.
 
 No remote execution grant, scheduler, credential retrieval, or arbitrary URL.
 Only approved document bytes may contribute link targets.
@@ -16,14 +16,14 @@ import time
 
 from . import wiki
 
-ROOT = re.compile(r"/dav/spaces/[A-Za-z0-9$-]{1,160}/GoreeCloud")
+ROOT = re.compile(r"/dav/spaces/[A-Za-z0-9$-]{1,160}")
 MAX_CALLS = 1024
 MAX_LISTS = 256
 DEADLINE = 240
 # Exact reviewed helper releases. The configuration still pins one exact digest.
-# 0.3.11 only removes a retired service from 0.3.10. 0.3.13-dev adds an optional read limit and
-# raises the file limit to 64 MiB. List and snapshot answer the same way in all of them.
-HELPER_VERSIONS = frozenset(("gc-services 0.3.10", "gc-services 0.3.11", "gc-services 0.3.13-dev"))
+# 0.3.17-dev is the first version that was used with the live GoreeCloud Drive. Earlier ones cannot
+# read a whole Drive.
+HELPER_VERSIONS = frozenset({"gc-services 0.3.17-dev"})
 
 
 def decode(raw):
@@ -249,12 +249,12 @@ class Helper:
             wiki.components(rel)
         with tempfile.TemporaryDirectory(prefix="ucli-wiki-") as d:
             output = Path(d) / "response"
-            meta = self.run(["transfer", "opencloud", op, "--path", self.root + ("/" + rel if rel else ""), "--output", str(output)], timeout, d)
+            meta = self.run(["transfer", "drive", op, "--path", self.root + ("/" + rel if rel else ""), "--output", str(output)], timeout, d)
             raw = wiki.bounded(output, wiki.MAX_BYTES)
             return raw, meta if op == "snapshot" else b""
 
 
-def audit_opencloud(config):
+def audit_drive(config):
     if not sys.platform.startswith("linux"):
         return receipt()
     try:

@@ -1,7 +1,7 @@
 # Upload a build within the three-file limit
 
-`ucli artifact publish` puts one build into its product folder on OpenCloud and moves the oldest build to the
-OpenCloud Trash when the folder is already full. It previews first and stops at any doubt. Linux only, development preview.
+`ucli artifact publish` puts one build into its product folder on Drive and moves the oldest build to the
+Drive Trash when the folder is already full. It previews first and stops at any doubt. Linux only, development preview.
 
 ## Commands
 
@@ -87,17 +87,17 @@ The result says `uncertain`. Do not upload again. Wait two minutes and run `publ
 
 ## Setup
 
-Run it on **one** publishing computer for each storage. OpenCloud 9.1.1 ignores "only if unchanged" on uploads and
+Run it on **one** publishing computer for each storage. Drive 9.1.1 ignores "only if unchanged" on uploads and
 removals, and the lock works on that computer only. Nothing else may write to the product folder during an upload.
 
 To send builds from another computer, see [upload over SSH with a limited key](ARTIFACT-UPLOAD-GATE.md).
 
-It needs a compatible owner-installed `gc-services` storage helper (0.3.13-dev or newer for files over 32 MiB) in `~/.local/bin`, which holds the sign-in. The
+It needs a compatible owner-installed `gc-services` storage helper (0.3.17-dev or newer) in `~/.local/bin`, which holds the sign-in. The
 configuration never contains a password. Save it with mode 0600:
 
     {
       "schema_version": 1,
-      "dav_root": "/dav/spaces/SPACE_ID/GoreeCloud",
+      "dav_root": "/dav/spaces/SPACE_ID",
       "artifact_folder": "Artifacts",
       "helper_sha256": "SHA-256 of the reviewed helper",
       "state_dir": "/home/you/.local/share/ucli-publish",
