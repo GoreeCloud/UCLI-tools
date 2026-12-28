@@ -1,4 +1,10 @@
 # UCLI development roadmap
+
+| Document control | Value |
+| --- | --- |
+| Internal document revision | rev.1 |
+| External document version | 1.0.0 (first explicitly numbered edition) |
+| Last edited | 2026-12-28T19:42:56+00:00 |
 Founder-directed product vision: hundreds of independently testable commands on Linux, Windows and macOS where feasible. The historical alpha estimate of 20 leaves is superseded by the static source inventory. Use `ucli capability summary` for current core leaf and module descriptor counts; these are not installation, operational Mesh or release qualification counts.
 
 | Phase | Scope | Planned utility target |
@@ -56,3 +62,5 @@ Every new capability must satisfy the existing capability policy. Use
 established protocols and qualified libraries, no mandatory AI or network
 for local commands, no default privileged daemon, no arbitrary remote
 execution. No release or deployment implied.
+
+The first cross-repository discovery consumer reviews a digest-bound Dev Tools static contract. Actual execution routing and Mesh remain unqualified.

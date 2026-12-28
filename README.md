@@ -1,4 +1,10 @@
 # Ultimate Command Line Tools (UCLI)
+
+| Document control | Value |
+| --- | --- |
+| Internal document revision | rev.1 |
+| External document version | 1.0.0 (first explicitly numbered edition) |
+| Last edited | 2026-12-28T19:42:56+00:00 |
 **One command. Many capabilities.**
 
 Early alpha: a modular, local-first CLI suite for file operations, diagnostics, automation and system administration. Python 3.10+; standard library only. No telemetry, network calls, privilege elevation or background services. Development source, not an official release.
@@ -120,3 +126,5 @@ Use `ucli artifact audit ROOT` for the [read-only artifact folder limit check](d
 Use `ucli artifact publish-plan` and `ucli artifact publish` to [upload a build within the three-file limit](docs/ARTIFACT-PUBLISH.md). Preview is the default; the oldest build goes to the Drive Trash.
 
 See [reviewed local sandbox and headless-browser tools](docs/SANDBOXLAB-BROWSERLAB.md) for commands, security boundaries and qualification status.
+
+Review independently pinned Dev Tools discovery metadata with [capability review-dev-tools](docs/DEV-TOOLS-CONTRACT.md); no execution or authorization is implied.
