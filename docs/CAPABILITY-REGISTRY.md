@@ -1,6 +1,6 @@
 # UCLI capability registry v1
 
-Revision: 2 · Last edited: 2026-12-09T18:30Z
+Revision: 3 · Last edited: 2026-12-28T19:42:56+00:00
 
 Development-only public metadata. The centralized inventory covers all top-level
 core command leaves and the two separately scoped module entry points. Use:
@@ -101,3 +101,5 @@ SafeExec copy-witness is an owner-local Linux read-only continuity evidence chec
 
 The local incident validator is required-unqualified; it does not expose
 incident contents to Mesh. See [incident lifecycle](INCIDENT-LIFECYCLE.md).
+
+The Dev Tools static metadata review leaf is required-unqualified for Mesh; it validates the reviewed provider envelope without executing or granting access. See [contract review](DEV-TOOLS-CONTRACT.md).
