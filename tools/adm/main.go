@@ -94,6 +94,7 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	progress := fs.Bool("progress", false, "show per-file progress and transfer rate on stderr")
 	budget := fs.String("budget-dir", "", "existing private shared disk budget directory")
 	maxMiB := fs.Int64("max-mib", 0, "maximum bytes per file in MiB (0 unlimited)")
+	strictSize := fs.Int64("strict-size", -1, "exact positive byte size; one HTTPS URL, SHA-256, explicit output, no redirects")
 	machine := fs.Bool("json", false, "emit a JSON result per job")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -110,6 +111,16 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(raws) == 0 || len(raws) > 10000 || *jobs < 1 || *jobs > 16 || *threads < 1 || *threads > 32 || *jobs**threads > 128 || *chunk < 1 || *chunk > 256 || *maxMiB < 0 || *maxMiB > 1<<40 || *rate < 0 || *rate > 1<<30 || (len(raws) > 1 && (*out != "" || *sha != "")) {
 		fmt.Fprintln(stderr, "Invalid download count, limits, or single-file options")
 		return 2
+	}
+	var exactSize *int64
+	maxBytes := *maxMiB << 20
+	if *strictSize != -1 {
+		if *strictSize <= 0 || len(raws) != 1 || *allow || *sha == "" || *out == "" || (maxBytes > 0 && *strictSize > maxBytes) {
+			fmt.Fprintln(stderr, "Strict transfer requires exact positive size, one HTTPS URL, SHA-256 and explicit output")
+			return 2
+		}
+		exactSize = strictSize
+		maxBytes = *strictSize
 	}
 	var cred *credential
 	if *credentialFile != "" {
@@ -130,7 +141,7 @@ func runGet(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 	}
-	e, err := newEngine(options{BudgetDir: budgetPath, Credential: cred, Threads: *threads, Retries: *retries, Chunk: *chunk << 20, AutoChunk: *autoChunk, Rate: *rate << 10, Expected: *sha, MaxBytes: *maxMiB << 20, AllowHTTP: *allow, Timeout: *timeout})
+	e, err := newEngine(options{BudgetDir: budgetPath, Credential: cred, Threads: *threads, Retries: *retries, Chunk: *chunk << 20, AutoChunk: *autoChunk, Rate: *rate << 10, Expected: *sha, MaxBytes: maxBytes, ExactSize: exactSize, NoRedirect: exactSize != nil, AllowHTTP: *allow, Timeout: *timeout})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2

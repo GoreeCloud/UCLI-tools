@@ -30,6 +30,7 @@ type options struct {
 	AllowHTTP        bool
 	AutoChunk        bool
 	SameOrigin       bool
+	NoRedirect       bool
 	Credential       *credential
 	Expected         string
 	Timeout          time.Duration
@@ -129,6 +130,9 @@ func newEngine(o options) (*engine, error) {
 	}
 	c := &http.Client{Transport: tr, Timeout: o.Timeout, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		r.Header.Del("Referer")
+		if o.NoRedirect {
+			return errors.New("redirect blocked by strict transfer policy")
+		}
 		if o.Credential != nil {
 			return errors.New("authenticated redirects are disabled")
 		}

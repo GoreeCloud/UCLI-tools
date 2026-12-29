@@ -190,3 +190,7 @@ Representative public HTTPS mirror and local Metalink v4 live transfers passed D
 Representative live authenticated HTTPS (Basic/Bearer public fictional test values) and anonymous explicit FTPS (NASA SPDF public file, independent HTTPS byte comparison and SHA-256, no-clobber) passed December 4. See qualification/live-https/. Live WebDAV and plaintext FTP remain fixture-only. No production credential, signing or Stable claim.
 
 December 4 security hardening: bounded budget directory enumeration and record reads; invalid UTF-8 FTP paths/control commands and DAV paths refused; ambiguous duplicate DAV status/collection declarations rejected. Independent read-only rclone WebDAV HTTPS fixture passed in network isolation with fictional credentials. Production OpenCloud interoperability remains unverified.
+
+### Strict single-artifact transfer (development)
+
+`get --strict-size BYTES --sha256 SHA256 --out FILE HTTPS_URL` requires one HTTPS URL, explicit positive exact byte size and independently trusted SHA-256. It refuses redirects (including same-origin redirects) and limits bytes to the exact expected size. Existing strong-validator segmented recovery and final digest/no-overwrite checks apply. Servers without a usable range validator may use a bounded full transfer; interrupted streaming is not segmented resume. This option does not authenticate a publisher or authorize installation; App Explorer performs its own catalog and APK identity checks. Existing non-strict CLI behavior is unchanged.
