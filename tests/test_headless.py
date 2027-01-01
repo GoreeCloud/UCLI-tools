@@ -227,6 +227,13 @@ else:
                 self.pin_version(version)
                 self.assertTrue(self.audit()["ok"])
 
+    def test_reconciled_helper_requires_exact_digest(self):
+        self.pin_version("gc-services 0.3.23-dev")
+        self.assertTrue(self.audit()["ok"])
+        self.helper.write_text(self.helper.read_text() + "\n# changed bytes\n")
+        with patch("ucli.headless.subprocess.run", side_effect=AssertionError("must not run")):
+            self.assertFalse(self.audit()["ok"])
+
     def test_pinned_but_wrong_version(self):
         for version in ("gc-services 0.3.99", "gc-services 0.3.1", "gc-services 0.3.17", "gc-services 0.3.16-dev", "gc-services 0.3.17-dev0"):
             with self.subTest(version):

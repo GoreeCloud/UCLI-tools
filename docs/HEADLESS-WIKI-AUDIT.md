@@ -39,3 +39,5 @@ helper. The contract rejects caller config, paths, manifests and commands.
 Fixture grants do not establish live Identity, GoreeShield or Wardveil
 policy enforcement. No production authorization, remote execution, live
 transport or scheduler is enabled by registry metadata.
+
+The reconciled gc-services 0.3.23-dev helper is admitted explicitly; older 0.3.17/0.3.18 development versions remain accepted for compatible installations. A version string is never sufficient: the configured exact SHA-256, owner-only file checks, subprocess limits and scoped readback are mandatory. Coordinate the helper, artifact publisher and integrity monitor pins and preserve rollback before installation. Unreviewed intervening versions are not automatically accepted.

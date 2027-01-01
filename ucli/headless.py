@@ -23,7 +23,9 @@ DEADLINE = 240
 # Exact reviewed helper releases. The configuration still pins one exact digest.
 # 0.3.18-dev only drops the name of the earlier store. 0.3.17-dev is the first version that was used with the live GoreeCloud Drive. Earlier ones cannot
 # read a whole Drive.
-HELPER_VERSIONS = frozenset({"gc-services 0.3.17-dev", "gc-services 0.3.18-dev"})
+# 0.3.23-dev preserves the reviewed scoped reads and adds guarded folder rename
+# and exclusive creation; the retired temporary PDF dispatch is absent.
+HELPER_VERSIONS = frozenset({"gc-services 0.3.17-dev", "gc-services 0.3.18-dev", "gc-services 0.3.23-dev"})
 
 
 def decode(raw):
